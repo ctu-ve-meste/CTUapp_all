@@ -1,0 +1,143 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CtuApp.MainPage"
+             NavigationPage.HasNavigationBar="False">
+    <ContentPage.Resources>
+        <LinearGradientBrush x:Key="FireGradient" StartPoint="0,0.5" EndPoint="1,0.5">
+            <GradientStop x:Name="ColdEnd" Color="Black" Offset="0.0" />
+            <GradientStop x:Name="HotEnd" Color="Red" Offset="1.0" />
+        </LinearGradientBrush>
+    </ContentPage.Resources>
+    <Shell.NavBarIsVisible>false</Shell.NavBarIsVisible>
+    <ScrollView>
+        <VerticalStackLayout Spacing="10" HorizontalOptions="Fill">
+            <!-- Denní streak -->
+            <AbsoluteLayout BackgroundColor="LimeGreen">
+                <Rectangle
+                    x:Name="FireLine"
+                    HeightRequest="3"
+                    AbsoluteLayout.LayoutBounds="0.43, 0.4, 0.6,3"
+                    AbsoluteLayout.LayoutFlags="All">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                            <GradientStop x:Name="BlackStop" Color="Black" Offset="0.9" />
+                            <GradientStop Color="Red" Offset="1" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Image
+                    x:Name="BookImage"
+                    Source="kniha.png"
+                    WidthRequest="100"
+                    HeightRequest="150"
+                    AbsoluteLayout.LayoutBounds="0.1, 0.5, 80, 120"
+                    AbsoluteLayout.LayoutFlags="PositionProportional"/>
+                <Label
+                    x:Name="DayStreakText"
+                    Text="0"
+                    FontSize="55"
+                    TextColor="Black"
+                    AbsoluteLayout.LayoutBounds="0.15, 0.5, AutoSize, AutoSize"
+                    AbsoluteLayout.LayoutFlags="PositionProportional"/>
+                <Image
+                    x:Name="FireImage"
+                    Source="noto_fire.png"
+                    WidthRequest="60"
+                    HeightRequest="60"
+                    AbsoluteLayout.LayoutBounds="0.9, 0.55, 60, 60"
+                    AbsoluteLayout.LayoutFlags="PositionProportional"/>
+            </AbsoluteLayout>
+
+            <!-- Tlačítko pro čtení -->
+            <Button
+                x:Name="ReadButton"
+                Text="Čtu"
+                BackgroundColor="LightGray"
+                TextColor="Black"
+                WidthRequest="300"
+                Clicked="OnReadButtonClicked"/>
+
+            <!-- Navigace měsíců -->
+            <Grid ColumnDefinitions="Auto, 220, Auto"
+              HorizontalOptions="Center"
+              VerticalOptions="Center"
+              Margin="0,10,0,10">
+
+                <!-- Levá šipka -->
+                <Button
+                x:Name="PreviousMonth"
+                Text="◄"
+                TextColor="Black"
+                BackgroundColor="Transparent"
+                Clicked="OnPreviousMonth"
+                Grid.Column="0"/>
+
+                <!-- Název měsíce -->
+                <Label
+                x:Name="Month_Year"
+                Text="Listopad 2025"
+                TextColor="Black"
+                FontSize="33"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Grid.Column="1"/>
+
+                <!-- Pravá šipka -->
+                <Button
+                x:Name="NextMonth"
+                Text="►"
+                TextColor="Black"
+                BackgroundColor="Transparent"
+                Clicked="OnNextMonth"
+                Grid.Column="2"/>
+            </Grid>
+            
+            <!-- Kalendář -->
+            <Grid x:Name="DaysGrid"
+                  HorizontalOptions="Center"
+                  VerticalOptions="Center"
+                  ColumnSpacing="27"
+                  RowSpacing="0">
+            </Grid>
+            
+            <Grid x:Name="CalendarGrid"
+                  HorizontalOptions="Center"
+                  VerticalOptions="Center"
+                  ColumnSpacing="2"
+                  RowSpacing="2">
+            </Grid>
+            <Grid x:Name="PagesGrid"
+                  HorizontalOptions="Fill"
+                  VerticalOptions="End"
+                  ColumnDefinitions="*,*,*"
+                  HeightRequest="125"
+                  WidthRequest="375"
+                  RowDefinitions="Auto">
+                <ImageButton
+                    x:Name="MapButton"
+                    Source="map.png"
+                    HeightRequest="125"
+                    WidthRequest="125"
+                    BackgroundColor="DarkGray"
+                    Clicked="OnMapButtonClicked"
+                    Grid.Column="0"/>
+                <ImageButton
+                    x:Name="HomeButton"
+                    Source="home.png"
+                    HeightRequest="125"
+                    WidthRequest="125"
+                    BackgroundColor="Gray"
+                    Clicked="OnHomeButtonClicked"
+                    Grid.Column="1"/>
+                <ImageButton
+                    x:Name="SeznamkaButton"
+                    Source="map.png"
+                    HeightRequest="125"
+                    WidthRequest="125"
+                    BackgroundColor="DarkGray"
+                    Grid.Column="2"/>
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

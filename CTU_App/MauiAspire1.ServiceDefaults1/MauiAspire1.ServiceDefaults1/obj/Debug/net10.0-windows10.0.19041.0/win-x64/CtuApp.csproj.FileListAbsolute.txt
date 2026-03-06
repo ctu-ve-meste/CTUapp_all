@@ -1,0 +1,11 @@
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\CtuApp.csproj.AssemblyReference.cache
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\mauiimage.inputs
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\mauifont.inputs
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\mauisplash.inputs
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\mauimanifest.stamp
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\Platforms\Windows\App.g.i.cs
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\Platforms\Windows\App.g.cs
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\Platforms\Windows\App.xaml
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\Resources\AppIcon\appicon.xaml
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\Platforms\Windows\App.xbf
+C:\Users\tobia\source\repos\CtuApp\CtuApp\obj\Debug\net10.0-windows10.0.19041.0\win-x64\Resources\AppIcon\appicon.xbf

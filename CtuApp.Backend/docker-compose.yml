@@ -1,0 +1,10 @@
+version: '3.8'
+
+services:
+  ctu-backend:
+    build:
+      context: .   # TEČKA znamená: Dockerfile je přímo tady
+      dockerfile: Dockerfile
+    ports:
+      - "5000:8080"
+    restart: always

@@ -1,0 +1,6 @@
+@CtuApp.Backend_HostAddress = http://localhost:5109
+
+GET {{CtuApp.Backend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

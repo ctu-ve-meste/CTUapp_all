@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MauiApp1/CtuApp.csproj">
+    <Deploy />
+  </Project>
+</Solution>
