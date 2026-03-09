@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<resources>
+    <style name="Maui.SplashTheme" parent="Theme.SplashScreen.IconBackground">
+        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="windowSplashScreenBackground">#000000</item>
+        
+        <item name="lightStatusBar">true</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/maui_splash</item>
+    </style>
+</resources>

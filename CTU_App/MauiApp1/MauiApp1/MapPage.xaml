@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps"
+             x:Class="CtuApp.MapPage"
+             NavigationPage.HasNavigationBar="False"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}">
+
+    <ContentPage.Behaviors>
+        <toolkit:StatusBarBehavior 
+            StatusBarColor="{AppThemeBinding Light=#Dac1ff, Dark=#BBA6DA}"
+            StatusBarStyle="{AppThemeBinding Light=DarkContent, Dark=LightContent}" />
+    </ContentPage.Behaviors>
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <Style x:Key="FilterButtonStyle" TargetType="ImageButton">
+                <Setter Property="HeightRequest" Value="40"/>
+                <Setter Property="WidthRequest" Value="40"/>
+                <Setter Property="Padding" Value="5"/>
+            </Style>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+    <Grid RowDefinitions="*, auto">
+        <maps:Map
+            x:Name="CTUMap"
+            MapType="Street"
+            IsShowingUser="True"
+            HorizontalOptions="Fill"
+            VerticalOptions="Fill"
+            Grid.Row="0"
+            MapClicked="OnMapClicked"
+            ZIndex="0"/>
+        <Border
+            VerticalOptions="Start"
+            HorizontalOptions="Start"
+            Margin="10,10,0,0"
+            Padding="5"
+            StrokeShape="RoundRectangle 25"
+            BackgroundColor="{AppThemeBinding Light=#fefefe, Dark=#252525}"
+            StrokeThickness="0"
+            ZIndex="1">
+            <Border.Shadow>
+                <Shadow Brush="Black" Offset="0,5" Radius="10" Opacity="0.3"/>
+            </Border.Shadow>
+            <HorizontalStackLayout>
+                <VerticalStackLayout>
+                    <ImageButton
+                        x:Name="Filtr_1_rocnik"
+                        Source="filter_unselected.png"
+                        Clicked="OnYearFilterClicked"
+                        StyleId="1"
+                        Style="{StaticResource FilterButtonStyle}"/>
+                    <ImageButton
+                        x:Name="Filtr_2_rocnik"
+                        Source="filter_unselected.png"
+                        Clicked="OnYearFilterClicked"
+                        StyleId="2"
+                        Style="{StaticResource FilterButtonStyle}"/>
+                    <ImageButton
+                        x:Name="Filtr_3_rocnik"
+                        Source="filter_selected.png"
+                        Clicked="OnYearFilterClicked"
+                        StyleId="3"
+                        Style="{StaticResource FilterButtonStyle}"/>
+                </VerticalStackLayout>
+                <VerticalStackLayout Margin="0,7,0,0" Spacing="20">
+                    <Label
+                        Text="1.Ročník"
+                        FontFamily="Merriweather"
+                        TextColor="Black"/>
+                    <Label
+                        Text="2.Ročník"
+                        FontFamily="Merriweather"
+                        TextColor="Black"/>
+                    <Label
+                        Text="3.Ročník"
+                        FontFamily="Merriweather"
+                        TextColor="Black"/>
+                </VerticalStackLayout>
+            </HorizontalStackLayout>
+        </Border>
+        <Grid
+            x:Name="PagesGrid"
+            BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}"
+            RowDefinitions="2,*,10"
+            ColumnDefinitions="*,*,*"
+            HeightRequest="55"
+            HorizontalOptions="Fill"
+            VerticalOptions="End"
+            Grid.Row="1"
+            ZIndex="3">
+            <Rectangle
+                Grid.Row="0"
+                Grid.ColumnSpan="3"
+                BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#252525}"/>
+            <ImageButton
+                x:Name="MapButton"
+                Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
+                WidthRequest="35"
+                HeightRequest="35"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"         
+                Aspect="AspectFit"
+                BackgroundColor="Transparent"
+                Grid.Row="1"
+                Grid.Column="0"
+                Clicked="OnMapButtonClicked"/>
+            <ImageButton
+                x:Name="HomeButton"
+                Source="{AppThemeBinding Light=home_light.png, Dark=home_dark.png}"
+                WidthRequest="40"
+                HeightRequest="40"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Aspect="AspectFit"          
+                BackgroundColor="Transparent"
+                Grid.Row="1"
+                Grid.Column="1"
+                Clicked="OnHomeButtonClicked"/>
+            <ImageButton
+                x:Name="SeznamkaButton"
+                Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
+                WidthRequest="35"
+                HeightRequest="35"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Aspect="AspectFit"
+                BackgroundColor="Transparent"
+                Grid.Row="1"
+                Grid.Column="2"/>
+            <Ellipse
+                Fill="{AppThemeBinding Light=#000000, Dark=#a9a9a9}"
+                WidthRequest="10" 
+                HeightRequest="10"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Grid.Row="2"
+                Grid.Column="0"/>
+        </Grid> <!--Pages-->
+        <Border  
+            x:Name="Sheet"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            IsVisible="False"
+            TranslationY="1000"
+            VerticalOptions="End"
+            BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}"
+            StrokeShape="RoundRectangle 20,20,0,0"
+            StrokeThickness="0"
+            ZIndex="2">
+
+            <Grid>
+                <ScrollView Padding="20,20,20,20">
+                    <VerticalStackLayout Spacing="15" BackgroundColor="Transparent">
+                        <Grid RowDefinitions="*" ColumnDefinitions="*,Auto" BackgroundColor="Transparent" Padding="0,0,0,-9">
+                            <Label
+                                x:Name="SheetTitle"
+                                FontSize="24"
+                                FontFamily="BricolageBold"
+                                TextColor="{AppThemeBinding Light=#000000, Dark=#c9c9c9}"
+                                LineBreakMode="WordWrap"
+                                VerticalOptions="Start"
+                                Grid.Column="0"/>
+                            <Label
+                                x:Name="SheetDate"
+                                FontSize="20"
+                                FontFamily="MerriweatherItalic"
+                                VerticalOptions="Center"
+                                TextColor="{AppThemeBinding Light=#000000, Dark=#c9c9c9}"
+                                Grid.Column="1"
+                                Padding="0,2,0,0"/>
+                        </Grid>
+                        <Label
+                            x:Name="SheetDescription"
+                            FontSize="16"
+                            FontFamily="Merriweather"
+                            TextColor="{AppThemeBinding Light=#444444, Dark=#cccccc}"
+                            BackgroundColor="Transparent"/>
+                        <Frame
+                            Padding="0"
+                            CornerRadius="15"
+                            IsClippedToBounds="True"
+                            HasShadow="False">
+                            <Image
+                                x:Name="SheetImage"
+                                HeightRequest="180"
+                                Aspect="AspectFill"
+                                Source="placeholder.png"/>
+                        </Frame>
+                        <Button
+                            Text="Více informací"
+                            Clicked="OnWebButtonClicked"
+                            BackgroundColor="#1D711C"
+                            CornerRadius="10"/>
+                    </VerticalStackLayout>
+                </ScrollView>
+                <Grid
+                    HeightRequest="60" 
+                    VerticalOptions="Start" 
+                    BackgroundColor="Transparent">
+                    <Grid.GestureRecognizers>
+                        <PanGestureRecognizer PanUpdated="OnPanUpdated" />
+                    </Grid.GestureRecognizers>
+                    <BoxView
+                        HeightRequest="4" 
+                        WidthRequest="40" 
+                        CornerRadius="2" 
+                        BackgroundColor="Gray" 
+                        HorizontalOptions="Center" 
+                        VerticalOptions="Start" 
+                        Margin="0,15,0,0"
+                        InputTransparent="True" />
+                </Grid>
+            </Grid>
+        </Border> <!--Event Description-->
+    </Grid>
+
+</ContentPage>

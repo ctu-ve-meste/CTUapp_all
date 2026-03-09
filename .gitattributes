@@ -1,0 +1,13 @@
+# Automatická detekce textových souborů a normalizace konců řádků na LF
+* text=auto
+
+# C# soubory budou mít vždy LF (důležité pro Linux/Docker build)
+*.cs text eol=lf
+*.csproj text eol=lf
+*.sln text eol=lf
+
+# Explicitní označení binárních souborů (Git se je nebude snažit "opravovat")
+*.db binary
+*.jpg binary
+*.png binary
+*.pfx binary

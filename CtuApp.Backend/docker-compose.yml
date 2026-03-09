@@ -1,10 +1,17 @@
 version: '3.8'
 
 services:
-  ctu-backend:
-    build:
-      context: .   # TEČKA znamená: Dockerfile je přímo tady
-      dockerfile: Dockerfile
-    ports:
-      - "5000:8080"
-    restart: always
+    ctu-backend:
+        build:
+            context: .   # TEČKA znamená: Dockerfile je přímo tady
+            dockerfile: Dockerfile
+        ports:
+            - "5000:5000"
+        environment:
+            - ASPNETCORE_ENVIRONMENT=Development
+            - ASPNETCORE_URLS=http://+:5000
+        configs:
+            - root  # PŘIDEJ TENTO ŘÁDEK
+        volumes:
+            - ./db_data:/app/db_data
+        restart: always
