@@ -1,22 +1,22 @@
-    using Microsoft.Maui.Maps;
-    using Microsoft.Maui.Controls.Maps;
-    using System.Diagnostics;
+using Microsoft.Maui.Maps;
+using Microsoft.Maui.Controls.Maps;
+using System.Diagnostics;
 
-    namespace CtuApp;
+namespace CtuApp;
 
-    public partial class MapPage : ContentPage
+public partial class MapPage : ContentPage
+{
+    private string _currentWebUrl = string.Empty;
+    private double _yBase;
+    private double _lastTotalY;
+    private DateTime _panStartTime;
+    private List<Pin> VsechnyPiny = new List<Pin>();
+
+    public MapPage()
     {
-        private string _currentWebUrl = string.Empty;
-        private double _yBase;
-        private double _lastTotalY;
-        private DateTime _panStartTime;
-        private List<Pin> VsechnyPiny = new List<Pin>();
-
-        public MapPage()
-        {
-            InitializeComponent();
-            CTUMap.HandlerChanged += OnMapHandlerChanged;
-        }
+        InitializeComponent();
+        CTUMap.HandlerChanged += OnMapHandlerChanged;
+    }
 
     private void OnMapHandlerChanged(object sender, EventArgs e)
     {
@@ -63,44 +63,44 @@
         }
     #endif
 
-        protected override async void OnAppearing()
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+        if (status != PermissionStatus.Granted)
         {
-            base.OnAppearing();
-            var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
-            if (status != PermissionStatus.Granted)
-            {
-                status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
-            }
-            if (status != PermissionStatus.Granted) return;
-            // 1. Kontrola oprávnìní
-            var vsechnyAkce = await NactiAkceZBackendu();
-
-            CTUMap.Pins.Clear();
-            VsechnyPiny.Clear();
-
-            foreach (var akce in vsechnyAkce)
-            {
-                var pin = new Pin
-                {
-                    Label = akce.Nazev,
-                    Location = akce.Pozice, // Použije tu naši pomocnou vlastnost
-                    BindingContext = akce
-                };
-                pin.MarkerClicked += OnPinMarkerClicked;
-
-                VsechnyPiny.Add(pin);
-                if (akce.Rocnik == "3") CTUMap.Pins.Add(pin);
+            status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
         }
-            // 3. Zamìøení mapy na naètená data (Ostrava/ÈR)
-            if (vsechnyAkce.Any())
+        if (status != PermissionStatus.Granted) return;
+        // 1. Kontrola oprávnìní
+        var vsechnyAkce = await NactiAkceZBackendu();
+
+        CTUMap.Pins.Clear();
+        VsechnyPiny.Clear();
+
+        foreach (var akce in vsechnyAkce)
+        {
+            var pin = new Pin
             {
-                var span = MapSpan.FromCenterAndRadius(
-                    new Location(49.7439, 15.3386),
-                    Distance.FromKilometers(300)
-                );
-                CTUMap.MoveToRegion(span);
-            }
+                Label = akce.Nazev,
+                Location = akce.Pozice, // Použije tu naši pomocnou vlastnost
+                BindingContext = akce
+            };
+            pin.MarkerClicked += OnPinMarkerClicked;
+
+            VsechnyPiny.Add(pin);
+            if (akce.Rocnik == "3") CTUMap.Pins.Add(pin);
+    }
+        // 3. Zamìøení mapy na naètená data (Ostrava/ÈR)
+        if (vsechnyAkce.Any())
+        {
+            var span = MapSpan.FromCenterAndRadius(
+                new Location(49.7439, 15.3386),
+                Distance.FromKilometers(300)
+            );
+            CTUMap.MoveToRegion(span);
         }
+    }
     private async Task<List<Akce>> NactiAkceZBackendu()
     {
         string fileName = "akce_cache.json";
@@ -110,7 +110,7 @@
         string url;
 
 #if DEBUG
-        url = "http://10.180.10.38:5000/api/Akce";
+        url = "http://192.168.0.241:5000/api/Akce";
 #else
         url = "https://cvm.vzdyonline.cz/api/akce";
 #endif
@@ -154,107 +154,112 @@
     }
 
     private void OnYearFilterClicked(object sender, EventArgs e)
+    {
+        if (sender is ImageButton btn)
         {
-            if (sender is ImageButton btn)
-            {
-                bool wasSelected = btn.Source.ToString().Contains("filter_selected.png");
-                btn.Source = wasSelected ? "filter_unselected.png" : "filter_selected.png";
+            bool wasSelected = btn.Source.ToString().Contains("filter_selected.png");
+            btn.Source = wasSelected ? "filter_unselected.png" : "filter_selected.png";
 
-                PinFilter(btn.StyleId, !wasSelected);
+            PinFilter(btn.StyleId, !wasSelected);
+        }
+    }
+
+    private void PinFilter(string rocnik, bool show)
+    {
+        foreach (var pin in VsechnyPiny.Where(p => ((Akce)p.BindingContext).Rocnik == rocnik))
+        {
+            if (show)
+            {
+                if (!CTUMap.Pins.Contains(pin)) CTUMap.Pins.Add(pin);
+            }
+            else
+            {
+                CTUMap.Pins.Remove(pin);
             }
         }
-
-        private void PinFilter(string rocnik, bool show)
+    }
+    private async void OnPanUpdated(object sender, PanUpdatedEventArgs e)
+    {
+        switch (e.StatusType)
         {
-            foreach (var pin in VsechnyPiny.Where(p => ((Akce)p.BindingContext).Rocnik == rocnik))
-            {
-                if (show)
+            case GestureStatus.Started:
+                _yBase = Sheet.TranslationY;
+                _panStartTime = DateTime.Now;
+                _lastTotalY = 0; // Reset
+                break;
+
+            case GestureStatus.Running:
+                _lastTotalY = e.TotalY; // Tady si ukládáme reálný posun
+                Sheet.TranslationY = Math.Max(0, _yBase + e.TotalY);
+                break;
+
+            case GestureStatus.Completed:
+                var elapsedMs = (DateTime.Now - _panStartTime).TotalMilliseconds;
+
+                // POUŽIJEME _lastTotalY, protože e.TotalY je tady pravdìpodobnì 0
+                double velocity = Math.Abs(_lastTotalY / elapsedMs);
+
+                // 0.5 px/ms je zlatý standard pro švih (flick)
+                bool isFlick = velocity > 0.5;
+
+                // Logika zavøení (smìr dolù: _lastTotalY > 0)
+                if (_lastTotalY > 0 && (isFlick || Sheet.TranslationY > 400))
                 {
-                    if (!CTUMap.Pins.Contains(pin)) CTUMap.Pins.Add(pin);
+                    await Sheet.TranslateTo(0, this.Height, 200, Easing.CubicIn);
+                    Sheet.IsVisible = false;
+                }
+                // Logika otevøení (smìr nahoru: _lastTotalY < 0)
+                else if (_lastTotalY < 0 && (isFlick || Sheet.TranslationY < 400))
+                {
+                    await Sheet.TranslateTo(0, 0, 250, Easing.CubicOut);
                 }
                 else
                 {
-                    CTUMap.Pins.Remove(pin);
+                    await Sheet.TranslateTo(0, _yBase, 150, Easing.CubicOut);
                 }
-            }
-        }
-        private async void OnPanUpdated(object sender, PanUpdatedEventArgs e)
-        {
-            switch (e.StatusType)
-            {
-                case GestureStatus.Started:
-                    _yBase = Sheet.TranslationY;
-                    _panStartTime = DateTime.Now;
-                    _lastTotalY = 0; // Reset
-                    break;
-
-                case GestureStatus.Running:
-                    _lastTotalY = e.TotalY; // Tady si ukládáme reálný posun
-                    Sheet.TranslationY = Math.Max(0, _yBase + e.TotalY);
-                    break;
-
-                case GestureStatus.Completed:
-                    var elapsedMs = (DateTime.Now - _panStartTime).TotalMilliseconds;
-
-                    // POUŽIJEME _lastTotalY, protože e.TotalY je tady pravdìpodobnì 0
-                    double velocity = Math.Abs(_lastTotalY / elapsedMs);
-
-                    // 0.5 px/ms je zlatý standard pro švih (flick)
-                    bool isFlick = velocity > 0.5;
-
-                    // Logika zavøení (smìr dolù: _lastTotalY > 0)
-                    if (_lastTotalY > 0 && (isFlick || Sheet.TranslationY > 400))
-                    {
-                        await Sheet.TranslateTo(0, this.Height, 200, Easing.CubicIn);
-                        Sheet.IsVisible = false;
-                    }
-                    // Logika otevøení (smìr nahoru: _lastTotalY < 0)
-                    else if (_lastTotalY < 0 && (isFlick || Sheet.TranslationY < 400))
-                    {
-                        await Sheet.TranslateTo(0, 0, 250, Easing.CubicOut);
-                    }
-                    else
-                    {
-                        await Sheet.TranslateTo(0, _yBase, 150, Easing.CubicOut);
-                    }
-                    break;
-            }
-        }
-        private async void OnPinMarkerClicked(object sender, PinClickedEventArgs e)
-        {
-            // Zabráníme otevøení nativního info okna
-            e.HideInfoWindow = true;
-
-            if (sender is Pin pin && pin.BindingContext is Akce akce)
-            {
-                SheetTitle.Text = akce.Nazev;
-                SheetDescription.Text = akce.Popis;
-                SheetImage.Source = akce.ObrazekUrl;
-                _currentWebUrl = akce.WebUrl;
-                SheetDate.Text = akce.Datum.ToString("dddd, d. MMMM");
-                Sheet.IsVisible = true;
-                // Animace vysunutí
-                await Sheet.TranslateTo(0, this.Height * 0.818, 250, Easing.SpringOut);
-            }
-        }
-        private async void OnWebButtonClicked(object sender, EventArgs e)
-        {
-            if (!string.IsNullOrEmpty(_currentWebUrl))
-            {
-                // Otevøe systémový prohlížeè s danou adresou
-                await Launcher.OpenAsync(_currentWebUrl);
-            }
-        }
-        public async void OnMapClicked(object sender, MapClickedEventArgs e)
-        {
-            await Sheet.TranslateTo(0, this.Height, 200, Easing.CubicIn);
-            Sheet.IsVisible = false;
-        }
-        private void OnMapButtonClicked(object sender, EventArgs e)
-        {
-        }
-        private async void OnHomeButtonClicked(object sender, EventArgs e)
-        {
-            await Navigation.PopAsync();
+                break;
         }
     }
+    private async void OnPinMarkerClicked(object sender, PinClickedEventArgs e)
+    {
+        // Zabráníme otevøení nativního info okna
+        e.HideInfoWindow = true;
+
+        if (sender is Pin pin && pin.BindingContext is Akce akce)
+        {
+            SheetTitle.Text = akce.Nazev;
+            SheetDescription.Text = akce.Popis;
+            SheetImage.Source = akce.ObrazekUrl;
+            _currentWebUrl = akce.WebUrl;
+            SheetDate.Text = akce.Datum.ToString("dddd, d. MMMM");
+            Sheet.IsVisible = true;
+            // Animace vysunutí
+            await Sheet.TranslateTo(0, this.Height * 0.818, 250, Easing.SpringOut);
+        }
+    }
+    private async void OnWebButtonClicked(object sender, EventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_currentWebUrl))
+        {
+            // Otevøe systémový prohlížeè s danou adresou
+            await Launcher.OpenAsync(_currentWebUrl);
+        }
+    }
+    public async void OnMapClicked(object sender, MapClickedEventArgs e)
+    {
+        await Sheet.TranslateTo(0, this.Height, 200, Easing.CubicIn);
+        Sheet.IsVisible = false;
+    }
+    private void OnMapButtonClicked(object sender, EventArgs e)
+    {
+    }
+    private async void OnHomeButtonClicked(object sender, EventArgs e)
+    {
+        await Navigation.PopAsync();
+    }
+    private async void OnBookDatingButtonClicked(object sender, EventArgs e)
+    {
+        await Navigation.PopAsync();
+        await Shell.Current.GoToAsync(nameof(BookDatingPage));
+    }
+}

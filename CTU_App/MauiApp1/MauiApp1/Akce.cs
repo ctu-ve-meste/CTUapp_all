@@ -14,7 +14,7 @@ public class Akce
     public string Obrazek { get; set; } = string.Empty;
 
     // Tuto vlastnost naplní API už hotovým odkazem
-    public string ObrazekUrl { get; set; } = string.Empty;
+    public string ObrazekUrl => $"https://drive.google.com/uc?export=view&id={Obrazek}";
     public string WebUrl { get; set; } = string.Empty;
     public double Lat { get; set; }
     public double Lng { get; set; }

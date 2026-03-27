@@ -1,10 +1,13 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <style name="Maui.SplashTheme" parent="Theme.SplashScreen.IconBackground">
-        <item name="android:windowSplashScreenBackground">#000000</item>
-        <item name="windowSplashScreenBackground">#000000</item>
-        
-        <item name="lightStatusBar">true</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/maui_splash</item>
-    </style>
+	<style name="MainTheme" parent="Maui.MainTheme.NoActionBar">
+		<item name="android:statusBarColor">@color/colorPrimary</item>
+		<item name="android:windowLightStatusBar">true</item>
+	</style>
+
+	<style name="MauiSplashTheme" parent="Theme.SplashScreen">
+		<item name="windowSplashScreenAnimatedIcon">@mipmap/appicon</item>
+		<item name="windowSplashScreenBackground">@color/colorPrimary</item>
+		<item name="postSplashScreenTheme">@style/MainTheme</item>
+	</style>
 </resources>

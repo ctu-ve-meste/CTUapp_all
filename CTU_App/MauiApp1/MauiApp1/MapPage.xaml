@@ -121,7 +121,7 @@
                 Clicked="OnHomeButtonClicked"/>
             <ImageButton
                 x:Name="SeznamkaButton"
-                Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
+                Source="{AppThemeBinding Light=book_light.png, Dark=book_dark.png}"
                 WidthRequest="35"
                 HeightRequest="35"
                 HorizontalOptions="Center"
@@ -129,7 +129,8 @@
                 Aspect="AspectFit"
                 BackgroundColor="Transparent"
                 Grid.Row="1"
-                Grid.Column="2"/>
+                Grid.Column="2"
+                Clicked="OnBookDatingButtonClicked"/>
             <Ellipse
                 Fill="{AppThemeBinding Light=#000000, Dark=#a9a9a9}"
                 WidthRequest="10" 

@@ -416,4 +416,8 @@ public partial class MainPage : ContentPage
     private void OnHomeButtonClicked(object sender, EventArgs e)
     {
     }
+    private async void OnBookDatingPageClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(BookDatingPage));
+    }
 }
