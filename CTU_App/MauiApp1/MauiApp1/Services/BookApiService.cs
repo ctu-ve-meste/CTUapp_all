@@ -1,5 +1,7 @@
-﻿using Microsoft.Maui.Storage; // Nutné pro SecureStorage
+﻿using CtuApp.Models;
+using Microsoft.Maui.Storage;
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace CtuApp.Services
 {
@@ -33,30 +35,30 @@ namespace CtuApp.Services
             return key;
         }
 
-        public async Task<string> SearchBooksAsync(string query)
+        public async Task<List<BookItem>> SearchBooksAsync(string query)
         {
             var key = await GetApiKeyAsync();
-            if (string.IsNullOrEmpty(key))
-                return "Chybí API klíč v SecureStorage.";
-
             // Ošetření mezer a diakritiky v hledaném textu
             string encodedQuery = Uri.EscapeDataString(query);
-            string url = $"https://www.googleapis.com/books/v1/volumes?q={encodedQuery}&key={key}";
+            string url = $"https://www.googleapis.com/books/v1/volumes?q=intitle:{encodedQuery}&langRestrict=cs&printType=books&key={key}";
 
             try
             {
                 var response = await _httpClient.GetAsync(url);
                 if (response.IsSuccessStatusCode)
                 {
+                    string json = await response.Content.ReadAsStringAsync();
+                    var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
                     // Zatím vracíme surový text (JSON)
-                    return await response.Content.ReadAsStringAsync();
+                    var root = JsonSerializer.Deserialize<GoogleBooksRoot>(json, options);
+                    return root?.Items ?? new List<BookItem>();
                 }
-                return $"Chyba API: {response.StatusCode}";
+                return new List<BookItem>();
             }
-            catch (Exception ex)
+            catch(Exception ex)
             {
                 Debug.WriteLine($"Kritická chyba: {ex.Message}");
-                return "Chyba sítě.";
+                return new List<BookItem>(); // OPRAVA: Musíme vrátit něco i při chybě
             }
         }
     }

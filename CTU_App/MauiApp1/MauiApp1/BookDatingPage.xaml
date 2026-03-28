@@ -1,21 +1,68 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models ="clr-namespace:CtuApp.Models"
              x:Class="CtuApp.BookDatingPage"
-             Title="BookDatingPage">
+             Title="BookDatingPage"
+             Shell.NavBarIsVisible="False">
     <Grid RowDefinitions="*, Auto">
-        <ScrollView Grid.Row="0">
-            <VerticalStackLayout Spacing="10" HorizontalOptions="Fill" VerticalOptions="Start" Padding="0,0,0,0">
-                <Button
-                    Text="Test search"
-                    WidthRequest="80"
-                    HeightRequest="60"
-                    Clicked="OnTestSearchClicked"/>
-                <Label
-                    x:Name="SearchResult"
-                    Text="Zatim nic"
-                    FontSize="10"/>
-            </VerticalStackLayout>
+        <ScrollView x:Name="Scrollview" Grid.Row="0">
+            <Grid RowDefinitions="Auto, *" VerticalOptions="Fill">
+                <Entry
+                    x:Name="SearchBar"
+                    Grid.Row="0"
+                    Placeholder="Zadej název knihy..."
+                    Keyboard="Text"
+                    ReturnType="Search"
+                    ClearButtonVisibility="WhileEditing"
+                    IsSpellCheckEnabled="False"
+                    TextChanged="OnSearchTextChanged"
+                    WidthRequest="200"
+                    HeightRequest="50"
+                    Completed="OnSearchButtonPressed"/>
+                <Border
+                    x:Name="ResultOverlay"
+                    Grid.Row="1"
+                    IsVisible="False"
+                    ZIndex="10"
+                    VerticalOptions="Start"
+                    MaximumHeightRequest="400"
+                    BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}"
+                    Stroke="#E0E0E0"
+                    StrokeThickness="1"
+                    Margin="10,-5,10,0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="0,0,10,10"/>
+                    </Border.StrokeShape>
+
+                    <CollectionView
+                        x:Name="SearchResultsList"
+                        SelectionMode="Single"
+                        SelectionChanged="OnBookSelected">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:BookItem">
+                                <VerticalStackLayout Padding="15">
+                                    <Label 
+                                        Text="{Binding VolumeInfo.Title}"
+                                        FontAttributes="Bold"
+                                        TextColor="Black"/>
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Border>
+                <VerticalStackLayout
+                    Grid.Row="1"
+                    ZIndex="1"
+                    Padding="20">
+                    <Label
+                        x:Name="BookTitle"
+                        HorizontalOptions="Center"/>
+                    <Label
+                        x:Name="BookAuthors"
+                        HorizontalOptions="Center"/>
+                </VerticalStackLayout>
+            </Grid>
         </ScrollView>
         <Grid
             x:Name="PagesGrid"

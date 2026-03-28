@@ -1,0 +1,12 @@
+<!-- Platforms/Android/Resources/drawable/notif_small_icon.xml -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:viewportWidth="96"
+    android:viewportHeight="96"
+    android:width="96dp"
+    android:height="96dp">
+	<path
+        android:pathData="M24.5 33L31.5 36L38 33Q39.3 38.5 35.5 40L34 40.5L42.5 41L45 36L49 36L49.5 41L62 41L62 53.5L64.5 57L68 55.5L69 53.5L69 41L76 41L76 62L70 62L70 58.5L69 58.5L68 62Q65.9 63.6 60.5 63L56 59.5L55 47L49 47L49 54.5Q50.2 57 54 56L54 63L47.5 63L43 59.5L42 47L34.5 50L31.5 46L28 47.5L27 54.5Q28.5 58.3 34 57L35.5 53L41 55.5Q40.8 60.3 37.5 62L27.5 63L21 58.5Q18.5 55 20 47.5L25.5 41L28 40.5L24 39L24.5 33Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1" />
+</vector>
