@@ -1,4 +1,4 @@
-using CtuApp.Services;
+﻿using CtuApp.Services;
 using System.Threading.Tasks;
 using CtuApp.Models;
 namespace CtuApp;
@@ -23,19 +23,29 @@ public partial class BookDatingPage : ContentPage
         {
             await Task.Delay(500, token);
 
-            string query = e.NewTextValue;
+            // Trim() PŘED kontrolou délky – ne až v SearchBooksAsync.
+            // Původně "Harry " (6 znaků) prošlo podmínkou > 2, triggernulo
+            // nový request a zrušilo předchozí výsledky "Harry".
+            string query = e.NewTextValue?.Trim() ?? string.Empty;
 
-            if(!string.IsNullOrWhiteSpace(query) && query.Length > 2)
+            if (query.Length > 2)
             {
                 var result = await _bookApiService.SearchBooksAsync(query);
 
-                SearchResultsList.ItemsSource = result;
-                ResultOverlay.IsVisible = true; 
+                if (!token.IsCancellationRequested)
+                {
+                    SearchResultsList.ItemsSource = result;
+                    ResultOverlay.IsVisible = result.Count > 0;
+                }
+            }
+            else
+            {
+                ResultOverlay.IsVisible = false;
             }
         }
         catch (TaskCanceledException)
         {
-            ResultOverlay.IsVisible = false;
+            // Normální chování při rychlém psaní.
         }
     }
     private async void OnSearchButtonPressed(object sender, EventArgs e)
@@ -68,13 +78,16 @@ public partial class BookDatingPage : ContentPage
         BookTitle.Text = selectedBook.VolumeInfo.Title;
         if (selectedBook.VolumeInfo.Authors != null && selectedBook.VolumeInfo.Authors.Any())
         {
-            // Toto ud�l� "Autor 1, Autor 2" automaticky a bezpe�n�
+            // Toto udělá "Autor 1, Autor 2" automaticky a bezpečně
             BookAuthors.Text = string.Join(", ", selectedBook.VolumeInfo.Authors);
         }
         else
         {
-            BookAuthors.Text = "Nezn�m� autor";
+            BookAuthors.Text = "Neznámý autor";
         }
+        BookDescription.Text = selectedBook.VolumeInfo.Description;
+        BookPageCount.Text = selectedBook.VolumeInfo.PageCount.ToString();
+        BookThubnail.Source = selectedBook.VolumeInfo.ImageLinks.Thumbnail;
     }
     private async void OnMapButtonClicked(object sender, EventArgs e)
     {
@@ -82,7 +95,7 @@ public partial class BookDatingPage : ContentPage
     }
     private async void OnHomeButtonClicked(object sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync(".."); // Sko�� o �rove� zp�t v Shellu
+        await Shell.Current.GoToAsync(".."); // Skočí o úroveň zpět v Shellu
     }
     private void OnBookDatingButtonClicked(object sender, EventArgs e)
     {

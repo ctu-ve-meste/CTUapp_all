@@ -61,6 +61,18 @@
                     <Label
                         x:Name="BookAuthors"
                         HorizontalOptions="Center"/>
+                    <Label
+                        x:Name="BookPageCount"
+                        HorizontalOptions="Center"/>
+                    <Label
+                        x:Name="BookDescription"
+                        HorizontalOptions="Center"/>
+                    <Image
+                        x:Name="BookThubnail"
+                        Source="{Binding VolumeInfo.ImageLinks.Thumbnail}"
+                        HeightRequest="150" 
+                        WidthRequest="100"
+                        BackgroundColor="Red"/>
                 </VerticalStackLayout>
             </Grid>
         </ScrollView>
