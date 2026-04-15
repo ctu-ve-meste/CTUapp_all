@@ -1,34 +1,25 @@
 ﻿namespace CtuApp.Models;
 
-public class GoogleBooksRoot
+public class Book
 {
-    public List<BookItem> Items { get; set; }
+    public int Id { get; set; }
+    public string? Ean { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+
+    // ZMĚNA TADY: Tato vlastnost teď bude vždy směřovat na tvůj server
+    public string ImageUrl => $"http://192.168.0.241:5000/api/books/cover/{Ean}";
+
+    public string? Publisher { get; set; }
+    public List<Author> Authors { get; set; } = new();
+
+    public string AuthorNames => Authors != null && Authors.Any()
+        ? string.Join(", ", Authors.Select(a => a.Name))
+        : "Neznámý autor";
 }
 
-public class BookItem
+public class Author
 {
-    public VolumeInfo VolumeInfo { get; set; }
-}
-
-public class VolumeInfo
-{
-    public string Title { get; set; }
-    public List<string> Authors { get; set; }
-    public string Description { get; set; }
-    public ImageLinks ImageLinks { get; set; }
-    public int PageCount { get; set; }
-    public List<IndustryIdentifier> IndustryIdentifiers { get; set; }
-    public string Language { get; set; }
-    public string Publisher { get; set; }       // potřebné pro HasCzechPublisher()
-}
-
-public class ImageLinks
-{
-    public string Thumbnail { get; set; }
-}
-
-public class IndustryIdentifier
-{
-    public string Type { get; set; }
-    public string Identifier { get; set; }
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
 }

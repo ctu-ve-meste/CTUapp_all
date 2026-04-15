@@ -12,7 +12,35 @@ services:
       - ApiKey=Emission-Morally3-Sassy
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Host=ctu-db;Database=knihy_db;Username=postgres;Password=Degraded2-Fondly-Paced
     volumes:
       - ./service-account.json:/app/service-account.json:ro
       - ./db_data:/app/db_data
+      - ./covers:/app/wwwroot/covers
+    depends_on:
+      - ctu-db
+    networks:
+      - ctu-network
     restart: always
+
+  ctu-db:
+    image: postgres:latest
+    container_name: ctu-db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=Degraded2-Fondly-Paced
+      - POSTGRES_DB=knihy_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql
+    networks:
+      - ctu-network
+    restart: always
+
+volumes:
+  pg_data:
+
+networks:
+  ctu-network:
+    driver: bridge

@@ -40,12 +40,15 @@
                         SelectionMode="Single"
                         SelectionChanged="OnBookSelected">
                         <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="models:BookItem">
+                            <DataTemplate x:DataType="models:Book">
                                 <VerticalStackLayout Padding="15">
-                                    <Label 
-                                        Text="{Binding VolumeInfo.Title}"
-                                        FontAttributes="Bold"
-                                        TextColor="Black"/>
+                                    <Label Text="{Binding Title}" 
+                                           TextColor="{AppThemeBinding Light=#000000, Dark=#ffffff}"
+                                           FontAttributes="Bold" />
+
+                                    <Label Text="{Binding AuthorNames}" 
+                                           TextColor="Gray"
+                                           FontSize="12" />
                                 </VerticalStackLayout>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
@@ -69,7 +72,7 @@
                         HorizontalOptions="Center"/>
                     <Image
                         x:Name="BookThubnail"
-                        Source="{Binding VolumeInfo.ImageLinks.Thumbnail}"
+                        Source="{Binding CoverUrl}"
                         HeightRequest="150" 
                         WidthRequest="100"
                         BackgroundColor="Red"/>
@@ -132,8 +135,8 @@
                 HeightRequest="10"
                 HorizontalOptions="Center"
                 VerticalOptions="Center"
-                Grid.Row="3"
-                Grid.Column="0"/>
+                Grid.Row="2"
+                Grid.Column="2"/>
         </Grid>
         <!--Pages-->
     </Grid>

@@ -1,12 +1,14 @@
 ﻿using CtuApp.Backend.Models;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.EntityFrameworkCore;
 using CtuApp.Backend.Services;
+using CtuApp.Backend.Workers;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Definice politiky
+// 1. CORS a Forwarded Headers (nutné pro Docker/Proxy)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -16,10 +18,10 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader();
     });
 });
+
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    // Tady by se měly specifikovat sítě, ale pro začátek to nechej takto
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
 });
@@ -30,17 +32,15 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo { Title = "CtuApp API", Version = "v1" });
 
-    // Definice zabezpečení
     c.AddSecurityDefinition("ApiKey", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
     {
-        Description = "Zadej svůj API klíč do pole níže (Hlavička X-Api-Key)",
+        Description = "Zadej svůj API klíč (Hlavička X-Api-Key)",
         In = Microsoft.OpenApi.Models.ParameterLocation.Header,
         Name = "X-Api-Key",
         Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
         Scheme = "ApiKeyScheme"
     });
 
-    // Požadavek na zabezpečení pro všechny endpointy
     c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
     {
         {
@@ -56,41 +56,53 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 });
+
+// ZMĚNA: PostgreSQL místo SQLite. 
+// Connection string se automaticky mapuje z environment proměnné 'ConnectionStrings__DefaultConnection' v docker-compose.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite("Data Source=db_data/ctu_v_meste.db;Cache=Shared"));
+    options.UseNpgsql(connectionString));
+
 builder.WebHost.UseUrls("http://+:8080");
 builder.Services.AddSingleton<NotificationService>();
+
+// Rate Limiting pro ochranu před spamem
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddFixedWindowLimiter("strict", opt =>
     {
         opt.Window = TimeSpan.FromMinutes(1);
-        opt.PermitLimit = 10; // Maximálně 10 požadavků za minutu
+        opt.PermitLimit = 10;
         opt.QueueLimit = 0;
     });
 });
+builder.Services.AddHostedService<CoverCleanupWorker>();
+builder.Services.AddScoped<BookImportService>();
+
 var app = builder.Build();
 
-// 2. AKTIVACE (Tohle ti tam chybělo!)
 app.UseForwardedHeaders();
-// Musí to být PŘED MapControllers
 app.UseCors("AllowAll");
 app.UseRateLimiter();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI(); 
+    app.UseSwaggerUI();
 }
-
-// 3. TOTO ZAKOMENTUJ (Pro testování na IP adrese bez certifikátu)
-// app.UseHttpsRedirection(); 
 
 app.UseAuthorization();
 app.MapControllers();
+
+// Automatické vytvoření schématu v Postgresu
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated(); // Pojistka, že DB existuje
+    // EnsureCreated u Postgresu připraví tabulky. 
+    // S narůstajícím počtem knih (90 000 od Kosmasu až po 200 000+ celkem) 
+    // to bude bezpečnější než SQLite.
+    db.Database.EnsureCreated();
 }
+
 app.Run();

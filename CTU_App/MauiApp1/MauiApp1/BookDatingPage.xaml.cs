@@ -67,27 +67,27 @@ public partial class BookDatingPage : ContentPage
             ResultOverlay.IsVisible = false;
         }
     }
-    private void OnBookSelected(object sender, SelectionChangedEventArgs e)
+    // V metodě OnBookSelected nebo kdekoli vypisuješ data:
+    private async void OnBookSelected(object sender, SelectionChangedEventArgs e)
     {
-        var selectedBook = e.CurrentSelection.FirstOrDefault() as BookItem;
-        if (selectedBook == null) return;
-        
+        var basicBook = e.CurrentSelection.FirstOrDefault() as Models.Book;
+        if (basicBook == null) return;
+
+        // 1. Získáme detail ze serveru (včetně nově stažené anotace)
+        var detailedBook = await _bookApiService.GetBookDetailAsync(basicBook.Id);
+
+        if (detailedBook == null) return;
+
         ((CollectionView)sender).SelectedItem = null;
         ResultOverlay.IsVisible = false;
-        
-        BookTitle.Text = selectedBook.VolumeInfo.Title;
-        if (selectedBook.VolumeInfo.Authors != null && selectedBook.VolumeInfo.Authors.Any())
-        {
-            // Toto udělá "Autor 1, Autor 2" automaticky a bezpečně
-            BookAuthors.Text = string.Join(", ", selectedBook.VolumeInfo.Authors);
-        }
-        else
-        {
-            BookAuthors.Text = "Neznámý autor";
-        }
-        BookDescription.Text = selectedBook.VolumeInfo.Description;
-        BookPageCount.Text = selectedBook.VolumeInfo.PageCount.ToString();
-        BookThubnail.Source = selectedBook.VolumeInfo.ImageLinks.Thumbnail;
+
+        // 2. Musíš používat "detailedBook", ne "selectedBook"
+        BookTitle.Text = detailedBook.Title;
+        BookAuthors.Text = detailedBook.AuthorNames;
+        BookDescription.Text = detailedBook.Description ?? "Bez popisu";
+
+        // Obálku bereme z ImageUrl, což v MAUI modelu směřuje na náš /cover/{ean}
+        BookThubnail.Source = detailedBook.ImageUrl;
     }
     private async void OnMapButtonClicked(object sender, EventArgs e)
     {
