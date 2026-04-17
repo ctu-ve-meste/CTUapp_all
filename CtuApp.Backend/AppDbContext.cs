@@ -12,13 +12,14 @@ public class AppDbContext : DbContext
     public DbSet<DeviceToken> DeviceTokens { get; set; }
     public DbSet<Book> Books { get; set; }
     public DbSet<Author> Authors { get; set; }
+    public DbSet<User_Book> user_books { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Explicitní názvy tabulek (Postgres preferuje malá písmena nebo přesné názvy)
         modelBuilder.Entity<Book>().ToTable("books");
         modelBuilder.Entity<Author>().ToTable("authors");
-
+        modelBuilder.Entity<User_Book>().ToTable("user_books");
         // Unikátní index pro ISBN - zásadní pro tvůj "upsert" (update nebo insert)
         modelBuilder.Entity<Book>()
             .HasIndex(b => b.Ean)

@@ -6,9 +6,11 @@ public class Book
     public string? Ean { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-
-    // ZMĚNA TADY: Tato vlastnost teď bude vždy směřovat na tvůj server
+    public string DisplayDescription => string.IsNullOrWhiteSpace(Description)
+    ? "Bez popisu"
+    : Description;
     public string ImageUrl => $"http://192.168.0.241:5000/api/books/cover/{Ean}";
+    public string DisplayCover => !string.IsNullOrEmpty(ImageUrl) ? ImageUrl : "no_cover.png";
 
     public string? Publisher { get; set; }
     public List<Author> Authors { get; set; } = new();

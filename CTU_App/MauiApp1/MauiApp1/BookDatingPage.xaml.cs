@@ -7,6 +7,7 @@ public partial class BookDatingPage : ContentPage
 {
     private readonly BookApiService _bookApiService;
     private CancellationTokenSource _searchCancellationTokenSource;
+    private Models.Book _currentDetailedBook;
 
     public BookDatingPage(BookApiService bookApiService)
     {
@@ -73,21 +74,31 @@ public partial class BookDatingPage : ContentPage
         var basicBook = e.CurrentSelection.FirstOrDefault() as Models.Book;
         if (basicBook == null) return;
 
-        // 1. Získáme detail ze serveru (včetně nově stažené anotace)
         var detailedBook = await _bookApiService.GetBookDetailAsync(basicBook.Id);
-
         if (detailedBook == null) return;
+
+        // 2. ULOŽ SI KNIHU PRO POZDĚJŠÍ POUŽITÍ V TLAČÍTKU
+        _currentDetailedBook = detailedBook;
 
         ((CollectionView)sender).SelectedItem = null;
         ResultOverlay.IsVisible = false;
 
-        // 2. Musíš používat "detailedBook", ne "selectedBook"
         BookTitle.Text = detailedBook.Title;
         BookAuthors.Text = detailedBook.AuthorNames;
-        BookDescription.Text = detailedBook.Description ?? "Bez popisu";
+        BookDescription.Text = detailedBook.DisplayDescription;
+        BookThubnail.Source = detailedBook.DisplayCover;
+    }
+    private async void OnAddToTbrClicked(object sender, EventArgs e)
+    {
+        // 3. TEĎ UŽ TLAČÍTKO VIDÍ NA _currentDetailedBook
+        if (_currentDetailedBook == null) return;
 
-        // Obálku bereme z ImageUrl, což v MAUI modelu směřuje na náš /cover/{ean}
-        BookThubnail.Source = detailedBook.ImageUrl;
+        var success = await _bookApiService.AddToTbrAsync(_currentDetailedBook.Id);
+
+        if (success)
+        {
+            await DisplayAlert("Uloženo", $"{_currentDetailedBook.Title} je v tvém seznamu.", "Super");
+        }
     }
     private async void OnMapButtonClicked(object sender, EventArgs e)
     {

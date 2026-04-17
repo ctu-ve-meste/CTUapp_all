@@ -56,4 +56,31 @@ public class BookApiService
         }
         return null;
     }
+    // Metoda pro získání nebo vytvoření unikátního ID zařízení v mobilu [cite: 2026-02-15]
+    private string GetDeviceId()
+    {
+        var id = Preferences.Get("AnonymousUserId", string.Empty);
+        if (string.IsNullOrEmpty(id))
+        {
+            id = Guid.NewGuid().ToString();
+            Preferences.Set("AnonymousUserId", id);
+        }
+        return id;
+    }
+
+    public async Task<bool> AddToTbrAsync(int bookId)
+    {
+        var deviceId = GetDeviceId();
+        // Upravíme URL tak, aby směřovala na userbooks místo books [cite: 2026-02-15]
+        var url = $"{BaseUrl.Replace("books", "userbooks")}/add?deviceId={deviceId}&bookId={bookId}";
+        var response = await _httpClient.PostAsync(url, null);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<List<Book>> GetTbrListAsync()
+    {
+        var deviceId = GetDeviceId();
+        var url = $"{BaseUrl.Replace("books", "userbooks")}/list?deviceId={deviceId}";
+        return await _httpClient.GetFromJsonAsync<List<Book>>(url) ?? new();
+    }
 }
