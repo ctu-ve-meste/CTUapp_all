@@ -1,5 +1,4 @@
 version: '3.8'
-
 services:
   ctu-backend:
     build:
@@ -9,11 +8,18 @@ services:
     ports:
       - "5000:8080"
     environment:
-      - ApiKey=Emission-Morally3-Sassy
-      - ASPNETCORE_ENVIRONMENT=Development
+      - TZ=Europe/Prague
+      - ApiKey=${API_KEY}
+      - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=Host=ctu-db;Database=knihy_db;Username=postgres;Password=Degraded2-Fondly-Paced
+      - ConnectionStrings__DefaultConnection=Host=ctu-db;Database=knihy_db;Username=postgres;Password=${DB_PASSWORD}
+      - Euromedia__Login=${EUROMEDIA_LOGIN}
+      - Euromedia__Password=${EUROMEDIA_PASSWORD}
+      - Kosmas__CustomerId=${KOSMAS_ID}
+      - GoogleBooks__ApiKey=${GOOGLE_BOOKS_API_KEY}
     volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - ./service-account.json:/app/service-account.json:ro
       - ./db_data:/app/db_data
       - ./covers:/app/wwwroot/covers
@@ -28,7 +34,7 @@ services:
     container_name: ctu-db
     environment:
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=Degraded2-Fondly-Paced
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=knihy_db
     ports:
       - "5432:5432"

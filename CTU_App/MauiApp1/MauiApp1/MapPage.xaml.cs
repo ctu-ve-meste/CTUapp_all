@@ -1,5 +1,5 @@
+Ôªøusing Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Maps;
-using Microsoft.Maui.Controls.Maps;
 using System.Diagnostics;
 
 namespace CtuApp;
@@ -37,31 +37,31 @@ public partial class MapPage : ContentPage
     }
 #if ANDROID
     private void OnGoogleMapReady(Android.Gms.Maps.GoogleMap googleMap)
+    {
+        bool isDark = Application.Current.RequestedTheme == AppTheme.Dark;
+        if (isDark)
         {
-            bool isDark = Application.Current.RequestedTheme == AppTheme.Dark;
-            if (isDark)
+            try
             {
-                try
-                {
-                    using var stream = Platform.CurrentActivity.Assets.Open("map_style.json");
-                    using var reader = new StreamReader(stream);
-                    var jsonStyle = reader.ReadToEnd();
-                    googleMap.SetMapStyle(new Android.Gms.Maps.Model.MapStyleOptions(jsonStyle));
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"Chyba stylu mapy: {ex.Message}");
-                }
+                using var stream = Platform.CurrentActivity.Assets.Open("map_style.json");
+                using var reader = new StreamReader(stream);
+                var jsonStyle = reader.ReadToEnd();
+                googleMap.SetMapStyle(new Android.Gms.Maps.Model.MapStyleOptions(jsonStyle));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Chyba stylu mapy: {ex.Message}");
             }
         }
+    }
 
-        private class MapCallBack : Java.Lang.Object, Android.Gms.Maps.IOnMapReadyCallback
-        {
-            private readonly Action<Android.Gms.Maps.GoogleMap> _callback;
-            public MapCallBack(Action<Android.Gms.Maps.GoogleMap> callback) => _callback = callback;
-            public void OnMapReady(Android.Gms.Maps.GoogleMap googleMap) => _callback?.Invoke(googleMap);
-        }
-    #endif
+    private class MapCallBack : Java.Lang.Object, Android.Gms.Maps.IOnMapReadyCallback
+    {
+        private readonly Action<Android.Gms.Maps.GoogleMap> _callback;
+        public MapCallBack(Action<Android.Gms.Maps.GoogleMap> callback) => _callback = callback;
+        public void OnMapReady(Android.Gms.Maps.GoogleMap googleMap) => _callback?.Invoke(googleMap);
+    }
+#endif
 
     protected override async void OnAppearing()
     {
@@ -71,8 +71,11 @@ public partial class MapPage : ContentPage
         {
             status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
         }
-        if (status != PermissionStatus.Granted) return;
-        // 1. Kontrola opr·vnÏnÌ
+        if (status != PermissionStatus.Granted)
+        {
+            return;
+        }
+        // 1. Kontrola opr√°vn√¨n√≠
         var vsechnyAkce = await NactiAkceZBackendu();
 
         CTUMap.Pins.Clear();
@@ -83,15 +86,18 @@ public partial class MapPage : ContentPage
             var pin = new Pin
             {
                 Label = akce.Nazev,
-                Location = akce.Pozice, // Pouûije tu naöi pomocnou vlastnost
+                Location = akce.Pozice, // Pou≈æije tu na≈°i pomocnou vlastnost
                 BindingContext = akce
             };
             pin.MarkerClicked += OnPinMarkerClicked;
 
             VsechnyPiny.Add(pin);
-            if (akce.Rocnik == "3") CTUMap.Pins.Add(pin);
-    }
-        // 3. ZamÏ¯enÌ mapy na naËten· data (Ostrava/»R)
+            if (akce.Rocnik == "3")
+            {
+                CTUMap.Pins.Add(pin);
+            }
+        }
+        // 3. Zam√¨√∏en√≠ mapy na na√®ten√° data (Ostrava/√àR)
         if (vsechnyAkce.Any())
         {
             var span = MapSpan.FromCenterAndRadius(
@@ -117,36 +123,36 @@ public partial class MapPage : ContentPage
 
         try
         {
-            // 1. Pokus o staûenÌ Ëerstv˝ch dat
+            // 1. Pokus o sta≈æen√≠ √®erstv√Ωch dat
             var response = await client.GetAsync(url);
             if (response.IsSuccessStatusCode)
             {
                 var json = await response.Content.ReadAsStringAsync();
 
-                // 2. UloûenÌ do lok·lnÌho souboru (Cache)
+                // 2. Ulo≈æen√≠ do lok√°ln√≠ho souboru (Cache)
                 await File.WriteAllTextAsync(targetPath, json);
 
-                Debug.WriteLine("Data ˙spÏönÏ staûena a uloûena do cache.");
+                Debug.WriteLine("Data √∫sp√¨≈°n√¨ sta≈æena a ulo≈æena do cache.");
                 return DeserializujAkce(json);
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Chyba sÌtÏ: {ex.Message}. ZkouöÌm naËÌst cache...");
+            Debug.WriteLine($"Chyba s√≠t√¨: {ex.Message}. Zkou≈°√≠m na√®√≠st cache...");
         }
 
-        // 3. Fallback: Pokud se staûenÌ nepovedlo, koukneme na disk
+        // 3. Fallback: Pokud se sta≈æen√≠ nepovedlo, koukneme na disk
         if (File.Exists(targetPath))
         {
             string lokaniJson = await File.ReadAllTextAsync(targetPath);
-            Debug.WriteLine("NaËÌt·m data z lok·lnÌ cache (offline reûim).");
+            Debug.WriteLine("Na√®√≠t√°m data z lok√°ln√≠ cache (offline re≈æim).");
             return DeserializujAkce(lokaniJson);
         }
 
         return new List<Akce>();
     }
 
-    // Pomocn· metoda, aù nem·ö v kÛdu duplicity
+    // Pomocn√° metoda, a¬ù nem√°≈° v k√≥du duplicity
     private List<Akce> DeserializujAkce(string json)
     {
         return System.Text.Json.JsonSerializer.Deserialize<List<Akce>>(json,
@@ -170,7 +176,10 @@ public partial class MapPage : ContentPage
         {
             if (show)
             {
-                if (!CTUMap.Pins.Contains(pin)) CTUMap.Pins.Add(pin);
+                if (!CTUMap.Pins.Contains(pin))
+                {
+                    CTUMap.Pins.Add(pin);
+                }
             }
             else
             {
@@ -189,26 +198,26 @@ public partial class MapPage : ContentPage
                 break;
 
             case GestureStatus.Running:
-                _lastTotalY = e.TotalY; // Tady si ukl·d·me re·ln˝ posun
+                _lastTotalY = e.TotalY; // Tady si ukl√°d√°me re√°ln√Ω posun
                 Sheet.TranslationY = Math.Max(0, _yBase + e.TotalY);
                 break;
 
             case GestureStatus.Completed:
                 var elapsedMs = (DateTime.Now - _panStartTime).TotalMilliseconds;
 
-                // POUéIJEME _lastTotalY, protoûe e.TotalY je tady pravdÏpodobnÏ 0
+                // POU≈ΩIJEME _lastTotalY, proto≈æe e.TotalY je tady pravd√¨podobn√¨ 0
                 double velocity = Math.Abs(_lastTotalY / elapsedMs);
 
-                // 0.5 px/ms je zlat˝ standard pro övih (flick)
+                // 0.5 px/ms je zlat√Ω standard pro ≈°vih (flick)
                 bool isFlick = velocity > 0.5;
 
-                // Logika zav¯enÌ (smÏr dol˘: _lastTotalY > 0)
+                // Logika zav√∏en√≠ (sm√¨r dol√π: _lastTotalY > 0)
                 if (_lastTotalY > 0 && (isFlick || Sheet.TranslationY > 400))
                 {
                     await Sheet.TranslateTo(0, this.Height, 200, Easing.CubicIn);
                     Sheet.IsVisible = false;
                 }
-                // Logika otev¯enÌ (smÏr nahoru: _lastTotalY < 0)
+                // Logika otev√∏en√≠ (sm√¨r nahoru: _lastTotalY < 0)
                 else if (_lastTotalY < 0 && (isFlick || Sheet.TranslationY < 400))
                 {
                     await Sheet.TranslateTo(0, 0, 250, Easing.CubicOut);
@@ -222,7 +231,7 @@ public partial class MapPage : ContentPage
     }
     private async void OnPinMarkerClicked(object sender, PinClickedEventArgs e)
     {
-        // Zabr·nÌme otev¯enÌ nativnÌho info okna
+        // Zabr√°n√≠me otev√∏en√≠ nativn√≠ho info okna
         e.HideInfoWindow = true;
 
         if (sender is Pin pin && pin.BindingContext is Akce akce)
@@ -233,7 +242,7 @@ public partial class MapPage : ContentPage
             _currentWebUrl = akce.WebUrl;
             SheetDate.Text = akce.Datum.ToString("dddd, d. MMMM");
             Sheet.IsVisible = true;
-            // Animace vysunutÌ
+            // Animace vysunut√≠
             await Sheet.TranslateTo(0, this.Height * 0.818, 250, Easing.SpringOut);
         }
     }
@@ -241,25 +250,27 @@ public partial class MapPage : ContentPage
     {
         if (!string.IsNullOrEmpty(_currentWebUrl))
         {
-            // Otev¯e systÈmov˝ prohlÌûeË s danou adresou
+            // Otev√∏e syst√©mov√Ω prohl√≠≈æe√® s danou adresou
             await Launcher.OpenAsync(_currentWebUrl);
         }
     }
-    public async void OnMapClicked(object sender, MapClickedEventArgs e)
+    private async void OnMapButtonClicked(object sender, EventArgs e)
     {
-        await Sheet.TranslateTo(0, this.Height, 200, Easing.CubicIn);
-        Sheet.IsVisible = false;
+
     }
-    private void OnMapButtonClicked(object sender, EventArgs e)
-    {
-    }
+
     private async void OnHomeButtonClicked(object sender, EventArgs e)
     {
-        await Navigation.PopAsync();
+        await Shell.Current.GoToAsync("//MainPage");
     }
+
     private async void OnBookDatingButtonClicked(object sender, EventArgs e)
     {
-        await Navigation.PopAsync();
-        await Shell.Current.GoToAsync(nameof(BookDatingPage));
+        await Shell.Current.GoToAsync("//BookDatingPage");
+    }
+
+    private async void OnMojeKnihyButtonClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//MojeKnihyPage");
     }
 }

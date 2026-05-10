@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace CtuApp.Backend.Attributes;
@@ -10,6 +11,14 @@ public class ApiKeyAttribute : Attribute, IAsyncActionFilter
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
+        var hasAllowAnonymous = context.ActionDescriptor.EndpointMetadata
+            .Any(em => em.GetType() == typeof(AllowAnonymousAttribute));
+        if (hasAllowAnonymous)
+        {
+            // Pokud ano, přeskočíme kontrolu klíče a pustíme požadavek dál
+            await next();
+            return;
+        }
         // 1. Má požadavek naši hlavičku?
         if (!context.HttpContext.Request.Headers.TryGetValue(APIKEYNAME, out var extractedApiKey))
         {

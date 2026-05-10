@@ -1,0 +1,117 @@
+﻿using CtuApp.Backend.Models;
+using CtuApp.Backend.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace CtuApp.Backend.Workers;
+
+public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImportDailyWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        logger.LogInformation("Denní plánovač pro importy spuštěn.");
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var now = DateTime.Now;
+            var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
+
+            if (now > targetTime)
+            {
+                targetTime = targetTime.AddDays(1);
+            }
+
+            var delay = targetTime - now;
+            logger.LogInformation("Další automatický import proběhne za {hours}h {minutes}m (v {time}).", delay.Hours, delay.Minutes, targetTime);
+
+            await Task.Delay(delay, stoppingToken);
+
+            if (!stoppingToken.IsCancellationRequested)
+            {
+                await RunImportPipelineAsync();
+            }
+        }
+    }
+
+    private async Task RunImportPipelineAsync()
+    {
+        logger.LogInformation("Zahajuji noční import pipeline...");
+
+        using var scope = services.CreateScope();
+        string tempDir = Path.Combine(Directory.GetCurrentDirectory(), "temp_import");
+        if (!Directory.Exists(tempDir)) Directory.CreateDirectory(tempDir);
+
+        // --- EUROMEDIA ---
+        try
+        {
+            var euromediaDownloader = scope.ServiceProvider.GetRequiredService<EuromediaDownloadService>();
+            var euromediaParser = scope.ServiceProvider.GetRequiredService<EuromediaParserService>();
+
+            logger.LogInformation("Worker: Stahuji Euromedia číselníky...");
+            var ciselnikyZip = await euromediaDownloader.DownloadFeedAsync("C", tempDir);
+            if (ciselnikyZip != null)
+            {
+                await euromediaParser.ProcessCiselnikyZipAsync(ciselnikyZip);
+                System.IO.File.Delete(ciselnikyZip);
+            }
+
+            logger.LogInformation("Worker: Stahuji Euromedia tituly...");
+            var titulyZip = await euromediaDownloader.DownloadFeedAsync("T", tempDir);
+            if (titulyZip != null)
+            {
+                await euromediaParser.ProcessTitulyZipAsync(titulyZip);
+                System.IO.File.Delete(titulyZip);
+            }
+
+            logger.LogInformation("Worker: Import Euromedie úspěšně dokončen.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Kritická chyba při importu Euromedie. Pipeline pokračuje dál.");
+        }
+
+        // --- KOSMAS ---
+        try
+        {
+            logger.LogInformation("Worker: Zahajuji import z Kosmasu...");
+            var kosmasDownloader = scope.ServiceProvider.GetRequiredService<KosmasDownloadService>();
+            var kosmasParser = scope.ServiceProvider.GetRequiredService<KosmasParserService>();
+
+            var kosmasZip = await kosmasDownloader.DownloadFeedAsync(tempDir);
+            if (kosmasZip != null)
+            {
+                await kosmasParser.ProcessZipAsync(kosmasZip);
+                System.IO.File.Delete(kosmasZip);
+            }
+
+            logger.LogInformation("Worker: Import Kosmasu úspěšně dokončen.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Kritická chyba při importu Kosmasu.");
+        }
+        // --- FÁZE 4: AUTOMATICKÝ ÚKLID DATABÁZE (GARBAGE COLLECTION) ---
+        try
+        {
+            logger.LogInformation("Worker: Spouštím noční úklid databáze (mazání autorů bez knih)...");
+
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            // Smaže autory, kteří nemají žádný záznam v propojovací tabulce BookAuthors
+            await dbContext.Database.ExecuteSqlRawAsync(@"
+                DELETE FROM authors 
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM ""BookAuthors"" 
+                    WHERE ""BookAuthors"".""AuthorId"" = authors.""Id""
+                );
+            ");
+
+            logger.LogInformation("Worker: Úklid databáze dokončen.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Chyba při nočním úklidu databáze.");
+        }
+
+        logger.LogInformation("Worker: Celá importní pipeline byla dokončena.");
+    }
+}

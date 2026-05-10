@@ -1,12 +1,26 @@
 ﻿namespace CtuApp.Backend.Models;
 
+public enum BookStatus
+{
+    ChciCist = 0,
+    PraveCtu = 1,
+    Precteno = 2
+}
+
 public class User_Book
 {
     public int Id { get; set; }
     public string DeviceId { get; set; } = string.Empty;
     public int BookId { get; set; }
-    // Navigační vlastnost pro Entity Framework, aby mohl dotáhnout data o knize [cite: 2026-02-15]
+    // Navigační vlastnost pro Entity Framework, aby mohl dotáhnout data o knize
     public Book? Book { get; set; }
-    public string Status { get; set; } = "TBR";
     public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+
+    // ZMĚNA: Status je nyní string, aby odpovídal DB typu "text"
+    public string Status { get; set; } = BookStatus.ChciCist.ToString();
+}
+
+public class StatusUpdateDto
+{
+    public int StatusIndex { get; set; }
 }

@@ -4,10 +4,10 @@ using CtuApp.Backend.Workers;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
-
+// Povolení starých Windows kódování (pro Kosmas XML feed windows-1250)
+System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 // 1. CORS a Forwarded Headers (nutné pro Docker/Proxy)
 builder.Services.AddCors(options =>
 {
@@ -78,31 +78,35 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 builder.Services.AddHostedService<CoverCleanupWorker>();
+builder.Services.AddHostedService<DataImportDailyWorker>();
 builder.Services.AddScoped<BookImportService>();
+builder.Services.AddHttpClient<EuromediaDownloadService>(client =>
+{
+    client.BaseAddress = new Uri("https://vo.knizniweb.cz/");
+    client.Timeout = TimeSpan.FromMinutes(10); // Extrémně velký timeout pro gigantické ZIPy
+});
+
+builder.Services.AddScoped<EuromediaParserService>();
+builder.Services.AddHttpClient<KosmasDownloadService>();
+builder.Services.AddScoped<KosmasParserService>();
 
 var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseCors("AllowAll");
 app.UseRateLimiter();
-
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-
+app.UseSwagger();
+app.UseSwaggerUI();
 app.UseAuthorization();
 app.MapControllers();
 
 // Automatické vytvoření schématu v Postgresu
+// Automatické vytvoření/update schématu v Postgresu
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    // EnsureCreated u Postgresu připraví tabulky. 
-    // S narůstajícím počtem knih (90 000 od Kosmasu až po 200 000+ celkem) 
-    // to bude bezpečnější než SQLite.
-    db.Database.EnsureCreated();
+
+    db.Database.Migrate();
 }
 
 app.Run();

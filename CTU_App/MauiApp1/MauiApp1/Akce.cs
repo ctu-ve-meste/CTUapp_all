@@ -1,6 +1,4 @@
 ﻿using Microsoft.Maui.Controls.Internals;
-using Microsoft.Maui.Devices.Sensors;
-using Microsoft.Maui.Devices;
 namespace CtuApp; // Ujisti se, že namespace sedí
 
 [Preserve(AllMembers = true)] // Tohle řekne Linkeru: "Tuhle třídu mi nesmaž!"

@@ -1,8 +1,5 @@
 ﻿using CommunityToolkit.Maui;
-using CtuApp;
 using CtuApp.Services;
-using Firebase;
-using Firebase.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.LifecycleEvents;
 using Plugin.Firebase.CloudMessaging;
@@ -37,13 +34,28 @@ public static class MauiProgram
 #if DEBUG
         builder.Logging.AddDebug();
 #endif
+#if ANDROID
+        // 1. Očistíme ENTRY (naše nové vyhledávání) od podtrhávací čáry
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoUnderline", (h, v) =>
+        {
+            h.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            h.PlatformView.Background = null;
+        });
 
+        // 2. Původní Picker handler (tento funguje dobře)
+        Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("NoUnderline", (h, v) =>
+        {
+            h.PlatformView.Background = null;
+        });
+#endif
         return builder.Build();
     }
     private static MauiAppBuilder RegisterFirebaseServices(this MauiAppBuilder builder)
     {
-        builder.ConfigureLifecycleEvents(events => {
-            events.AddAndroid(android => android.OnCreate((activity, bundle) => {
+        builder.ConfigureLifecycleEvents(events =>
+        {
+            events.AddAndroid(android => android.OnCreate((activity, bundle) =>
+            {
                 // Inicializace Firebase pro Android
                 Firebase.FirebaseApp.InitializeApp(activity);
             }));

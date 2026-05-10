@@ -1,6 +1,6 @@
 ﻿using Plugin.LocalNotification;
-using System.Text.Json;
 using Plugin.LocalNotification.AndroidOption;
+using System.Text.Json;
 namespace CtuApp;
 
 public partial class MainPage : ContentPage
@@ -124,12 +124,13 @@ public partial class MainPage : ContentPage
         CalendarYear = DateTime.Today.Year;
         Month_Year.Text = $"{monthNames[CalendarMonth - 1]} {CalendarYear}";
         ScheduleDailyReminder();
-        Dispatcher.Dispatch(() => {
+        Dispatcher.Dispatch(() =>
+        {
             UpdateFireProgress();
             DrawCalendar(CalendarYear, CalendarMonth);
         }); ;
     }
-    
+
     private void UpdateFireProgress()
     {
         if (lastReadingDay == DateTime.Today)
@@ -152,7 +153,10 @@ public partial class MainPage : ContentPage
 
         // 3. PIXELOVÁ MATEMATIKA (Sjednocení souřadnic)
         double w = FireContainer.Width;
-        if (w <= 0) return; // Pokud se apka ještě nevykreslila
+        if (w <= 0)
+        {
+            return; // Pokud se apka ještě nevykreslila
+        }
 
         // Kde přesně je STŘED knihy v pixelech (Kniha je na 0.1, široká 80)
         double bookCenter = ((w - 80) * 0.1) + 40;
@@ -162,7 +166,10 @@ public partial class MainPage : ContentPage
 
         // Šířka čáry je vzdálenost mezi středy
         double lineLength = fireCenter - bookCenter;
-        if (lineLength < 0) lineLength = 0;
+        if (lineLength < 0)
+        {
+            lineLength = 0;
+        }
 
         // 4. Update vizuálu
         FireImage.Scale = 1 + (fireProgress * 0.9);
@@ -190,7 +197,11 @@ public partial class MainPage : ContentPage
             notification100Description = $"Dnes jsi ještě nečetl, přečti si aspoň kousek ať nepřijdeš o {dayStreak} dní tvého úsilí";
         }
         var notifyTime100 = DateTime.Today.AddHours(19);
-        if (notifyTime100 < DateTime.Now) notifyTime100 = notifyTime100.AddDays(1);
+        if (notifyTime100 < DateTime.Now)
+        {
+            notifyTime100 = notifyTime100.AddDays(1);
+        }
+
         {
             var request = new NotificationRequest
             {
@@ -213,7 +224,11 @@ public partial class MainPage : ContentPage
         if (StreakFrezes != 0)
         {
             var notifyTime101 = DateTime.Today.AddHours(20).AddMinutes(30);
-            if (notifyTime101 < DateTime.Now) notifyTime101 = notifyTime101.AddDays(1);
+            if (notifyTime101 < DateTime.Now)
+            {
+                notifyTime101 = notifyTime101.AddDays(1);
+            }
+
             notification101Description = "Neboj, dneska tě zachrání hasičák, ale zítra tomu už tak být nemusí";
             var request = new NotificationRequest
             {
@@ -256,16 +271,19 @@ public partial class MainPage : ContentPage
         }
     }
     private void OnReadButtonClicked(object sender, EventArgs e)
-    {   
+    {
         // 1. Záchyt: Dnes už četl, neděláme nic
-        if (lastReadingDay.Date == DateTime.Today) return;
+        if (lastReadingDay.Date == DateTime.Today)
+        {
+            return;
+        }
 
         // Spočítáme, kolik nocí reálně prospal bez čtení
         int missedDays = (DateTime.Today - lastReadingDay.Date).Days - 1;
-        if(missedDays == 0)
-{
+        if (missedDays == 0)
+        {
             // Včera četl, ideální stav
-            dayStreak ++;
+            dayStreak++;
         }
         else if (missedDays > 0 && missedDays <= StreakFrezes)
         {
@@ -287,14 +305,14 @@ public partial class MainPage : ContentPage
         Preferences.Set("lastReadingDay", lastReadingDay);
         Preferences.Set("StreakFreezes", StreakFrezes); // TOHLE JE KLÍČOVÉ!
 
-        if (dayStreak <=9)
+        if (dayStreak <= 9)
         {
             BookImage.Source = "closed_book.png";
             BookImage.WidthRequest = 100;
             BookImage.HeightRequest = 150;
             BookImage.ScaleX = -1;
         }
-        else if (dayStreak >=10)
+        else if (dayStreak >= 10)
         {
             BookImage.Source = "opened_book.png";
             BookImage.WidthRequest = 100;
@@ -304,11 +322,13 @@ public partial class MainPage : ContentPage
             DayStreakText.RotationY = 0;
         }
 
-            DayStreakText.Text = dayStreak.ToString();
+        DayStreakText.Text = dayStreak.ToString();
         StreakFreezeText.Text = StreakFrezes.ToString();
 
         if (!readDays.Contains(DateTime.Today))
+        {
             readDays.Add(DateTime.Today);
+        }
 
         string json = JsonSerializer.Serialize(readDays);
         Preferences.Set("readDays", json);
@@ -409,15 +429,24 @@ public partial class MainPage : ContentPage
             dateIterator = dateIterator.AddDays(1);
         }
     }
-    private void OnMapButtonClicked(object sender, EventArgs e)
+    private async void OnMapButtonClicked(object sender, EventArgs e)
     {
-        Navigation.PushAsync(new MapPage());
+        // Dvě lomítka říkají: "Vyčisti historii a ukaž MapPage jako hlavní stránku"
+        await Shell.Current.GoToAsync("//MapPage");
     }
-    private void OnHomeButtonClicked(object sender, EventArgs e)
+
+    private async void OnHomeButtonClicked(object sender, EventArgs e)
     {
+
     }
-    private async void OnBookDatingPageClicked(object sender, EventArgs e)
+
+    private async void OnBookDatingButtonClicked(object sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync(nameof(BookDatingPage));
+        await Shell.Current.GoToAsync("//BookDatingPage");
+    }
+
+    private async void OnMojeKnihyButtonClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//MojeKnihyPage");
     }
 }

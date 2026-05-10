@@ -139,56 +139,36 @@
         </ScrollView>
 
         <Grid x:Name="PagesGrid"
-              Grid.Row="1"
-              RowDefinitions="2,*,10"
-              ColumnDefinitions="*,*,*"
-              HeightRequest="55"
-              BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}">
+      BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}"
+      RowDefinitions="2,*,10"
+      ColumnDefinitions="*,*,*,*" 
+      HeightRequest="55"
+      HorizontalOptions="Fill"
+      VerticalOptions="End"
+      Grid.Row="1"
+      ZIndex="3">
 
-            <Rectangle
-                Grid.Row="0"
-                Grid.ColumnSpan="3"
-                BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#252525}"/>
+            <Rectangle Grid.Row="0" Grid.ColumnSpan="4" BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#252525}"/>
 
-            <ImageButton
-                x:Name="MapButton"
-                Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
-                WidthRequest="35"
-                HeightRequest="35"
-                BackgroundColor="Transparent"
-                Grid.Row="1"
-                Grid.Column="0"
-                Clicked="OnMapButtonClicked"/>
+            <ImageButton x:Name="MapButton" Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
+                 WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
+                 Grid.Row="1" Grid.Column="0" Clicked="OnMapButtonClicked"/>
 
-            <ImageButton
-                x:Name="HomeButton"
-                Source="{AppThemeBinding Light=home_light.png, Dark=home_dark.png}"
-                WidthRequest="40"
-                HeightRequest="40"
-                BackgroundColor="Transparent"
-                Grid.Row="1"
-                Grid.Column="1"
-                Clicked="OnHomeButtonClicked"/>
+            <ImageButton x:Name="HomeButton" Source="{AppThemeBinding Light=home_light.png, Dark=home_dark.png}"
+                 WidthRequest="40" HeightRequest="40" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
+                 Grid.Row="1" Grid.Column="1" Clicked="OnHomeButtonClicked"/>
 
-            <ImageButton
-                
-                x:Name="SeznamkaButton"
-                Source="{AppThemeBinding Light=book_light.png, Dark=book_dark.png}"
-                WidthRequest="35"
-                HeightRequest="35"
-                BackgroundColor="Transparent"
-                Grid.Row="1"
-                Grid.Column="2"
-                Clicked="OnBookDatingPageClicked"/>
+            <ImageButton x:Name="SeznamkaButton" Source="{AppThemeBinding Light=book_light.png, Dark=book_dark.png}"
+                 WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
+                 Grid.Row="1" Grid.Column="2" Clicked="OnBookDatingButtonClicked"/>
 
-            <Ellipse
-                Fill="{AppThemeBinding Light=#000000, Dark=#a9a9a9}"
-                WidthRequest="10" 
-                HeightRequest="10"
-                HorizontalOptions="Center"
-                VerticalOptions="Center"
-                Grid.Row="2"
-                Grid.Column="1" />
+            <ImageButton x:Name="MojeKnihyButton" Source="{AppThemeBinding Light=library_light.png, Dark=library_dark.png}"
+                 WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
+                 Grid.Row="1" Grid.Column="3" Clicked="OnMojeKnihyButtonClicked"/>
+
+            <Ellipse Fill="{AppThemeBinding Light=#000000, Dark=#a9a9a9}"
+             WidthRequest="10" HeightRequest="10" HorizontalOptions="Center" VerticalOptions="Center"
+             Grid.Row="2" Grid.Column="1"/>
         </Grid>
     </Grid>
 </ContentPage>

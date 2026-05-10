@@ -1,152 +1,71 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:models ="clr-namespace:CtuApp.Models"
              x:Class="CtuApp.BookDatingPage"
-             Title="BookDatingPage"
-             Shell.NavBarIsVisible="False">
+             Title="Seznamka"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light=#F5F5F5, Dark=#121212}">
+
     <Grid RowDefinitions="*, Auto">
-        <ScrollView x:Name="Scrollview" Grid.Row="0">
-            <Grid RowDefinitions="Auto, *" VerticalOptions="Fill">
-                <Entry
-                    x:Name="SearchBar"
-                    Grid.Row="0"
-                    Placeholder="Zadej název knihy..."
-                    Keyboard="Text"
-                    ReturnType="Search"
-                    ClearButtonVisibility="WhileEditing"
-                    IsSpellCheckEnabled="False"
-                    TextChanged="OnSearchTextChanged"
-                    WidthRequest="200"
-                    HeightRequest="50"
-                    Completed="OnSearchButtonPressed"/>
-                <Border
-                    x:Name="ResultOverlay"
-                    Grid.Row="1"
-                    IsVisible="False"
-                    ZIndex="10"
-                    VerticalOptions="Start"
-                    MaximumHeightRequest="400"
-                    BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}"
-                    Stroke="#E0E0E0"
-                    StrokeThickness="1"
-                    Margin="10,-5,10,0">
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="0,0,10,10"/>
-                    </Border.StrokeShape>
 
-                    <CollectionView
-                        x:Name="SearchResultsList"
-                        SelectionMode="Single"
-                        SelectionChanged="OnBookSelected">
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="models:Book">
-                                <VerticalStackLayout Padding="15">
-                                    <Label Text="{Binding Title}" 
-                                           TextColor="{AppThemeBinding Light=#000000, Dark=#ffffff}"
-                                           FontAttributes="Bold" />
+        <Grid x:Name="DatingContainer" Grid.Row="0" Margin="20,40,20,40">
+            <Frame BackgroundColor="{AppThemeBinding Light=#E0E0E0, Dark=#2A2A2A}" 
+                   Scale="0.95" TranslationY="20" CornerRadius="20" HasShadow="False" />
 
-                                    <Label Text="{Binding AuthorNames}" 
-                                           TextColor="Gray"
-                                           FontSize="12" />
-                                </VerticalStackLayout>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
-                </Border>
-                <VerticalStackLayout
-                    Grid.Row="1"
-                    ZIndex="1"
-                    Padding="20">
-                    <Label
-                        x:Name="BookTitle"
-                        HorizontalOptions="Center"/>
-                    <Label
-                        x:Name="BookAuthors"
-                        HorizontalOptions="Center"/>
-                    <Label
-                        x:Name="BookPageCount"
-                        HorizontalOptions="Center"/>
-                    <Label
-                        x:Name="BookDescription"
-                        HorizontalOptions="Center"/>
-                    <Image
-                        x:Name="BookThubnail"
-                        Source="{Binding CoverUrl}"
-                        HeightRequest="150" 
-                        WidthRequest="100"
-                        BackgroundColor="Red"/>
-                    <Button 
-                        Text="Chci si přečíst"
-                        Clicked="OnAddToTbrClicked"
-                        BackgroundColor="#2196F3"
-                        TextColor="White"
-                        CornerRadius="10"
-                        Margin="0,10,0,0"
-                        HorizontalOptions="Center"
-                        WidthRequest="200"/>
-                </VerticalStackLayout>
-            </Grid>
-        </ScrollView>
-        <Grid
-            x:Name="PagesGrid"
-            BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}"
-            RowDefinitions="2,*,10"
-            ColumnDefinitions="*,*,*"
-            HeightRequest="55"
-            HorizontalOptions="Fill"
-            VerticalOptions="End"
-            Grid.Row="1"
-            ZIndex="3">
-            <Rectangle
-                Grid.Row="0"
-                Grid.ColumnSpan="3"
-                BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#252525}"/>
-            <ImageButton
-                x:Name="MapButton"
-                Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
-                WidthRequest="35"
-                HeightRequest="35"
-                HorizontalOptions="Center"
-                VerticalOptions="Center"         
-                Aspect="AspectFit"
-                BackgroundColor="Transparent"
-                Grid.Row="1"
-                Grid.Column="0"
-                Clicked="OnMapButtonClicked"/>
-            <ImageButton
-                x:Name="HomeButton"
-                Source="{AppThemeBinding Light=home_light.png, Dark=home_dark.png}"
-                WidthRequest="35"
-                HeightRequest="35"
-                HorizontalOptions="Center"
-                VerticalOptions="Center"
-                Aspect="AspectFit"          
-                BackgroundColor="Transparent"
-                Grid.Row="1"
-                Grid.Column="1"
-                Clicked="OnHomeButtonClicked"/>
-            <ImageButton
-                x:Name="SeznamkaButton"
-                Source="{AppThemeBinding Light=book_light.png, Dark=book_dark.png}"
-                WidthRequest="40"
-                HeightRequest="40"
-                HorizontalOptions="Center"
-                VerticalOptions="Center"
-                Aspect="AspectFit"
-                BackgroundColor="Transparent"
-                Grid.Row="1"
-                Grid.Column="2"
-                Clicked="OnBookDatingButtonClicked"/>
-            <Ellipse
-                Fill="{AppThemeBinding Light=#000000, Dark=#a9a9a9}"
-                WidthRequest="10" 
-                HeightRequest="10"
-                HorizontalOptions="Center"
-                VerticalOptions="Center"
-                Grid.Row="2"
-                Grid.Column="2"/>
+            <Frame x:Name="TopCard" 
+                   CornerRadius="20" 
+                   HasShadow="True" 
+                   Padding="0" 
+                   BorderColor="Transparent"
+                   BackgroundColor="{AppThemeBinding Light=White, Dark=#1e1e1e}">
+
+                <Grid RowDefinitions="*, Auto">
+                    <Image x:Name="CardImage" Aspect="AspectFill" Grid.Row="0" BackgroundColor="Gray"/>
+
+                    <StackLayout Grid.Row="1" Padding="20">
+                        <Label x:Name="CardTitle" FontSize="22" FontAttributes="Bold" MaxLines="2" />
+                        <Label x:Name="CardAuthors" FontSize="14" TextColor="Gray" Margin="0,0,0,10"/>
+                        <Label x:Name="CardDescription" FontSize="13" MaxLines="4" LineBreakMode="TailTruncation" />
+                    </StackLayout>
+                </Grid>
+
+               <!-- <Frame.GestureRecognizers>
+                    <PanGestureRecognizer PanUpdated="OnPanUpdated" />
+                </Frame.GestureRecognizers>-->
+            </Frame>
         </Grid>
-        <!--Pages-->
+
+        <Grid x:Name="PagesGrid"
+              BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}"
+              RowDefinitions="2,*,10"
+              ColumnDefinitions="*,*,*,*" 
+              HeightRequest="55"
+              HorizontalOptions="Fill"
+              VerticalOptions="End"
+              Grid.Row="1"
+              ZIndex="3">
+
+            <Rectangle Grid.Row="0" Grid.ColumnSpan="4" BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#252525}"/>
+
+            <ImageButton x:Name="MapButton" Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
+                         WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
+                         Grid.Row="1" Grid.Column="0" Clicked="OnMapButtonClicked"/>
+
+            <ImageButton x:Name="HomeButton" Source="{AppThemeBinding Light=home_light.png, Dark=home_dark.png}"
+                         WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
+                         Grid.Row="1" Grid.Column="1" Clicked="OnHomeButtonClicked"/>
+
+            <ImageButton x:Name="SeznamkaButton" Source="{AppThemeBinding Light=book_light.png, Dark=book_dark.png}"
+                         WidthRequest="40" HeightRequest="40" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
+                         Grid.Row="1" Grid.Column="2" Clicked="OnBookDatingButtonClicked"/>
+
+            <ImageButton x:Name="MojeKnihyButton" Source="{AppThemeBinding Light=library_light.png, Dark=library_dark.png}"
+                         WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
+                         Grid.Row="1" Grid.Column="3" Clicked="OnMojeKnihyButtonClicked"/>
+
+            <Ellipse Fill="{AppThemeBinding Light=#000000, Dark=#a9a9a9}"
+                     WidthRequest="10" HeightRequest="10" HorizontalOptions="Center" VerticalOptions="Center"
+                     Grid.Row="2" Grid.Column="2"/>
+        </Grid>
     </Grid>
 </ContentPage>

@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using CtuApp.Backend.Attributes;
+using CtuApp.Backend.Models;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore; // TENTO ŘÁDEK TADY MUSÍ BÝT
-using CtuApp.Backend.Models; // Případně cesta k tvému modelu Akce
 namespace CtuApp.Backend.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [ApiKey]
     public class AkceController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -35,10 +37,12 @@ namespace CtuApp.Backend.Controllers
 
             _context.Entry(akce).State = EntityState.Modified;
 
-            try {
+            try
+            {
                 await _context.SaveChangesAsync();
             }
-            catch (DbUpdateConcurrencyException) {
+            catch (DbUpdateConcurrencyException)
+            {
                 if (!_context.Akce.Any(e => e.Id == id)) return NotFound();
                 else throw;
             }

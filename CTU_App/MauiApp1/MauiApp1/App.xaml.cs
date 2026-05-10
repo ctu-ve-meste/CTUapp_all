@@ -1,7 +1,4 @@
-﻿using Microsoft.Maui.Controls;
-using Firebase;
-using Firebase.Messaging;
-namespace CtuApp;
+﻿namespace CtuApp;
 
 public partial class App : Application
 {

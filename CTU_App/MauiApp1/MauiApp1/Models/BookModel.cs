@@ -18,6 +18,7 @@ public class Book
     public string AuthorNames => Authors != null && Authors.Any()
         ? string.Join(", ", Authors.Select(a => a.Name))
         : "Neznámý autor";
+    public int StatusIndex { get; set; } = 0; // Default: Chci si přečíst
 }
 
 public class Author

@@ -2,6 +2,7 @@
 using FirebaseAdmin.Messaging;
 using Google.Apis.Auth.OAuth2;
 namespace CtuApp.Backend.Services;
+
 public class NotificationService
 {
     public NotificationService()
