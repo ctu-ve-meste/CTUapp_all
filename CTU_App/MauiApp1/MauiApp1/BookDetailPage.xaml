@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CtuApp.BookDetailPage"
+             Title="Detail knihy"
+             BackgroundColor="{AppThemeBinding Light=#F5F5F5, Dark=#121212}">
+
+    <ScrollView Padding="20">
+        <VerticalStackLayout Spacing="15">
+
+            <Frame CornerRadius="15" 
+                   Padding="0"
+                   IsClippedToBounds="True"
+                   HorizontalOptions="Center" 
+                   HeightRequest="280" 
+                   WidthRequest="180"
+                   HasShadow="True"
+                   BorderColor="Transparent"
+                   BackgroundColor="Transparent">
+                <Image Source="{Binding DisplayCover}" Aspect="AspectFill" />
+            </Frame>
+
+            <Label Text="{Binding Title}" FontFamily="BricolageBold" FontSize="26" HorizontalOptions="Center" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=Black, Dark=White}"/>
+            <Label Text="{Binding AuthorNames}" FontFamily="Merriweather" FontSize="16" TextColor="Gray" HorizontalOptions="Center"/>
+
+            <HorizontalStackLayout Spacing="10" HorizontalOptions="Center" Margin="0,10">
+                <Button x:Name="ChciCistButton" Text="Chci číst" Clicked="OnChciCistClicked" BackgroundColor="#333333" TextColor="White" CornerRadius="20" FontAttributes="Bold" />
+                <Button x:Name="PraveCtuButton" Text="Právě čtu" Clicked="OnPraveCtuClicked" BackgroundColor="#333333" TextColor="White" CornerRadius="20" />
+                <Button x:Name="PrectenoButton" Text="Přečteno" Clicked="OnPrectenoClicked" BackgroundColor="#333333" TextColor="White" CornerRadius="20" />
+            </HorizontalStackLayout>
+
+            <BoxView HeightRequest="1" BackgroundColor="Gray" Opacity="0.2" Margin="0,10"/>
+
+            <Label Text="O čem je tato kniha?" FontFamily="BricolageBold" FontSize="18" TextColor="{AppThemeBinding Light=Black, Dark=White}"/>
+            <Label Text="{Binding Description}" TextType="Html" FontFamily="Merriweather" FontSize="14" LineHeight="1.4" TextColor="{AppThemeBinding Light=#333333, Dark=#CCCCCC}"/>
+
+            <VerticalStackLayout Spacing="5" Margin="0,20">
+                <Label Text="{Binding Publisher, StringFormat='Vydavatel: {0}'}" FontSize="12" TextColor="Gray"/>
+                <Label Text="{Binding Ean, StringFormat='ISBN: {0}'}" FontSize="12" TextColor="Gray"/>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

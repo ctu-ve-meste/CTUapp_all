@@ -141,6 +141,8 @@
                        Text="Tato kniha není v databázi" 
                        FontFamily="Merriweather" 
                        TextColor="Gray" 
+                       HorizontalTextAlignment="Center"
+                       LineBreakMode="WordWrap"
                        HorizontalOptions="Center" />
                 <Button x:Name="ReportButton" 
                         Text="Nahlásit chybějící knihu" 

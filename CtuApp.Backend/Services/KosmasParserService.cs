@@ -49,6 +49,13 @@ public class KosmasParserService(AppDbContext db, ILogger<KosmasParserService> l
                     if (string.IsNullOrEmpty(ean)) continue;
                     if (!ean.StartsWith("978") && !ean.StartsWith("979")) continue;
 
+                    //filtr podle ProductForm, pouze knihy
+                    string? productForm = productEl.Elements().FirstOrDefault(e => e.Name.LocalName.Equals("ProductForm", StringComparison.OrdinalIgnoreCase))?.Value;
+                    if (string.IsNullOrEmpty(productForm) || !productForm.StartsWith("B", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue; 
+                    }
+
                     string title = productEl.Elements().Where(e => e.Name.LocalName.Equals("Title", StringComparison.OrdinalIgnoreCase))
                         .FirstOrDefault(e => e.Elements().Any(x => x.Name.LocalName.Equals("TitleType", StringComparison.OrdinalIgnoreCase) && x.Value == "01"))?
                         .Elements().FirstOrDefault(e => e.Name.LocalName.Equals("TitleText", StringComparison.OrdinalIgnoreCase))?.Value ?? "Neznámý titul";

@@ -96,6 +96,37 @@ public partial class MojeKnihyPage : ContentPage
 
     private async Task PerformGlobalSearch(string query, CancellationToken token)
     {
+        // 1. KONTROLA DÉLKY VSTUPU
+        if (query.Length > 100)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                GlobalResultsLabel.IsVisible = false;
+                GlobalSearchCollection.IsVisible = false;
+                NotFoundLabel.Text = "Hledaný výraz je příliš dlouhý (maximum je 100 znaků).";
+                NotFoundSection.IsVisible = true;
+                ReportButton.IsVisible = false; // Tady nenabízíme nahlášení
+                ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
+            });
+            return;
+        }
+
+        // 2. KONTROLA NEPOVOLENÝCH ZNAKŮ (Blokujeme jen pokud nejsou přítomna i normální slova)
+        var cleanQuery = query.Replace("%", "").Replace("_", "").Trim();
+        if (string.IsNullOrWhiteSpace(cleanQuery) && !string.IsNullOrWhiteSpace(query))
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                GlobalResultsLabel.IsVisible = false;
+                GlobalSearchCollection.IsVisible = false;
+                NotFoundLabel.Text = "Zadejte konkrétní název. Znaky '%' a '_' slouží v databázi jako zástupné a nelze vyhledávat pouze pomocí nich.";
+                NotFoundSection.IsVisible = true;
+                ReportButton.IsVisible = false;
+                ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
+            });
+            return;
+        }
+
         var result = await _bookApiService.SearchBooksAsync(query);
 
         if (!token.IsCancellationRequested)
@@ -107,8 +138,8 @@ public partial class MojeKnihyPage : ContentPage
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                bool existsInDb = result.Any();      // Zda vůbec DB něco našla
-                bool hasNewBooks = newBooks.Any();   // Zda DB našla něco, co ještě nemáš
+                bool existsInDb = result.Any();
+                bool hasNewBooks = newBooks.Any();
 
                 GlobalResultsLabel.IsVisible = existsInDb;
                 GlobalSearchCollection.ItemsSource = newBooks;
@@ -116,23 +147,29 @@ public partial class MojeKnihyPage : ContentPage
 
                 if (!existsInDb)
                 {
-                    // V DB fakt nic není (ani "To", ani "Město")
-                    NotFoundLabel.Text = "Tato kniha není v databázi";
+                    // 3. INFORMAČNÍ ZPRÁVA PŘI NENALEZENÍ KNIHY S % NEBO _
+                    if (query.Contains('%') || query.Contains('_'))
+                    {
+                        NotFoundLabel.Text = "Kniha nenalezena.\nTip: Znaky '%' a '_' jsou při vyhledávání ignorovány, zkuste to bez nich.";
+                    }
+                    else
+                    {
+                        NotFoundLabel.Text = "Tato kniha není v databázi.";
+                    }
+
                     NotFoundSection.IsVisible = true;
                     ReportButton.IsVisible = true;
                     ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
                 }
                 else if (existsInDb && !hasNewBooks)
                 {
-                    // V DB to je, ale všechny výsledky už máš v poličce
                     NotFoundLabel.Text = "Hledané knihy už máš v poličce nahoře";
                     NotFoundSection.IsVisible = true;
-                    ReportButton.IsVisible = false; // Není co nahlašovat
+                    ReportButton.IsVisible = false;
                     ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
                 }
                 else
                 {
-                    // Běžný stav - ukážeme výsledky
                     NotFoundSection.IsVisible = false;
                     ContentGrid.RowDefinitions[3].Height = new GridLength(1, GridUnitType.Star);
                 }

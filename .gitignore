@@ -3,13 +3,18 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
-*.xml
-# dotenv files
+# Environment a konfigurace
 .env
+**/service-account.json
 
-service-account.json
-wwwroot/covers/*
+# Tajnosti v kódu
 **/Secrets.cs
+
+# Ignorování obálek (**/ zajistí, že se najdou kdekoliv v podadresářích)
+**/covers/
+
+# Ignorování lokální databáze Dockeru
+**/db_data/
 
 # User-specific files
 *.rsuser

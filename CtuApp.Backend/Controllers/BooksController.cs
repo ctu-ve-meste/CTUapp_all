@@ -1,15 +1,17 @@
-﻿using CtuApp.Backend.Attributes;
-using CtuApp.Backend.Models;
+﻿using CtuApp.Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace CtuApp.Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[ApiKey] // <-- ZABEZPEČÍME CELÝ CONTROLLER (Vyhledávání, detaily atd.)
+[Authorize]
 public class BooksController(AppDbContext db, IConfiguration config, ILogger<BooksController> logger) : ControllerBase
 {
     private readonly string _apiKey = config["GoogleBooks:ApiKey"]
@@ -18,7 +20,6 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     [HttpGet("search")]
     public async Task<IActionResult> SearchBooks([FromQuery] string query)
     {
-        // Odstraněno omezení na minimálně 3 znaky
         if (string.IsNullOrWhiteSpace(query))
             return Ok(new List<BookDto>());
 
@@ -54,13 +55,10 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 var seriesLower = b.Series?.ToLower() ?? "";
                 var titleLower = b.Title?.ToLower() ?? "";
 
-                // Extrémní bonus pro přesnou shodu, aby "To" předběhlo všechny ostatní knihy
                 if (titleLower == queryLower) score += 1000;
-
                 if (seriesLower != "" && seriesLower.Contains(queryLower)) score += 80;
                 if (titleLower.StartsWith(queryLower + " ") || titleLower.StartsWith(queryLower + ":")) score += 50;
 
-                // POPULARITY BONUS
                 int tbrCount = tbrCounts.GetValueOrDefault(b.Id, 0);
                 score += (tbrCount * 10);
 
@@ -68,7 +66,6 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
                 return score;
             })
-            // Další pojistka: kratší názvy se řadí před delší
             .ThenBy(b => b.Title?.Length ?? 0)
             .Select(b => new BookDto
             {
@@ -102,7 +99,6 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 Description = b.Description,
                 ImageUrl = b.ImageUrl,
                 Publisher = b.Publisher,
-                // Oříznutí cyklických vazeb
                 Authors = b.BookAuthors.Select(ba => new AuthorDto
                 {
                     Id = ba.Author.Id,
@@ -115,18 +111,59 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         return Ok(book);
     }
 
-    // --- ZDE JE TA ZMĚNA ---
-    [AllowAnonymous] // <-- ODEMKNE JEN TENTO ENDPOINT PRO GLIDE (OBRÁZKY)
+    [HttpGet("dating")]
+    public async Task<IActionResult> GetDatingBooks()
+    {
+        var popularBookIds = await db.user_books
+            .GroupBy(ub => ub.BookId)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)
+            .Take(200)
+            .ToListAsync();
+
+        var randomBooks = await db.Books
+            .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
+            .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
+            .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl) && !string.IsNullOrWhiteSpace(b.Description))
+            .OrderByDescending(b => popularBookIds.Contains(b.Id) ? 1 : 0)
+            .ThenBy(b => Guid.NewGuid())
+            .Take(50)
+            .Select(b => new BookDto
+            {
+                Id = b.Id,
+                Ean = b.Ean,
+                Title = b.Title,
+                Description = b.Description,
+                ImageUrl = b.ImageUrl,
+                Publisher = b.Publisher,
+                Series = b.Series,
+                Authors = b.BookAuthors.Select(ba => new AuthorDto { Id = ba.Author.Id, Name = ba.Author.Name }).ToList()
+            })
+            .ToListAsync();
+
+        return Ok(randomBooks);
+    }
+
+    [AllowAnonymous]
     [HttpGet("cover/{ean}")]
     public async Task<IActionResult> GetCover(string ean)
     {
+        if (string.IsNullOrWhiteSpace(ean) || ean.Length > 20 || !Regex.IsMatch(ean, @"^[a-zA-Z0-9]+$"))
+        {
+            return BadRequest("Neplatný formát EAN.");
+        }
 
-        var cachePath = Path.Combine("wwwroot", "covers", $"{ean}.jpg");
-        //Cache
+        var baseDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "covers"));
+        var cachePath = Path.GetFullPath(Path.Combine(baseDir, $"{ean}.jpg"));
+
+        if (!cachePath.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase))
+        {
+            return Forbid();
+        }
+
         if (System.IO.File.Exists(cachePath))
         {
             System.IO.File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow);
-
             Response.Headers.Append("X-Image-Source", "Local-Cache");
             return File(await System.IO.File.ReadAllBytesAsync(cachePath), "image/jpeg");
         }
@@ -135,20 +172,29 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         client.Timeout = TimeSpan.FromSeconds(5);
         client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
         client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0");
-        //DB
+
         var dbBook = await db.Books.FirstOrDefaultAsync(b => b.Ean == ean);
         if (dbBook != null && !string.IsNullOrEmpty(dbBook.ImageUrl))
         {
-            try
+            // ZMĚNA: Metoda nyní vrací bezpečnou IP adresu, abychom se vyhnuli druhému překladu DNS
+            var safeIp = await GetSafeIpAddressAsync(dbBook.ImageUrl);
+            if (safeIp != null && Uri.TryCreate(dbBook.ImageUrl, UriKind.Absolute, out var originalUri))
             {
-                var response = await client.GetAsync(dbBook.ImageUrl);
-                if (response.IsSuccessStatusCode)
+                try
                 {
-                    Response.Headers.Append("X-Image-Source", "Database-Url");
-                    return await SaveAndReturnImage(response, cachePath);
+                    // Vytvoříme request přímo na ověřenou IP adresu a podvrhneme hlavičku Host
+                    var request = new HttpRequestMessage(HttpMethod.Get, $"https://{safeIp}{originalUri.PathAndQuery}");
+                    request.Headers.Host = originalUri.Host;
+
+                    var response = await client.SendAsync(request);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        Response.Headers.Append("X-Image-Source", "Database-Url");
+                        return await SaveAndReturnImage(response, cachePath);
+                    }
                 }
+                catch { } // Fail silent, zkusíme další fallbacky
             }
-            catch { /* Pokud odkaz v DB nefunguje, pokračujeme k fallbackům */ }
         }
 
         // OpenLibrary Fallback
@@ -181,9 +227,20 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                     var imgUrl = thumb.GetString()?.Replace("http://", "https://");
                     if (!string.IsNullOrEmpty(imgUrl))
                     {
-                        var imgResponse = await client.GetAsync(imgUrl);
-                        Response.Headers.Append("X-Image-Source", "GoogleBooks");
-                        return await SaveAndReturnImage(imgResponse, cachePath);
+                        var safeGoogleIp = await GetSafeIpAddressAsync(imgUrl);
+                        if (safeGoogleIp != null && Uri.TryCreate(imgUrl, UriKind.Absolute, out var gUri))
+                        {
+                            try
+                            {
+                                var request = new HttpRequestMessage(HttpMethod.Get, $"https://{safeGoogleIp}{gUri.PathAndQuery}");
+                                request.Headers.Host = gUri.Host;
+                                var imgResponse = await client.SendAsync(request);
+
+                                Response.Headers.Append("X-Image-Source", "GoogleBooks");
+                                return await SaveAndReturnImage(imgResponse, cachePath);
+                            }
+                            catch { }
+                        }
                     }
                 }
             }
@@ -199,5 +256,49 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await System.IO.File.WriteAllBytesAsync(path, content);
         return File(content, "image/jpeg");
+    }
+
+    private async Task<string?> GetSafeIpAddressAsync(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return null;
+        if (uri.IsLoopback) return null;
+
+        try
+        {
+            var addresses = await Dns.GetHostAddressesAsync(uri.Host);
+            foreach (var ip in addresses)
+            {
+                byte[] bytes = ip.GetAddressBytes();
+
+                if (ip.AddressFamily == AddressFamily.InterNetwork) // IPv4
+                {
+                    if (bytes[0] == 10 ||
+                       (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+                       (bytes[0] == 192 && bytes[1] == 168) ||
+                       bytes[0] == 127 ||
+                       (bytes[0] == 169 && bytes[1] == 254))
+                    {
+                        return null; // Zjištěna interní adresa
+                    }
+                }
+                else if (ip.AddressFamily == AddressFamily.InterNetworkV6) // IPv6
+                {
+                    if (ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.Equals(IPAddress.IPv6Loopback))
+                    {
+                        return null; // Zjištěna interní adresa
+                    }
+                }
+
+                // Pokud narazíme na první bezpečnou adresu, vrátíme ji jako string pro použití
+                return ip.ToString();
+            }
+        }
+        catch
+        {
+            return null;
+        }
+
+        return null;
     }
 }

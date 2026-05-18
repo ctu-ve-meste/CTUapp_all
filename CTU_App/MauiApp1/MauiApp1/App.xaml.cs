@@ -1,20 +1,21 @@
-﻿namespace CtuApp;
+﻿using CtuApp.Services;
+
+namespace CtuApp;
 
 public partial class App : Application
 {
-    private readonly FirebaseService _firebaseService;
-
-    public App(FirebaseService firebaseService)
+    public App()
     {
         InitializeComponent();
         MainPage = new AppShell();
-        _firebaseService = firebaseService; // Jen si službu ulož
     }
 
     protected override async void OnStart()
     {
         base.OnStart();
-        // Spusť registraci až když aplikace reálně začíná žít na platformě
-        await _firebaseService.RegisterDeviceAsync();
+        
+        // Inicializace služby a ověření/vygenerování JWT tokenu při startu
+        var apiService = new BookApiService();
+        await apiService.EnsureAuthenticatedAsync();
     }
 }

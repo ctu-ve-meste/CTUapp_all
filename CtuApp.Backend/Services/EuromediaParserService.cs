@@ -43,13 +43,24 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
                     if (string.IsNullOrEmpty(ean)) continue;
                     if (!ean.StartsWith("978") && !ean.StartsWith("979")) continue;
 
+                    // --- FILTR EUROMEDIA PODLE ID ---
+                    string? typProduktuId = titulElement.Element("typ-produktu")?.Attribute("id")?.Value;
+
+                    string[] allowedProductIds = { "11", "12", "13", "16", "17" };
+
+                    if (string.IsNullOrEmpty(typProduktuId) || !allowedProductIds.Contains(typProduktuId))
+                    {
+                        continue; // Není to kniha, zahazujeme záznam
+                    }
+                    // --------------------------------
+
                     var book = new Book
                     {
                         Ean = ean,
                         Title = titulElement.Element("nazev")?.Value ?? "Neznámý",
                         Publisher = titulElement.Element("nakladatel")?.Value,
-                        Description = titulElement.Element("anotace")?.Value, // Přidáno
-                        Series = titulElement.Element("serie")?.Value,      // NOVINKA: Extrakce série
+                        Description = titulElement.Element("anotace")?.Value,
+                        Series = titulElement.Element("serie")?.Value,
                         UpdatedAt = DateTime.UtcNow
                     };
 

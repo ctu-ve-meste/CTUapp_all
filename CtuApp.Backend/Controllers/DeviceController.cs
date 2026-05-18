@@ -1,5 +1,4 @@
-﻿using CtuApp.Backend.Attributes;
-using CtuApp.Backend.Models;
+﻿using CtuApp.Backend.Models;
 using CtuApp.Backend.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +8,6 @@ namespace CtuApp.Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[ApiKey]
 public class DeviceController : ControllerBase
 {
     private readonly AppDbContext _context;

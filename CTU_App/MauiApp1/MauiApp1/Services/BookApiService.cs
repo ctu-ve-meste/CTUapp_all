@@ -1,33 +1,86 @@
 ﻿using CtuApp.Models;
 using System.Net.Http.Json;
-using System.Text.Json; // Nutno přidat
+using System.Text.Json;
+using System.Net.Http.Headers;
 
 namespace CtuApp.Services;
 
 public class BookApiService
 {
     private readonly HttpClient _httpClient;
+#if DEBUG
+    // Lokální adresa pro testování ve Visual Studiu (Debug režim)
     private const string BaseUrl = "http://192.168.0.241:5000/api";
+#else
+    private const string BaseUrl = "https://cvm.vzdyonline.cz/api";
+#endif
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true // TOTO JE KLÍČOVÉ
+        PropertyNameCaseInsensitive = true
     };
 
     public BookApiService()
     {
         _httpClient = new HttpClient();
         _httpClient.Timeout = TimeSpan.FromSeconds(10);
-        _httpClient.DefaultRequestHeaders.Add("X-Api-Key", Secrets.ApiKey);
+    }
+    public async Task EnsureAuthenticatedAsync()
+    {
+        var token = Preferences.Get("DeviceJwtToken", string.Empty);
+
+        if (string.IsNullOrEmpty(token))
+        {
+            var deviceId = GetDeviceId();
+            var response = await _httpClient.PostAsJsonAsync($"{BaseUrl}/auth/register", new { DeviceId = deviceId });
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<TokenResponse>(_jsonOptions);
+                token = result?.Token;
+                if (!string.IsNullOrEmpty(token))
+                {
+                    Preferences.Set("DeviceJwtToken", token);
+                }
+            }
+        }
+
+        if (!string.IsNullOrEmpty(token))
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+    }
+    public class TokenResponse { public string? Token { get; set; } }
+    public async Task<List<Book>> GetDatingBooksAsync()
+    {
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/books/dating");
+            var response = await _httpClient.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                return JsonSerializer.Deserialize<List<Book>>(content, _jsonOptions) ?? new List<Book>();
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"[DATING API CHYBA]: Kód {response.StatusCode} - {response.ReasonPhrase}");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[DATING API VÝJIMKA]: {ex.Message}");
+        }
+
+        return new List<Book>();
     }
     public async Task<bool> UpdateStatusAsync(int bookId, int statusIndex)
     {
         try
         {
-            // Musíme backendu říct, KDO ten status mění
-            var deviceId = GetDeviceId();
-
-            var url = $"{BaseUrl}/userbooks/{bookId}/status?deviceId={deviceId}";
+            // ODSTRANĚNO: deviceId z URL
+            var url = $"{BaseUrl}/userbooks/{bookId}/status";
             var response = await _httpClient.PutAsJsonAsync(url, new { StatusIndex = statusIndex });
 
             if (!response.IsSuccessStatusCode)
@@ -49,10 +102,8 @@ public class BookApiService
         try
         {
             var response = await _httpClient.GetAsync($"{BaseUrl}/books/search?query={Uri.EscapeDataString(query)}");
-
             if (response.IsSuccessStatusCode)
             {
-                // Přidáváme _jsonOptions jako druhý parametr
                 return await response.Content.ReadFromJsonAsync<List<Book>>(_jsonOptions) ?? new List<Book>();
             }
         }
@@ -66,9 +117,7 @@ public class BookApiService
     {
         try
         {
-            var url = $"{BaseUrl}/books/{id}";
-            var response = await _httpClient.GetAsync(url);
-
+            var response = await _httpClient.GetAsync($"{BaseUrl}/books/{id}");
             if (response.IsSuccessStatusCode)
             {
                 return await response.Content.ReadFromJsonAsync<Book>(_jsonOptions);
@@ -94,9 +143,8 @@ public class BookApiService
 
     public async Task<bool> AddToTbrAsync(int bookId)
     {
-        var deviceId = GetDeviceId();
-        // Upravíme URL tak, aby směřovala na userbooks místo books [cite: 2026-02-15]
-        var url = $"{BaseUrl}/userbooks/add?deviceId={deviceId}&bookId={bookId}";
+        // ODSTRANĚNO: deviceId z URL
+        var url = $"{BaseUrl}/userbooks/add?bookId={bookId}";
         var response = await _httpClient.PostAsync(url, null);
         return response.IsSuccessStatusCode;
     }
@@ -105,11 +153,8 @@ public class BookApiService
     {
         try
         {
-            var deviceId = GetDeviceId();
-            // BaseUrl už obsahuje /api, takže takto je to správně
-            var url = $"{BaseUrl}/UserBooks/list?deviceId={deviceId}";
-
-            // Přidán _jsonOptions pro správné parsování velkých/malých písmen
+            // ODSTRANĚNO: deviceId z URL
+            var url = $"{BaseUrl}/userbooks/list";
             return await _httpClient.GetFromJsonAsync<List<Book>>(url, _jsonOptions) ?? new List<Book>();
         }
         catch (Exception ex)
@@ -122,10 +167,8 @@ public class BookApiService
     {
         try
         {
-            var deviceId = GetDeviceId();
-            // PŘIDEJ LOMÍTKO před userbooks!
-            var url = $"{BaseUrl}/userbooks/check?deviceId={deviceId}&bookId={bookId}";
-
+            // ODSTRANĚNO: deviceId z URL
+            var url = $"{BaseUrl}/userbooks/check?bookId={bookId}";
             var response = await _httpClient.GetAsync(url);
 
             if (response.IsSuccessStatusCode)

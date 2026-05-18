@@ -1,25 +1,33 @@
-﻿using CtuApp.Backend.Attributes;
-using CtuApp.Backend.Models;
+﻿using CtuApp.Backend.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CtuApp.Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[ApiKey]
+[Authorize]
 public class UserBooksController(AppDbContext db) : ControllerBase
 {
-    [HttpGet("check")]
-    public async Task<IActionResult> IsInTbr([FromQuery] string deviceId, [FromQuery] int bookId)
+    private string GetDeviceId()
     {
+        return User.FindFirstValue("DeviceId")
+            ?? throw new UnauthorizedAccessException("Neplatný token.");
+    }
+    [HttpGet("check")]
+    public async Task<IActionResult> IsInTbr([FromQuery] int bookId)
+    {
+        var deviceId = GetDeviceId();
         var exists = await db.user_books.AnyAsync(ub => ub.DeviceId == deviceId && ub.BookId == bookId);
         return Ok(exists);
     }
 
     [HttpPost("add")]
-    public async Task<IActionResult> AddToTbr([FromQuery] string deviceId, [FromQuery] int bookId)
+    public async Task<IActionResult> AddToTbr([FromQuery] int bookId)
     {
+        var deviceId = GetDeviceId();
         var exists = await db.user_books.AnyAsync(ub => ub.DeviceId == deviceId && ub.BookId == bookId);
         if (exists) return Ok();
 
@@ -27,7 +35,6 @@ public class UserBooksController(AppDbContext db) : ControllerBase
         {
             DeviceId = deviceId,
             BookId = bookId,
-            // ZMĚNA: Enum rovnou převedeme na text
             Status = BookStatus.ChciCist.ToString(),
             AddedAt = DateTime.UtcNow
         };
@@ -38,19 +45,15 @@ public class UserBooksController(AppDbContext db) : ControllerBase
     }
 
     [HttpGet("list")]
-    public async Task<IActionResult> GetMyBooks([FromQuery] string deviceId)
+    public async Task<IActionResult> GetMyBooks()
     {
-        if (string.IsNullOrEmpty(deviceId))
-            return BadRequest();
-
-        // 1. Stáhneme záznamy z databáze do paměti (voláme ToListAsync PŘED Selectem)
+        var deviceId = GetDeviceId();
         var userBooks = await db.user_books
             .Where(ub => ub.DeviceId == deviceId)
             .Include(ub => ub.Book)
             .ThenInclude(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            .ToListAsync(); // <-- Zde se provede čistý dotaz do databáze
+            .ToListAsync();
 
-        // 2. Nyní data přemapujeme na DTO v paměti telefonu/serveru, kde C# funkce (jako out var) normálně fungují
         var myBooks = userBooks.Select(ub => new BookDto
         {
             Id = ub.Book!.Id,
@@ -69,18 +72,13 @@ public class UserBooksController(AppDbContext db) : ControllerBase
     }
 
     [HttpPut("{bookId}/status")]
-    public async Task<IActionResult> UpdateStatus(int bookId, [FromQuery] string deviceId, [FromBody] StatusUpdateDto dto)
+    public async Task<IActionResult> UpdateStatus(int bookId,[FromBody] StatusUpdateDto dto)
     {
-        if (string.IsNullOrEmpty(deviceId))
-            return BadRequest("Chybí deviceId");
-
-        // Hledáme konkrétní knihu u konkrétního uživatele
+        var deviceId = GetDeviceId();
         var userBook = await db.user_books.FirstOrDefaultAsync(ub => ub.BookId == bookId && ub.DeviceId == deviceId);
 
-        if (userBook == null)
-            return NotFound();
+        if (userBook == null) return NotFound();
 
-        // ZMĚNA: Číslo z MAUI Pickeru převedeme na string pro vložení do DB
         userBook.Status = ((BookStatus)dto.StatusIndex).ToString();
         await db.SaveChangesAsync();
 

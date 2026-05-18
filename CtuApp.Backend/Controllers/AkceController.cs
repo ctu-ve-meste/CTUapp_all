@@ -1,12 +1,10 @@
-﻿using CtuApp.Backend.Attributes;
-using CtuApp.Backend.Models;
+﻿using CtuApp.Backend.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore; // TENTO ŘÁDEK TADY MUSÍ BÝT
 namespace CtuApp.Backend.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [ApiKey]
     public class AkceController : ControllerBase
     {
         private readonly AppDbContext _context;

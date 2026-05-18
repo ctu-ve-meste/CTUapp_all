@@ -83,6 +83,9 @@
 	  <Compile Update="MojeKnihyPage.xaml.cs">
 	    <DependentUpon>MojeKnihyPage.xaml</DependentUpon>
 	  </Compile>
+	  <Compile Update="BookDetailPage.xaml.cs">
+	    <DependentUpon>BookDetailPage.xaml</DependentUpon>
+	  </Compile>
 	</ItemGroup>
 
 	<ItemGroup>
@@ -90,6 +93,9 @@
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	  <MauiXaml Update="MojeKnihyPage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	  <MauiXaml Update="BookDetailPage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	</ItemGroup>

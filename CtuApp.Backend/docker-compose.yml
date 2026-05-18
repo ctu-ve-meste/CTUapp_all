@@ -1,4 +1,5 @@
 version: '3.8'
+
 services:
   ctu-backend:
     build:
@@ -7,9 +8,8 @@ services:
     container_name: ctu-app-backend
     ports:
       - "5000:8080"
-    environment:
+    environment:  
       - TZ=Europe/Prague
-      - ApiKey=${API_KEY}
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__DefaultConnection=Host=ctu-db;Database=knihy_db;Username=postgres;Password=${DB_PASSWORD}
@@ -17,6 +17,7 @@ services:
       - Euromedia__Password=${EUROMEDIA_PASSWORD}
       - Kosmas__CustomerId=${KOSMAS_ID}
       - GoogleBooks__ApiKey=${GOOGLE_BOOKS_API_KEY}
+      - Jwt__Key=${JWT_KEY}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
@@ -36,10 +37,8 @@ services:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=knihy_db
-    ports:
-      - "5432:5432"
     volumes:
-      - pg_data:/var/lib/postgresql
+      - pg_data:/var/lib/postgresql/data
     networks:
       - ctu-network
     restart: always

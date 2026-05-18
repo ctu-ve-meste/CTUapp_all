@@ -10,7 +10,23 @@ public class Book
     ? "Bez popisu"
     : Description;
     public string ImageUrl => $"http://192.168.0.241:5000/api/books/cover/{Ean}";
-    public string DisplayCover => !string.IsNullOrEmpty(ImageUrl) ? ImageUrl : "no_cover.png";
+    public string DisplayCover
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(Ean))
+            {
+                // Přesměruje stahování obrázku na tvůj backend, který blokace Kosmasu/Euromedie umí obejít.
+                // Pro emulátor:
+                return $"http://192.168.0.241:5000/api/books/cover/{Ean}";
+
+                // Pro fyzický mobil / produkci později použiješ reálnou doménu:
+                // return $"https://tvoje-domena.cz/api/books/cover/{Ean}";
+            }
+
+            return "no_cover.png";
+        }
+    }
 
     public string? Publisher { get; set; }
     public List<Author> Authors { get; set; } = new();
