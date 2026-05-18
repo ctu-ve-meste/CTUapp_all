@@ -50,6 +50,27 @@ public class BookApiService
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
     }
+    public async Task<bool> RegisterPushTokenAsync(string pushToken)
+    {
+        try
+        {
+            // Ujistíme se, že máme platný JWT token v hlavičce HttpClientu
+            await EnsureAuthenticatedAsync();
+
+            var url = $"{BaseUrl}/device/register";
+
+            // Backend očekává token jako čistý string v těle (FromBody), 
+            // proto ho serializujeme přímo jako prostý text/json
+            var response = await _httpClient.PostAsJsonAsync(url, pushToken);
+
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Chyba při registraci push tokenu: {ex.Message}");
+            return false;
+        }
+    }
     public class TokenResponse { public string? Token { get; set; } }
     public async Task<List<Book>> GetDatingBooksAsync()
     {
@@ -74,6 +95,24 @@ public class BookApiService
         }
 
         return new List<Book>();
+    }
+    public async Task<bool> ReportMissingBookAsync(string title)
+    {
+        try
+        {
+            await EnsureAuthenticatedAsync();
+            var url = $"{BaseUrl}/books/report";
+
+            // Posíláme anonymní objekt, který odpovídá struktuře ReportBookDto na backendu
+            var response = await _httpClient.PostAsJsonAsync(url, new { Title = title });
+
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Chyba při hlášení knihy: {ex.Message}");
+            return false;
+        }
     }
     public async Task<bool> UpdateStatusAsync(int bookId, int statusIndex)
     {

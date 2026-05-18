@@ -12,6 +12,7 @@ services:
       - TZ=Europe/Prague
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:8080
+      - Admin__DeviceId=${ADMIN_DEVICE_ID}
       - ConnectionStrings__DefaultConnection=Host=ctu-db;Database=knihy_db;Username=postgres;Password=${DB_PASSWORD}
       - Euromedia__Login=${EUROMEDIA_LOGIN}
       - Euromedia__Password=${EUROMEDIA_PASSWORD}
@@ -31,21 +32,23 @@ services:
     restart: always
 
   ctu-db:
-    image: postgres:latest
+    image: postgres:16 # <--- ZDE JE HLAVNÍ ZMĚNA
     container_name: ctu-db
+    ports:
+      - "127.0.0.1:5432:5432"
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=knihy_db
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      - pg_data_v16:/var/lib/postgresql/data # <--- ZDE JE ZMĚNA NÁZVU VOLUME
     networks:
       - ctu-network
     restart: always
 
-volumes:
-  pg_data:
-
 networks:
   ctu-network:
     driver: bridge
+
+volumes:
+  pg_data_v16: # <--- ZDE JE ZMĚNA NÁZVU VOLUME

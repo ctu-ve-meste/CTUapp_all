@@ -29,6 +29,7 @@ public static class MauiProgram
         builder.ConfigureEssentials();
         builder.Services.AddSingleton<FirebaseService>();
         builder.Services.AddSingleton<BookApiService>();
+        builder.Services.AddSingleton<App>();
         builder.Services.AddTransient<BookDatingPage>();
 
 #if DEBUG

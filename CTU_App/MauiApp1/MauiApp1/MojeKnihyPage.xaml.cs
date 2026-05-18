@@ -248,8 +248,35 @@ public partial class MojeKnihyPage : ContentPage
     // Prázdná metoda pro budoucí nahlášení
     private async void OnReportBookClicked(object sender, EventArgs e)
     {
-        string missingBook = BookSearchEntry.Text;
-        await DisplayAlert("Nahlášeno", $"Díky, knihu '{missingBook}' prověříme.", "OK");
+        var button = sender as Button;
+        if (button != null)
+            button.IsEnabled = false; // Zamezení double-clicku
+
+        string missingBook = BookSearchEntry.Text?.Trim();
+
+        if (string.IsNullOrEmpty(missingBook))
+        {
+            if (button != null) button.IsEnabled = true;
+            return;
+        }
+
+        bool success = await _bookApiService.ReportMissingBookAsync(missingBook);
+
+        if (success)
+        {
+            await DisplayAlert("Nahlášeno", $"Díky, knihu '{missingBook}' prověříme a pokusíme se ji doplnit.", "OK");
+
+            // Po úspěšném odeslání skryjeme celou sekci, úkol byl splněn
+            NotFoundSection.IsVisible = false;
+            BookSearchEntry.Text = string.Empty; // Vyčistíme search bar
+        }
+        else
+        {
+            await DisplayAlert("Chyba", "Nepodařilo se odeslat hlášení. Zkontrolujte připojení k internetu.", "OK");
+        }
+
+        if (button != null)
+            button.IsEnabled = true;
     }
 
     // --- Navigace ---

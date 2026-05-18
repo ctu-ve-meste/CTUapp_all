@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
     public DbSet<Author> Authors { get; set; }
     public DbSet<User_Book> user_books { get; set; }
     public DbSet<BookAuthor> BookAuthors { get; set; }
+    public DbSet<ReportedBook> ReportedBooks { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

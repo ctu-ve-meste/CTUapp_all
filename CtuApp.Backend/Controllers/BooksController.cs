@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -300,5 +301,41 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         }
 
         return null;
+    }
+    // Pomocná třída pro příjem dat (aby se to netlouklo s plain textem)
+    public class ReportBookDto
+    {
+        public string Title { get; set; } = string.Empty;
+    }
+
+    [HttpPost("report")]
+    public async Task<IActionResult> ReportMissingBook([FromBody] ReportBookDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Title) || dto.Title.Length > 150)
+            return BadRequest("Neplatný nebo příliš dlouhý název.");
+
+        var deviceId = User.FindFirstValue("DeviceId");
+        if (string.IsNullOrEmpty(deviceId))
+            return Unauthorized();
+
+        var titleLower = dto.Title.ToLower().Trim();
+
+        // Ochrana proti spamu a duplicitám: 
+        // Pokud toto zařízení už tuto knihu nahlásilo a ještě není vyřešena, ignorujeme to.
+        var alreadyReported = await db.ReportedBooks
+            .AnyAsync(r => r.DeviceId == deviceId && r.Title.ToLower() == titleLower && !r.IsResolved);
+
+        if (alreadyReported)
+            return Ok(); // Vracíme 200 OK, ať si uživatel na frontendu myslí, že se to poslalo.
+
+        db.ReportedBooks.Add(new ReportedBook
+        {
+            Title = dto.Title.Trim(),
+            DeviceId = deviceId
+        });
+
+        await db.SaveChangesAsync();
+
+        return Ok();
     }
 }
