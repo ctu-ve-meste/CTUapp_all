@@ -7,23 +7,26 @@ public class Book
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string DisplayDescription => string.IsNullOrWhiteSpace(Description)
-    ? "Bez popisu"
-    : Description;
-    public string ImageUrl => $"http://192.168.0.241:5000/api/books/cover/{Ean}";
+        ? "Bez popisu"
+        : Description;
+
+    // Přidán automatický přepínač URL
+#if DEBUG
+    private const string BaseApiUrl = "http://192.168.0.241:5000/api";
+#else
+    private const string BaseApiUrl = "https://cvm.vzdyonline.cz/api";
+#endif
+
+    public string ImageUrl => $"{BaseApiUrl}/books/cover/{Ean}";
+
     public string DisplayCover
     {
         get
         {
             if (!string.IsNullOrWhiteSpace(Ean))
             {
-                // Přesměruje stahování obrázku na tvůj backend, který blokace Kosmasu/Euromedie umí obejít.
-                // Pro emulátor:
-                return $"http://192.168.0.241:5000/api/books/cover/{Ean}";
-
-                // Pro fyzický mobil / produkci později použiješ reálnou doménu:
-                // return $"https://tvoje-domena.cz/api/books/cover/{Ean}";
+                return $"{BaseApiUrl}/books/cover/{Ean}";
             }
-
             return "no_cover.png";
         }
     }
@@ -34,7 +37,7 @@ public class Book
     public string AuthorNames => Authors != null && Authors.Any()
         ? string.Join(", ", Authors.Select(a => a.Name))
         : "Neznámý autor";
-    public int StatusIndex { get; set; } = 0; // Default: Chci si přečíst
+    public int StatusIndex { get; set; } = 0;
 }
 
 public class Author

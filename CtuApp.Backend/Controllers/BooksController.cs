@@ -125,7 +125,10 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         var randomBooks = await db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
             .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
-            .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl) && !string.IsNullOrWhiteSpace(b.Description))
+            .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl)
+                     && !string.IsNullOrWhiteSpace(b.Description)
+                     && !b.ImageUrl.Contains(".gif")
+                     && !b.ImageUrl.Contains("ArticleCoversOld"))
             .OrderByDescending(b => popularBookIds.Contains(b.Id) ? 1 : 0)
             .ThenBy(b => Guid.NewGuid())
             .Take(50)

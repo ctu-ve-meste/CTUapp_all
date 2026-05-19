@@ -51,82 +51,108 @@ public partial class BookDatingPage : ContentPage
 
     private async Task LoadBooks()
     {
-        if (CardStackGrid.Children.Count > 1)
+        // Už tu máme karty, není potřeba načítat
+        if (CardStackGrid.Children.Count > 0) return;
+
+        MainThread.BeginInvokeOnMainThread(() =>
         {
-            return;
-        }
+            EmptyStateView.IsVisible = false;
+            LoadingIndicator.IsVisible = true;
+            LoadingIndicator.IsRunning = true;
+        });
+
         try
         {
-            // 1. Získáme tvé uložené knihy
             var myBooks = await _apiService.GetTbrListAsync() ?? new List<Book>();
             var myIds = myBooks.Select(b => b.Id).ToHashSet();
-
-            // 2. Stáhneme balík knih z NOVÉHO endpointu
-            // Ujisti se, že ve službě BookApiService reálně voláš "api/books/dating"
             var books = await _apiService.GetDatingBooksAsync();
 
             if (books == null || !books.Any())
             {
-                MainThread.BeginInvokeOnMainThread(async () =>
-                    await DisplayAlert("Chyba", "Backend neposlal žádné knihy.", "OK"));
+                ShowEmptyState("Backend neposlal žádné knihy.");
                 return;
             }
 
-            // 3. Filtrace
-            var filtered = books.Where(b =>
-                !myIds.Contains(b.Id) &&
-                !_swipedIds.Contains(b.Id)
-            ).ToList();
+            var filtered = books.Where(b => !myIds.Contains(b.Id) && !_swipedIds.Contains(b.Id)).ToList();
 
             if (!filtered.Any())
             {
-                MainThread.BeginInvokeOnMainThread(async () =>
-                    await DisplayAlert("Info", "Z této várky už jsi všechno viděl. Zkus kliknout na Refresh znovu.", "OK"));
+                ShowEmptyState("Z této várky už jsi všechno viděl. Zkus kliknout na Refresh znovu.");
                 return;
             }
 
-            // 4. Míchání a výběr
             var rnd = new Random();
             _datingBooks = filtered.OrderBy(x => rnd.Next()).Take(15).ToList();
 
-            // Vykreslíme
             await RenderCards();
         }
         catch (Exception ex)
         {
-            MainThread.BeginInvokeOnMainThread(async () =>
-                await DisplayAlert("Kritická chyba", ex.Message, "OK"));
+            ShowEmptyState($"Chyba: {ex.Message}");
         }
     }
+
+    private void ShowEmptyState(string? alertMessage = null)
+    {
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            LoadingIndicator.IsRunning = false;
+            LoadingIndicator.IsVisible = false;
+            EmptyStateView.IsVisible = true;
+
+            if (alertMessage != null)
+                await DisplayAlert("Info", alertMessage, "OK");
+        });
+    }
+
     private async Task RenderCards()
     {
-        // Skryjeme grid, aby uživatel neviděl proces vrstvení
-        MainThread.BeginInvokeOnMainThread(() => CardStackGrid.IsVisible = false);
-
-        // Vyčištění starých karet
         MainThread.BeginInvokeOnMainThread(() =>
         {
-            while (CardStackGrid.Children.Count > 1)
-            {
-                CardStackGrid.Children.RemoveAt(1);
-            }
+            CardStackGrid.IsVisible = false;
+            CardStackGrid.Children.Clear(); // Můžeme čistit rovnou celé, jsou tam jen karty
         });
 
-        // Přidáme všechny karty do kolekce najednou
         for (int i = _datingBooks.Count - 1; i >= 0; i--)
         {
             var card = CreateCard(_datingBooks[i]);
-
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                CardStackGrid.Children.Add(card);
-            });
+            MainThread.BeginInvokeOnMainThread(() => CardStackGrid.Children.Add(card));
         }
 
-        // Jakmile je hotovo, Grid zase ukážeme – karty se objeví jako hotový blok
-        MainThread.BeginInvokeOnMainThread(() => CardStackGrid.IsVisible = true);
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            LoadingIndicator.IsRunning = false;
+            LoadingIndicator.IsVisible = false;
+            CardStackGrid.IsVisible = true;
+        });
 
         await Task.CompletedTask;
+    }
+
+    private async void SwipeCard(Border card, bool liked)
+    {
+        var book = (Book)card.BindingContext;
+        SaveSwipe(book.Id);
+
+        double endX = liked ? 600 : -600;
+
+        await Task.WhenAll(
+            card.TranslateTo(endX, card.TranslationY, 200, Easing.Linear),
+            card.FadeTo(0, 200)
+        );
+
+        CardStackGrid.Children.Remove(card);
+
+        if (liked)
+        {
+            await _apiService.AddToTbrAsync(book.Id);
+        }
+
+        // TADY JE KLÍČ: Ukážeme hlášku, jakmile swipneš poslední kartu
+        if (CardStackGrid.Children.Count == 0)
+        {
+            MainThread.BeginInvokeOnMainThread(() => EmptyStateView.IsVisible = true);
+        }
     }
 
     private Border CreateCard(Book book)
@@ -255,26 +281,6 @@ public partial class BookDatingPage : ContentPage
                     card.FadeTo(1, 200);
                 }
                 break;
-        }
-    }
-
-    private async void SwipeCard(Border card, bool liked)
-    {
-        var book = (Book)card.BindingContext;
-        SaveSwipe(book.Id); // Zapamatujeme si, že jsme ji viděli
-
-        double endX = liked ? 600 : -600;
-
-        await Task.WhenAll(
-            card.TranslateTo(endX, card.TranslationY, 200, Easing.Linear),
-            card.FadeTo(0, 200)
-        );
-
-        CardStackGrid.Children.Remove(card);
-
-        if (liked)
-        {
-            await _apiService.AddToTbrAsync(book.Id);
         }
     }
     private async void OnRefreshBooksClicked(object sender, EventArgs e)

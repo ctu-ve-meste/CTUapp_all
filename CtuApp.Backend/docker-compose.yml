@@ -13,7 +13,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:8080
       - Admin__DeviceId=${ADMIN_DEVICE_ID}
-      - ConnectionStrings__DefaultConnection=Host=ctu-db;Database=knihy_db;Username=postgres;Password=${DB_PASSWORD}
+      - ConnectionStrings__DefaultConnection=Host=ctu-db;Database=knihy_db;Username=ctuapp_svc;Password=${DB_PASSWORD}
       - Euromedia__Login=${EUROMEDIA_LOGIN}
       - Euromedia__Password=${EUROMEDIA_PASSWORD}
       - Kosmas__CustomerId=${KOSMAS_ID}

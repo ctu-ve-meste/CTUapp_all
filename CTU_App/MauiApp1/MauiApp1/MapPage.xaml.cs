@@ -87,8 +87,7 @@ public partial class MapPage : ContentPage
             {
                 Label = akce.Nazev,
                 Location = akce.Pozice, // Použije tu naši pomocnou vlastnost
-                BindingContext = akce
-            };
+                BindingContext = akce            };
             pin.MarkerClicked += OnPinMarkerClicked;
 
             VsechnyPiny.Add(pin);

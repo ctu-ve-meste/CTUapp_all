@@ -35,14 +35,28 @@
             </ImageButton>
         </Grid>
 
-        <Grid x:Name="CardStackGrid" 
-              Grid.Row="1" 
-              Margin="20,30,20,30">
+        <Grid Grid.Row="1" Margin="20,30,20,30">
 
-            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="10" ZIndex="-1">
+            <ActivityIndicator x:Name="LoadingIndicator" 
+                               IsRunning="True" 
+                               IsVisible="True" 
+                               HorizontalOptions="Center" 
+                               VerticalOptions="Center" 
+                               Color="{AppThemeBinding Light=Black, Dark=White}"
+                               ZIndex="1"/>
+
+            <VerticalStackLayout x:Name="EmptyStateView" 
+                                 IsVisible="False" 
+                                 VerticalOptions="Center" 
+                                 HorizontalOptions="Center" 
+                                 Spacing="10" 
+                                 ZIndex="0">
                 <Label Text="Pro dnes vše!" FontFamily="BricolageBold" FontSize="24" HorizontalOptions="Center" TextColor="{AppThemeBinding Light=Black, Dark=White}"/>
                 <Label Text="Vrať se zase zítra pro novou dávku." FontFamily="Merriweather" FontSize="14" HorizontalOptions="Center" TextColor="Gray"/>
             </VerticalStackLayout>
+
+            <Grid x:Name="CardStackGrid" ZIndex="2" />
+
         </Grid>
 
         <Grid x:Name="PagesGrid"
