@@ -1,4 +1,5 @@
-﻿using Microsoft.Maui.Controls.Maps;
+﻿using CtuApp.Models;
+using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Maps;
 using System.Diagnostics;
 
@@ -83,11 +84,13 @@ public partial class MapPage : ContentPage
 
         foreach (var akce in vsechnyAkce)
         {
-            var pin = new Pin
+            var pin = new CustomPinModel 
             {
                 Label = akce.Nazev,
-                Location = akce.Pozice, // Použije tu naši pomocnou vlastnost
-                BindingContext = akce            };
+                Location = akce.Pozice,
+                BindingContext = akce,
+                RocnikAkce = akce.Rocnik 
+            };
             pin.MarkerClicked += OnPinMarkerClicked;
 
             VsechnyPiny.Add(pin);
@@ -106,7 +109,7 @@ public partial class MapPage : ContentPage
             CTUMap.MoveToRegion(span);
         }
     }
-    private async Task<List<Akce>> NactiAkceZBackendu()
+    private async Task<List<AkceModel>> NactiAkceZBackendu()
     {
         string fileName = "akce_cache.json";
         string targetPath = Path.Combine(FileSystem.AppDataDirectory, fileName);
@@ -115,7 +118,7 @@ public partial class MapPage : ContentPage
         string url;
 
 #if DEBUG
-        url = "http://192.168.0.241:5000/api/Akce";
+        url = "http://192.168.0.57:5000/api/Akce";
 #else
         url = "https://cvm.vzdyonline.cz/api/akce";
 #endif
@@ -148,14 +151,14 @@ public partial class MapPage : ContentPage
             return DeserializujAkce(lokaniJson);
         }
 
-        return new List<Akce>();
+        return new List<AkceModel>();
     }
 
     // Pomocná metoda, a nemáš v kódu duplicity
-    private List<Akce> DeserializujAkce(string json)
+    private List<AkceModel> DeserializujAkce(string json)
     {
-        return System.Text.Json.JsonSerializer.Deserialize<List<Akce>>(json,
-            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<Akce>();
+        return System.Text.Json.JsonSerializer.Deserialize<List<AkceModel>>(json,
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<AkceModel>();
     }
 
     private void OnYearFilterClicked(object sender, EventArgs e)
@@ -171,7 +174,7 @@ public partial class MapPage : ContentPage
 
     private void PinFilter(string rocnik, bool show)
     {
-        foreach (var pin in VsechnyPiny.Where(p => ((Akce)p.BindingContext).Rocnik == rocnik))
+        foreach (var pin in VsechnyPiny.Where(p => ((AkceModel)p.BindingContext).Rocnik == rocnik))
         {
             if (show)
             {
@@ -233,7 +236,7 @@ public partial class MapPage : ContentPage
         // Zabráníme otevøení nativního info okna
         e.HideInfoWindow = true;
 
-        if (sender is Pin pin && pin.BindingContext is Akce akce)
+        if (sender is Pin pin && pin.BindingContext is AkceModel akce)
         {
             SheetTitle.Text = akce.Nazev;
             SheetDescription.Text = akce.Popis;

@@ -1,4 +1,5 @@
 ﻿using CtuApp.Backend.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore; // TENTO ŘÁDEK TADY MUSÍ BÝT
 namespace CtuApp.Backend.Controllers
@@ -58,6 +59,22 @@ namespace CtuApp.Backend.Controllers
             await _context.SaveChangesAsync();
 
             return NoContent();
+        }
+
+        [AllowAnonymous]
+        [HttpGet("image/{jmenoSouboru}")]
+        public async Task<IActionResult> GetAkceImage(string jmenoSouboru)
+        {
+            // Použijeme stejnou strukturu cest jako u obálek knih
+            var baseDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "akce_fotky"));
+            var filePath = Path.GetFullPath(Path.Combine(baseDir, jmenoSouboru));
+
+            if (!System.IO.File.Exists(filePath))
+            {
+                return NotFound();
+            }
+
+            return File(await System.IO.File.ReadAllBytesAsync(filePath), "image/jpg");
         }
     }
 }

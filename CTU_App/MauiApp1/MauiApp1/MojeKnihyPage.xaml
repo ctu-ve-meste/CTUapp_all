@@ -60,6 +60,10 @@
                                 Stroke="{AppThemeBinding Light=#E5E5E5, Dark=#333333}" 
                                 StrokeThickness="1">
 
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnBookTapped" />
+                            </Border.GestureRecognizers>
+
                             <Grid ColumnDefinitions="Auto, *, Auto">
                                 <Frame Padding="0" CornerRadius="8" IsClippedToBounds="True" HasShadow="False" WidthRequest="55" HeightRequest="80">
                                     <Image Source="{Binding DisplayCover}" Aspect="AspectFill" />
@@ -107,6 +111,10 @@
                                 BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}" 
                                 Stroke="{AppThemeBinding Light=#E5E5E5, Dark=#333333}" 
                                 StrokeThickness="1">
+                            
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnBookTapped" />
+                            </Border.GestureRecognizers>
 
                             <Grid ColumnDefinitions="Auto, *, Auto">
                                 <Frame Padding="0" CornerRadius="8" IsClippedToBounds="True" HasShadow="False" WidthRequest="55" HeightRequest="80">

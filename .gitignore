@@ -9,9 +9,11 @@
 
 # Tajnosti v kódu
 **/Secrets.cs
+**/init.sql
 
 # Ignorování obálek (**/ zajistí, že se najdou kdekoliv v podadresářích)
 **/covers/
+**/akce_fotky/
 
 # Ignorování lokální databáze Dockeru
 **/db_data/

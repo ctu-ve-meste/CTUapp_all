@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace CtuApp.Backend.Controllers;
-
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -60,12 +59,14 @@ public class UserBooksController(AppDbContext db) : ControllerBase
             Ean = ub.Book.Ean,
             Title = ub.Book.Title,
             ImageUrl = ub.Book.ImageUrl,
+            Description = ub.Book.Description,
             StatusIndex = Enum.TryParse<BookStatus>(ub.Status, out var parsedStatus) ? (int)parsedStatus : 0,
             Authors = ub.Book.BookAuthors.Select(ba => new AuthorDto
             {
                 Id = ba.Author.Id,
                 Name = ba.Author.Name
-            }).ToList()
+            })
+            .ToList()
         }).ToList();
 
         return Ok(myBooks);

@@ -65,7 +65,7 @@ public class FirebaseService
                     "application/json");
 
 #if DEBUG
-                var url = "http://192.168.0.241:5000/api/Device/register";
+                var url = "http://192.168.0.57:5000/api/Device/register";
 #else
                 var url = "https://cvm.vzdyonline.cz/api/Device/register";
 #endif

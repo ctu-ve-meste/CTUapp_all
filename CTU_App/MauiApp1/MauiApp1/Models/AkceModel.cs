@@ -1,18 +1,19 @@
-﻿using Microsoft.Maui.Controls.Internals;
-namespace CtuApp; // Ujisti se, že namespace sedí
+﻿namespace CtuApp.Models;
 
-[Preserve(AllMembers = true)] // Tohle řekne Linkeru: "Tuhle třídu mi nesmaž!"
-public class Akce
+public class AkceModel
 {
+#if DEBUG
+    private const string BaseApiUrl = "http://192.168.0.57:5000";
+#else
+    private const string BaseApiUrl = "https://cvm.vzdyonline.cz";
+#endif
     public int Id { get; set; }
     public string Nazev { get; set; } = string.Empty;
     public string Popis { get; set; } = string.Empty;
-
-    // Zde bude uloženo jen to ID z Disku (např. "1_j-10X...")
     public string Obrazek { get; set; } = string.Empty;
-
-    // Tuto vlastnost naplní API už hotovým odkazem
-    public string ObrazekUrl => $"https://drive.google.com/uc?export=view&id={Obrazek}";
+    public string ObrazekUrl => string.IsNullOrWhiteSpace(Obrazek)
+        ? "placeholder.png"
+        : $"{BaseApiUrl}/api/Akce/image/{Obrazek}";
     public string WebUrl { get; set; } = string.Empty;
     public double Lat { get; set; }
     public double Lng { get; set; }

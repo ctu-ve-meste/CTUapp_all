@@ -37,13 +37,14 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo { Title = "CtuApp API", Version = "v1" });
 
-    c.AddSecurityDefinition("ApiKey", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    // Změněno z X-Api-Key na JWT Bearer
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
     {
-        Description = "Zadej svůj API klíč (Hlavička X-Api-Key)",
+        Description = "Zadej token ve formátu: Bearer {tvůj_vygenerovaný_JWT_token}",
+        Name = "Authorization",
         In = Microsoft.OpenApi.Models.ParameterLocation.Header,
-        Name = "X-Api-Key",
-        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
-        Scheme = "ApiKeyScheme"
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey, // Musí zůstat ApiKey kvůli způsobu, jak to Swagger do hlavičky vkládá
+        Scheme = "Bearer"
     });
 
     c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
@@ -54,7 +55,7 @@ builder.Services.AddSwaggerGen(c =>
                 Reference = new Microsoft.OpenApi.Models.OpenApiReference
                 {
                     Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
-                    Id = "ApiKey"
+                    Id = "Bearer"
                 }
             },
             Array.Empty<string>()

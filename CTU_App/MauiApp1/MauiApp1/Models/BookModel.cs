@@ -12,7 +12,7 @@ public class Book
 
     // Přidán automatický přepínač URL
 #if DEBUG
-    private const string BaseApiUrl = "http://192.168.0.241:5000/api";
+    private const string BaseApiUrl = "http://192.168.0.57:5000/api";
 #else
     private const string BaseApiUrl = "https://cvm.vzdyonline.cz/api";
 #endif

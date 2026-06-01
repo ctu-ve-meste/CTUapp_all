@@ -115,13 +115,28 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     [HttpGet("dating")]
     public async Task<IActionResult> GetDatingBooks()
     {
+        // 1. Získáme pool TOP 100 nejpopulárnějších knih
         var popularBookIds = await db.user_books
             .GroupBy(ub => ub.BookId)
             .OrderByDescending(g => g.Count())
             .Select(g => g.Key)
-            .Take(200)
+            .Take(100)
             .ToListAsync();
 
+        // Náhodně z nich vybereme 15 jako "jistotu kvality"
+        var selectedPopularIds = popularBookIds.OrderBy(x => Guid.NewGuid()).Take(15).ToList();
+
+        // 2. Dotáhneme k nim data z DB
+        var popularBooks = await db.Books
+            .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
+            .Where(b => selectedPopularIds.Contains(b.Id))
+            .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl)
+                     && !string.IsNullOrWhiteSpace(b.Description)
+                     && !b.ImageUrl.Contains(".gif")
+                     && !b.ImageUrl.Contains("ArticleCoversOld"))
+            .ToListAsync();
+
+        // 3. Zbytek (35 knih) dotáhneme ÚPLNĚ náhodně ze zbytku databáze (sekce "objevování")
         var randomBooks = await db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
             .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
@@ -129,9 +144,15 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                      && !string.IsNullOrWhiteSpace(b.Description)
                      && !b.ImageUrl.Contains(".gif")
                      && !b.ImageUrl.Contains("ArticleCoversOld"))
-            .OrderByDescending(b => popularBookIds.Contains(b.Id) ? 1 : 0)
-            .ThenBy(b => Guid.NewGuid())
-            .Take(50)
+            .Where(b => !selectedPopularIds.Contains(b.Id)) // Ať nemáme duplicity
+            .OrderBy(b => Guid.NewGuid()) // V EF Core se toto přeloží jako náhodné řazení přímo v DB
+            .Take(35)
+            .ToListAsync();
+
+        // 4. Spojíme populární a náhodné dohromady a ještě jednou je zamícháme, 
+        // aby uživatel nepoznal, z jakého koše karta vypadla
+        var finalMix = popularBooks.Concat(randomBooks)
+            .OrderBy(x => Guid.NewGuid())
             .Select(b => new BookDto
             {
                 Id = b.Id,
@@ -143,9 +164,9 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 Series = b.Series,
                 Authors = b.BookAuthors.Select(ba => new AuthorDto { Id = ba.Author.Id, Name = ba.Author.Name }).ToList()
             })
-            .ToListAsync();
+            .ToList();
 
-        return Ok(randomBooks);
+        return Ok(finalMix);
     }
 
     [AllowAnonymous]

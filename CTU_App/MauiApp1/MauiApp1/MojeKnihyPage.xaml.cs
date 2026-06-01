@@ -244,13 +244,19 @@ public partial class MojeKnihyPage : ContentPage
             await DisplayAlert("Chyba", "Nepodařilo se uložit status knihy na server.", "OK");
         }
     }
-
+    private async void OnBookTapped(object sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject bindable && bindable.BindingContext is Models.Book selectedBook)
+        {
+            await Navigation.PushAsync(new BookDetailPage(selectedBook, _bookApiService));
+        }
+    }
     // Prázdná metoda pro budoucí nahlášení
     private async void OnReportBookClicked(object sender, EventArgs e)
     {
         var button = sender as Button;
         if (button != null)
-            button.IsEnabled = false; // Zamezení double-clicku
+            button.IsEnabled = false;
 
         string missingBook = BookSearchEntry.Text?.Trim();
 

@@ -7,8 +7,13 @@ namespace CtuApp;
 public partial class BookDatingPage : ContentPage
 {
     private readonly BookApiService _apiService;
-    private List<Book> _datingBooks = new();
-    private HashSet<int> _swipedIds = new(); // ID knih, co jsme dnes viděli
+
+    // STATICKÁ PAMĚŤ: Přežije i když MAUI stránku při přechodu přes menu zničí
+    private static List<Book> _activeBooks = new();
+    private static bool _isBatchLoaded = false;
+    private static DateTime _batchDate = DateTime.MinValue;
+
+    private HashSet<int> _swipedIds = new();
     private const string SwipedKey = "SwipedBooksToday";
     private const string LastDateKey = "LastSwipeDate";
 
@@ -21,7 +26,6 @@ public partial class BookDatingPage : ContentPage
 
     private void LoadSwipedHistory()
     {
-        // Resetujeme historii, pokud je jiný den
         var lastDate = Preferences.Get(LastDateKey, DateTime.MinValue);
         if (lastDate.Date < DateTime.Today)
         {
@@ -46,13 +50,41 @@ public partial class BookDatingPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+
+        // Ošetření nového dne pro statickou paměť
+        if (_batchDate.Date < DateTime.Today)
+        {
+            _isBatchLoaded = false;
+            _activeBooks.Clear();
+            _batchDate = DateTime.Today;
+        }
+
         await LoadBooks();
     }
 
-    private async Task LoadBooks()
+    private async Task LoadBooks(bool isRefresh = false)
     {
-        // Už tu máme karty, není potřeba načítat
-        if (CardStackGrid.Children.Count > 0) return;
+        if (isRefresh)
+        {
+            _isBatchLoaded = false;
+            _activeBooks.Clear();
+            MainThread.BeginInvokeOnMainThread(() => CardStackGrid.Children.Clear());
+        }
+
+        if (_isBatchLoaded)
+        {
+            // Stránka byla zničena při navigaci, ale máme knihy v paměti -> znovu vykreslíme
+            if (CardStackGrid.Children.Count == 0 && _activeBooks.Any())
+            {
+                await RenderCards();
+            }
+            // Nemáme žádné knihy a grid je prázdný -> uživatel to vyklikal
+            else if (CardStackGrid.Children.Count == 0 && !_activeBooks.Any())
+            {
+                ShowEmptyState(null); // Zobrazí UI text "Pro dnes vše!"
+            }
+            return;
+        }
 
         MainThread.BeginInvokeOnMainThread(() =>
         {
@@ -77,12 +109,14 @@ public partial class BookDatingPage : ContentPage
 
             if (!filtered.Any())
             {
+                _isBatchLoaded = true; // Uzamkneme to, ať to necyklí do prázdna
                 ShowEmptyState("Z této várky už jsi všechno viděl. Zkus kliknout na Refresh znovu.");
                 return;
             }
 
             var rnd = new Random();
-            _datingBooks = filtered.OrderBy(x => rnd.Next()).Take(15).ToList();
+            _activeBooks = filtered.OrderBy(x => rnd.Next()).Take(15).ToList();
+            _isBatchLoaded = true;
 
             await RenderCards();
         }
@@ -110,12 +144,12 @@ public partial class BookDatingPage : ContentPage
         MainThread.BeginInvokeOnMainThread(() =>
         {
             CardStackGrid.IsVisible = false;
-            CardStackGrid.Children.Clear(); // Můžeme čistit rovnou celé, jsou tam jen karty
+            CardStackGrid.Children.Clear();
         });
 
-        for (int i = _datingBooks.Count - 1; i >= 0; i--)
+        for (int i = _activeBooks.Count - 1; i >= 0; i--)
         {
-            var card = CreateCard(_datingBooks[i]);
+            var card = CreateCard(_activeBooks[i]);
             MainThread.BeginInvokeOnMainThread(() => CardStackGrid.Children.Add(card));
         }
 
@@ -134,6 +168,9 @@ public partial class BookDatingPage : ContentPage
         var book = (Book)card.BindingContext;
         SaveSwipe(book.Id);
 
+        // ZMĚNA: Po swipnutí knihu vymažeme i ze statické paměti
+        _activeBooks.Remove(book);
+
         double endX = liked ? 600 : -600;
 
         await Task.WhenAll(
@@ -148,7 +185,6 @@ public partial class BookDatingPage : ContentPage
             await _apiService.AddToTbrAsync(book.Id);
         }
 
-        // TADY JE KLÍČ: Ukážeme hlášku, jakmile swipneš poslední kartu
         if (CardStackGrid.Children.Count == 0)
         {
             MainThread.BeginInvokeOnMainThread(() => EmptyStateView.IsVisible = true);
@@ -179,11 +215,11 @@ public partial class BookDatingPage : ContentPage
                 StartPoint = new Point(0, 0),
                 EndPoint = new Point(0, 1),
                 GradientStops = new GradientStopCollection
-            {
-                new GradientStop { Color = Colors.Transparent, Offset = 0 },
-                new GradientStop { Color = Color.FromArgb("#CC000000"), Offset = 0.2f },
-                new GradientStop { Color = Colors.Black, Offset = 1 }
-            }
+                {
+                    new GradientStop { Color = Colors.Transparent, Offset = 0 },
+                    new GradientStop { Color = Color.FromArgb("#CC000000"), Offset = 0.2f },
+                    new GradientStop { Color = Colors.Black, Offset = 1 }
+                }
             }
         };
         grid.Children.Add(overlay);
@@ -214,11 +250,10 @@ public partial class BookDatingPage : ContentPage
             Margin = new Thickness(0, 0, 0, 5)
         };
 
-        
         var descLabel = new Label
         {
             Text = book.Description ?? "",
-            TextType = TextType.Html, 
+            TextType = TextType.Html,
             FontFamily = "Merriweather",
             FontSize = 12,
             TextColor = Color.FromArgb("#B0B0B0"),
@@ -236,7 +271,6 @@ public partial class BookDatingPage : ContentPage
         var tapGesture = new TapGestureRecognizer();
         tapGesture.Tapped += async (s, e) =>
         {
-            // Otevře detail a pošle tam data aktuální knihy
             await Navigation.PushAsync(new BookDetailPage(book, _apiService));
         };
         border.GestureRecognizers.Add(tapGesture);
@@ -259,13 +293,11 @@ public partial class BookDatingPage : ContentPage
                 card.TranslationY = e.TotalY;
                 card.Rotation = e.TotalX * 0.05;
 
-                // Vizuální feedback - čím dál od středu, tím víc karta mizí
                 double absX = Math.Abs(e.TotalX);
                 card.Opacity = Math.Max(0.5, 1 - (absX / 500));
                 break;
 
             case GestureStatus.Completed:
-                // BOD 2: Zvýšená tolerance na 80px
                 if (card.TranslationX > 80)
                 {
                     SwipeCard(card, true);
@@ -283,14 +315,15 @@ public partial class BookDatingPage : ContentPage
                 break;
         }
     }
+
     private async void OnRefreshBooksClicked(object sender, EventArgs e)
     {
-        // Zamkneme tlačítko, ať na něj uživatel nekliká 10x za sekundu
-        if (sender is Button btn) btn.IsEnabled = false;
+        // OPRAVA BUGU: Správné přetypování na ImageButton
+        if (sender is ImageButton btn) btn.IsEnabled = false;
 
-        await LoadBooks();
+        await LoadBooks(isRefresh: true);
 
-        if (sender is Button btn2) btn2.IsEnabled = true;
+        if (sender is ImageButton btn2) btn2.IsEnabled = true;
     }
 
     private async void OnMapButtonClicked(object sender, EventArgs e) => await Shell.Current.GoToAsync("//MapPage");

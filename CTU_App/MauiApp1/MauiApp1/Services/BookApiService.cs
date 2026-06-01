@@ -10,7 +10,7 @@ public class BookApiService
     private readonly HttpClient _httpClient;
 #if DEBUG
     // Lokální adresa pro testování ve Visual Studiu (Debug režim)
-    private const string BaseUrl = "http://192.168.0.241:5000/api";
+    private const string BaseUrl = "http://192.168.0.57:5000/api";
 #else
     private const string BaseUrl = "https://cvm.vzdyonline.cz/api";
 #endif
@@ -117,8 +117,7 @@ public class BookApiService
     public async Task<bool> UpdateStatusAsync(int bookId, int statusIndex)
     {
         try
-        {
-            // ODSTRANĚNO: deviceId z URL
+        { 
             var url = $"{BaseUrl}/userbooks/{bookId}/status";
             var response = await _httpClient.PutAsJsonAsync(url, new { StatusIndex = statusIndex });
 
