@@ -25,5 +25,9 @@
         Title="Moje Knihy"
         ContentTemplate="{DataTemplate local:MojeKnihyPage}"
         Route="MojeKnihyPage" />
-
+    
+    <ShellContent
+        Title="Settings"
+        ContentTemplate="{DataTemplate local:SettingsPage}"
+        Route="SettingsPage" />
 </Shell>

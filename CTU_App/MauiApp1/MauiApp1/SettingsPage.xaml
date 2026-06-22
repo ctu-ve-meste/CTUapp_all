@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:controls="clr-namespace:CtuApp.Controls"
+             x:Class="CtuApp.SettingsPage"
+             Title="Nastavení"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light=#F5F5F5, Dark=#121212}">
+
+    <ContentPage.Behaviors>
+        <toolkit:StatusBarBehavior 
+            StatusBarColor="{AppThemeBinding Light=#Dac1ff, Dark=#BBA6DA}"
+            StatusBarStyle="{AppThemeBinding Light=DarkContent, Dark=LightContent}" />
+    </ContentPage.Behaviors>
+
+    <Grid RowDefinitions="Auto, *, Auto">
+
+        <Grid Grid.Row="0" HeightRequest="60" BackgroundColor="{AppThemeBinding Light=#Dac1ff, Dark=#BBA6DA}" Padding="20,0">
+            <Label Text="Nastavení a profil" 
+                   VerticalOptions="Center" 
+                   FontFamily="BricolageBold" 
+                   FontSize="22" 
+                   TextColor="Black" />
+        </Grid>
+
+        <ScrollView Grid.Row="1" Margin="15,20,15,0">
+            <VerticalStackLayout Spacing="20" Padding="0,0,0,30">
+
+                <Label Text="Vzhled" FontFamily="BricolageBold" FontSize="18" TextColor="{AppThemeBinding Light=Black, Dark=White}" Margin="5,0,0,0" />
+                <Border StrokeShape="RoundRectangle 15" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}" Padding="15">
+                    <Grid ColumnDefinitions="*, Auto">
+                        <Label Text="Tmavý režim" VerticalOptions="Center" FontFamily="Merriweather" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
+                        <Switch x:Name="ThemeSwitch" Grid.Column="1" Toggled="OnThemeSwitchToggled" OnColor="#Dac1ff" />
+                    </Grid>
+                </Border>
+
+                <Label Text="Informace" FontFamily="BricolageBold" FontSize="18" TextColor="{AppThemeBinding Light=Black, Dark=White}" Margin="5,10,0,0"/>
+                <Border StrokeShape="RoundRectangle 15" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}">
+                    <VerticalStackLayout>
+                        <Grid Padding="15" HeightRequest="50">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnPrivacyTapped" />
+                            </Grid.GestureRecognizers>
+                            <Label Text="Zásady ochrany osobních údajů" VerticalOptions="Center" FontFamily="Merriweather" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
+                            <Label Text=">" HorizontalOptions="End" VerticalOptions="Center" FontSize="16" FontFamily="BricolageBold" TextColor="Gray" />
+                        </Grid>
+                        <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E5E5E5, Dark=#333333}" />
+
+                        <Grid Padding="15" HeightRequest="50">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnToSTapped" />
+                            </Grid.GestureRecognizers>
+                            <Label Text="Podmínky použití" VerticalOptions="Center" FontFamily="Merriweather" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
+                            <Label Text=">" HorizontalOptions="End" VerticalOptions="Center" FontSize="16" FontFamily="BricolageBold" TextColor="Gray" />
+                        </Grid>
+                        <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E5E5E5, Dark=#333333}" />
+
+                        <Grid Padding="15" HeightRequest="50">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnContactTapped" />
+                            </Grid.GestureRecognizers>
+                            <Label Text="Kontaktovat podporu" VerticalOptions="Center" FontFamily="Merriweather" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
+                            <Label Text="ctuvemeste.cz@gmail.com" HorizontalOptions="End" VerticalOptions="Center" FontSize="12" TextColor="Gray" FontFamily="Merriweather" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="Diagnostika" FontFamily="BricolageBold" FontSize="18" TextColor="{AppThemeBinding Light=Black, Dark=White}" Margin="5,10,0,0"/>
+                <Border StrokeShape="RoundRectangle 15" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}" Padding="15">
+                    <Grid ColumnDefinitions="*, Auto, Auto">
+                        <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Margin="0,0,10,0">
+                            <Label Text="Device JWT Token" FontFamily="BricolageBold" FontSize="14" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
+                            <Label x:Name="DeviceIdLabel" Text="..." FontFamily="Merriweather" FontSize="12" TextColor="Gray" MaxLines="1" LineBreakMode="MiddleTruncation" />
+                        </VerticalStackLayout>
+
+                        <ImageButton Grid.Column="1" Source="{AppThemeBinding Light=eye_light.png, Dark=eye_dark.png}" WidthRequest="24" HeightRequest="24" Margin="0,0,15,0" VerticalOptions="Center" BackgroundColor="Transparent" Clicked="OnShowTokenClicked" />
+
+                        <Button Grid.Column="2" Text="Kopírovat" FontSize="12" FontFamily="BricolageBold" Padding="10,0" HeightRequest="30" BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#333333}" TextColor="{AppThemeBinding Light=Black, Dark=White}" Clicked="OnCopyDeviceIdClicked" />
+                    </Grid>
+                </Border>
+                <Button Text="Smazat má data ze serveru" 
+                        BackgroundColor="#FF4C4C" 
+                        TextColor="White" 
+                        FontFamily="BricolageBold"
+                        CornerRadius="10"
+                        Margin="0,15,0,0"
+                        Clicked="OnDeleteDataClicked" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="4"/>
+    </Grid>
+</ContentPage>

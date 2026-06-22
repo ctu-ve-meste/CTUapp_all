@@ -110,6 +110,8 @@ builder.Services.AddScoped<EuromediaParserService>();
 builder.Services.AddHttpClient<KosmasDownloadService>();
 builder.Services.AddScoped<KosmasParserService>();
 
+builder.Services.AddHttpClient();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

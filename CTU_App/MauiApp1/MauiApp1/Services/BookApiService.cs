@@ -50,6 +50,36 @@ public class BookApiService
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
     }
+    public async Task<bool> DeleteDeviceDataAsync()
+    {
+        try
+        {
+            var token = Preferences.Get("DeviceJwtToken", string.Empty);
+            if (string.IsNullOrEmpty(token)) return false;
+
+            // Vytáhneš ID zařízení, které už v mobilu dávno máš
+            var deviceId = GetDeviceId();
+
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            // Pošleš požadavek na správný endpoint i s ID
+            var response = await _httpClient.DeleteAsync($"{BaseUrl}/Security/delete-data/{deviceId}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                System.Diagnostics.Debug.WriteLine($"[DELETE CHYBA]: Kód {response.StatusCode} - {errorContent}");
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[DELETE VÝJIMKA]: {ex.Message}");
+            return false;
+        }
+    }
     public async Task<bool> RegisterPushTokenAsync(string pushToken)
     {
         try

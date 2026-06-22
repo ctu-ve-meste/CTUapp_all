@@ -31,6 +31,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<BookApiService>();
         builder.Services.AddSingleton<App>();
         builder.Services.AddTransient<BookDatingPage>();
+        builder.Services.AddTransient<SettingsPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

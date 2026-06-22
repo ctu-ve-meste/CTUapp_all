@@ -284,24 +284,4 @@ public partial class MojeKnihyPage : ContentPage
         if (button != null)
             button.IsEnabled = true;
     }
-
-    // --- Navigace ---
-    private async void OnMapButtonClicked(object sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync("//MapPage");
-    }
-
-    private async void OnHomeButtonClicked(object sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync("//MainPage");
-    }
-
-    private async void OnBookDatingButtonClicked(object sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync("//BookDatingPage");
-    }
-
-    private void OnMojeKnihyButtonClicked(object sender, EventArgs e)
-    {
-    }
 }

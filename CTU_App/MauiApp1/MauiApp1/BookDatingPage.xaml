@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:controls="clr-namespace:CtuApp.Controls"
              x:Class="CtuApp.BookDatingPage"
              Title="Seznamka"
              Shell.NavBarIsVisible="False"
@@ -59,24 +60,6 @@
 
         </Grid>
 
-        <Grid x:Name="PagesGrid"
-              BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}"
-              RowDefinitions="2,*,10"
-              ColumnDefinitions="*,*,*,*" 
-              HeightRequest="55"
-              HorizontalOptions="Fill"
-              VerticalOptions="End"
-              Grid.Row="2"
-              ZIndex="3">
-
-            <Rectangle Grid.Row="0" Grid.ColumnSpan="4" BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#252525}"/>
-
-            <ImageButton x:Name="MapButton" Source="map_light.png" WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent" Grid.Row="1" Grid.Column="0" Clicked="OnMapButtonClicked"/>
-            <ImageButton x:Name="HomeButton" Source="home_light.png" WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent" Grid.Row="1" Grid.Column="1" Clicked="OnHomeButtonClicked"/>
-            <ImageButton x:Name="SeznamkaButton" Source="book_light.png" WidthRequest="40" HeightRequest="40" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent" Grid.Row="1" Grid.Column="2" Clicked="OnBookDatingButtonClicked"/>
-            <ImageButton x:Name="MojeKnihyButton" Source="library_light.png" WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent" Grid.Row="1" Grid.Column="3" Clicked="OnMojeKnihyButtonClicked"/>
-
-            <Ellipse Fill="{AppThemeBinding Light=#000000, Dark=#a9a9a9}" WidthRequest="8" HeightRequest="8" HorizontalOptions="Center" VerticalOptions="Center" Grid.Row="2" Grid.Column="2"/>
-        </Grid>
+        <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="2"/>
     </Grid>
 </ContentPage>

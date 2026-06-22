@@ -256,23 +256,4 @@ public partial class MapPage : ContentPage
             await Launcher.OpenAsync(_currentWebUrl);
         }
     }
-    private async void OnMapButtonClicked(object sender, EventArgs e)
-    {
-
-    }
-
-    private async void OnHomeButtonClicked(object sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync("//MainPage");
-    }
-
-    private async void OnBookDatingButtonClicked(object sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync("//BookDatingPage");
-    }
-
-    private async void OnMojeKnihyButtonClicked(object sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync("//MojeKnihyPage");
-    }
 }

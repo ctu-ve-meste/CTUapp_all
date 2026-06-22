@@ -13,7 +13,7 @@ namespace CtuApp.Backend.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class BooksController(AppDbContext db, IConfiguration config, ILogger<BooksController> logger) : ControllerBase
+public class BooksController(AppDbContext db, IConfiguration config, ILogger<BooksController> logger, IHttpClientFactory httpClientFactory) : ControllerBase
 {
     private readonly string _apiKey = config["GoogleBooks:ApiKey"]
         ?? throw new InvalidOperationException("Chybí Google API klíč v konfiguraci!");
@@ -180,10 +180,17 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         var baseDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "covers"));
         var cachePath = Path.GetFullPath(Path.Combine(baseDir, $"{ean}.jpg"));
+        var notFoundPath = Path.GetFullPath(Path.Combine(baseDir, $"{ean}.notfound"));
 
         if (!cachePath.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase))
         {
             return Forbid();
+        }
+
+        if (System.IO.File.Exists(notFoundPath))
+        {
+            Response.Headers.Append("X-Image-Source", "Negative-Cache");
+            return NotFound();
         }
 
         if (System.IO.File.Exists(cachePath))
@@ -193,7 +200,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             return File(await System.IO.File.ReadAllBytesAsync(cachePath), "image/jpeg");
         }
 
-        using var client = new HttpClient();
+        var client = httpClientFactory.CreateClient();
         client.Timeout = TimeSpan.FromSeconds(5);
         client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
         client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0");
@@ -270,6 +277,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 }
             }
         }
+        System.IO.File.Create(notFoundPath).Dispose();
 
         Response.Headers.Append("X-Image-Source", "None-Found-In-Chain");
         return NotFound();

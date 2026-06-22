@@ -16,6 +16,9 @@ public partial class BookDatingPage : ContentPage
     private HashSet<int> _swipedIds = new();
     private const string SwipedKey = "SwipedBooksToday";
     private const string LastDateKey = "LastSwipeDate";
+    private static Dictionary<int, byte[]> _memoryCoversCache = new();
+    // Přidat k proměnným na začátek třídy
+    private static readonly HttpClient _sharedClient = new HttpClient();
 
     public BookDatingPage(BookApiService apiService)
     {
@@ -57,6 +60,7 @@ public partial class BookDatingPage : ContentPage
             _isBatchLoaded = false;
             _activeBooks.Clear();
             _batchDate = DateTime.Today;
+            _memoryCoversCache.Clear();
         }
 
         await LoadBooks();
@@ -68,6 +72,7 @@ public partial class BookDatingPage : ContentPage
         {
             _isBatchLoaded = false;
             _activeBooks.Clear();
+            _memoryCoversCache.Clear(); 
             MainThread.BeginInvokeOnMainThread(() => CardStackGrid.Children.Clear());
         }
 
@@ -116,6 +121,7 @@ public partial class BookDatingPage : ContentPage
 
             var rnd = new Random();
             _activeBooks = filtered.OrderBy(x => rnd.Next()).Take(15).ToList();
+            await PreloadCoversToMemoryAsync(_activeBooks);
             _isBatchLoaded = true;
 
             await RenderCards();
@@ -124,6 +130,30 @@ public partial class BookDatingPage : ContentPage
         {
             ShowEmptyState($"Chyba: {ex.Message}");
         }
+    }
+    private async Task PreloadCoversToMemoryAsync(List<Book> books)
+    {
+        var tasks = books.Select(async book =>
+        {
+            if (book.DisplayCover == "no_cover.png") return;
+
+            try
+            {
+                // Stáhne obrázek z tvého serveru přímo do RAM jako pole bajtů
+                var bytes = await _sharedClient.GetByteArrayAsync(book.DisplayCover);
+
+                lock (_memoryCoversCache)
+                {
+                    _memoryCoversCache[book.Id] = bytes;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Nelze stáhnout obálku do RAM (ID: {book.Id}): {ex.Message}");
+            }
+        });
+
+        await Task.WhenAll(tasks);
     }
 
     private void ShowEmptyState(string? alertMessage = null)
@@ -141,26 +171,32 @@ public partial class BookDatingPage : ContentPage
 
     private async Task RenderCards()
     {
+        // Fáze 1: Vyčištění a nasázení prvků do Gridu (stále neviditelného)
         MainThread.BeginInvokeOnMainThread(() =>
         {
             CardStackGrid.IsVisible = false;
             CardStackGrid.Children.Clear();
+
+            for (int i = 0; i < _activeBooks.Count; i++)
+            {
+                var card = CreateCard(_activeBooks[i]);
+                card.ZIndex = _activeBooks.Count - i;
+                CardStackGrid.Children.Add(card);
+            }
         });
 
-        for (int i = _activeBooks.Count - 1; i >= 0; i--)
-        {
-            var card = CreateCard(_activeBooks[i]);
-            MainThread.BeginInvokeOnMainThread(() => CardStackGrid.Children.Add(card));
-        }
+        // Tímto dáme MAUI a Android/iOS grafickému enginu prostor (např. 150 ms) 
+        // na dekódování připravených byte[] do nativních bitových map.
+        // V Release módu můžeš tuto hodnotu snížit na 50 ms.
+        await Task.Delay(500);
 
+        // Fáze 2: Odhalení hotového UI
         MainThread.BeginInvokeOnMainThread(() =>
         {
             LoadingIndicator.IsRunning = false;
             LoadingIndicator.IsVisible = false;
             CardStackGrid.IsVisible = true;
         });
-
-        await Task.CompletedTask;
     }
 
     private async void SwipeCard(Border card, bool liked)
@@ -203,7 +239,21 @@ public partial class BookDatingPage : ContentPage
 
         var grid = new Grid();
 
-        var image = new Image { Source = book.DisplayCover, Aspect = Aspect.AspectFill };
+        ImageSource imageSource;
+
+        // Pokud máme obrázek v RAM, načteme ho přes MemoryStream
+        if (_memoryCoversCache.TryGetValue(book.Id, out var imageBytes))
+        {
+            // MAUI vyžaduje func vracející Stream, aby si s tím mohlo bezpečně nakládat
+            imageSource = ImageSource.FromStream(() => new MemoryStream(imageBytes));
+        }
+        else
+        {
+            // Fallback: pokud selhalo stažení, zkusí to MAUI přes URL klasicky
+            imageSource = ImageSource.FromUri(new Uri(book.DisplayCover));
+        }
+
+        var image = new Image { Source = imageSource, Aspect = Aspect.AspectFill };
         grid.Children.Add(image);
 
         var overlay = new BoxView
@@ -325,9 +375,4 @@ public partial class BookDatingPage : ContentPage
 
         if (sender is ImageButton btn2) btn2.IsEnabled = true;
     }
-
-    private async void OnMapButtonClicked(object sender, EventArgs e) => await Shell.Current.GoToAsync("//MapPage");
-    private async void OnHomeButtonClicked(object sender, EventArgs e) => await Shell.Current.GoToAsync("//MainPage");
-    private void OnBookDatingButtonClicked(object sender, EventArgs e) { }
-    private async void OnMojeKnihyButtonClicked(object sender, EventArgs e) => await Shell.Current.GoToAsync("//MojeKnihyPage");
 }
