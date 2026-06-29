@@ -5,90 +5,304 @@
              xmlns:controls="clr-namespace:CtuApp.Controls"
              x:Class="CtuApp.SettingsPage"
              Title="Nastavení"
-             Shell.NavBarIsVisible="False"
-             BackgroundColor="{AppThemeBinding Light=#F5F5F5, Dark=#121212}">
+             Shell.NavBarIsVisible="False">
 
-    <ContentPage.Behaviors>
-        <toolkit:StatusBarBehavior 
-            StatusBarColor="{AppThemeBinding Light=#Dac1ff, Dark=#BBA6DA}"
-            StatusBarStyle="{AppThemeBinding Light=DarkContent, Dark=LightContent}" />
-    </ContentPage.Behaviors>
+    <!-- BackgroundColor from global ContentPage style in Styles.xaml -->
 
     <Grid RowDefinitions="Auto, *, Auto">
 
-        <Grid Grid.Row="0" HeightRequest="60" BackgroundColor="{AppThemeBinding Light=#Dac1ff, Dark=#BBA6DA}" Padding="20,0">
-            <Label Text="Nastavení a profil" 
-                   VerticalOptions="Center" 
-                   FontFamily="BricolageBold" 
-                   FontSize="22" 
-                   TextColor="Black" />
+        <!-- ══════════════════════════════════════════════════════════════
+             ROW 0 — Accent header band  (matches BookDatingPage / MojeKnihyPage)
+             ══════════════════════════════════════════════════════════════ -->
+        <Grid Grid.Row="0"
+              HeightRequest="60"
+              BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
+              Padding="20,0">
+            <Label Text="Nastavení a profil"
+                   VerticalOptions="Center"
+                   Style="{StaticResource HeadlineLabel}"
+                   FontSize="22"
+                   TextColor="{StaticResource BrandBlack}" />
         </Grid>
 
-        <ScrollView Grid.Row="1" Margin="15,20,15,0">
-            <VerticalStackLayout Spacing="20" Padding="0,0,0,30">
+        <!-- ══════════════════════════════════════════════════════════════
+             ROW 1 — Scrollable settings content
+             ══════════════════════════════════════════════════════════════ -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="0" Padding="16,24,16,36">
 
-                <Label Text="Vzhled" FontFamily="BricolageBold" FontSize="18" TextColor="{AppThemeBinding Light=Black, Dark=White}" Margin="5,0,0,0" />
-                <Border StrokeShape="RoundRectangle 15" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}" Padding="15">
-                    <Grid ColumnDefinitions="*, Auto">
-                        <Label Text="Tmavý režim" VerticalOptions="Center" FontFamily="Merriweather" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                        <Switch x:Name="ThemeSwitch" Grid.Column="1" Toggled="OnThemeSwitchToggled" OnColor="#Dac1ff" />
+                <!-- ── SECTION: Vzhled ────────────────────────────────── -->
+                <Label Text="Vzhled"
+                       Style="{StaticResource HeadlineLabel}"
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                       Margin="6,0,0,8"
+                       CharacterSpacing="0.8" />
+
+                <Border StrokeThickness="1"
+                        Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}"
+                        Margin="0,0,0,24">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+
+                    <!-- Theme selector row -->
+                    <Grid ColumnDefinitions="Auto, *"
+                          Padding="16,12"
+                          ColumnSpacing="12">
+
+                        <!-- Label -->
+                        <Label Grid.Column="0"
+                               Text="Motiv"
+                               FontFamily="Merriweather"
+                               FontSize="15"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                               VerticalOptions="Center" />
+
+                        <!-- 3-pill segmented control -->
+                        <Grid Grid.Column="1"
+                              ColumnDefinitions="*, *, *"
+                              ColumnSpacing="6"
+                              HorizontalOptions="End">
+
+                            <!-- Pill 0: Podle zařízení (System) -->
+                            <Border x:Name="ThemePill0"
+                                    Grid.Column="0"
+                                    StrokeThickness="1"
+                                    HeightRequest="34">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnThemePillTapped" CommandParameter="0" />
+                                </Border.GestureRecognizers>
+                                <Label Text="Auto"
+                                       x:Name="ThemePillLabel0"
+                                       FontFamily="BricolageBold"
+                                       FontSize="12"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"
+                                       Margin="10,0" />
+                            </Border>
+
+                            <!-- Pill 1: Světlý (Light) -->
+                            <Border x:Name="ThemePill1"
+                                    Grid.Column="1"
+                                    StrokeThickness="1"
+                                    HeightRequest="34">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnThemePillTapped" CommandParameter="1" />
+                                </Border.GestureRecognizers>
+                                <Label Text="Světlý"
+                                       x:Name="ThemePillLabel1"
+                                       FontFamily="BricolageBold"
+                                       FontSize="12"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"
+                                       Margin="10,0" />
+                            </Border>
+
+                            <!-- Pill 2: Tmavý (Dark) -->
+                            <Border x:Name="ThemePill2"
+                                    Grid.Column="2"
+                                    StrokeThickness="1"
+                                    HeightRequest="34">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnThemePillTapped" CommandParameter="2" />
+                                </Border.GestureRecognizers>
+                                <Label Text="Tmavý"
+                                       x:Name="ThemePillLabel2"
+                                       FontFamily="BricolageBold"
+                                       FontSize="12"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"
+                                       Margin="10,0" />
+                            </Border>
+
+                        </Grid>
                     </Grid>
                 </Border>
 
-                <Label Text="Informace" FontFamily="BricolageBold" FontSize="18" TextColor="{AppThemeBinding Light=Black, Dark=White}" Margin="5,10,0,0"/>
-                <Border StrokeShape="RoundRectangle 15" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}">
+                <!-- ── SECTION: Informace ─────────────────────────────── -->
+                <Label Text="Informace"
+                       Style="{StaticResource HeadlineLabel}"
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                       Margin="6,0,0,8"
+                       CharacterSpacing="0.8" />
+
+                <Border StrokeThickness="1"
+                        Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}"
+                        Margin="0,0,0,24">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+
                     <VerticalStackLayout>
-                        <Grid Padding="15" HeightRequest="50">
+
+                        <!-- Privacy policy row -->
+                        <Grid Padding="16,0"
+                              HeightRequest="54">
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnPrivacyTapped" />
                             </Grid.GestureRecognizers>
-                            <Label Text="Zásady ochrany osobních údajů" VerticalOptions="Center" FontFamily="Merriweather" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                            <Label Text=">" HorizontalOptions="End" VerticalOptions="Center" FontSize="16" FontFamily="BricolageBold" TextColor="Gray" />
+                            <Label Text="Zásady ochrany osobních údajů"
+                                   FontFamily="Merriweather"
+                                   FontSize="15"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                                   VerticalOptions="Center" />
+                            <Label Text="›"
+                                   FontFamily="BricolageBold"
+                                   FontSize="20"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                   HorizontalOptions="End"
+                                   VerticalOptions="Center" />
                         </Grid>
-                        <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E5E5E5, Dark=#333333}" />
 
-                        <Grid Padding="15" HeightRequest="50">
+                        <BoxView HeightRequest="1"
+                                 Margin="16,0"
+                                 Color="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}" />
+
+                        <!-- Terms of service row -->
+                        <Grid Padding="16,0"
+                              HeightRequest="54">
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnToSTapped" />
                             </Grid.GestureRecognizers>
-                            <Label Text="Podmínky použití" VerticalOptions="Center" FontFamily="Merriweather" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                            <Label Text=">" HorizontalOptions="End" VerticalOptions="Center" FontSize="16" FontFamily="BricolageBold" TextColor="Gray" />
+                            <Label Text="Podmínky použití"
+                                   FontFamily="Merriweather"
+                                   FontSize="15"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                                   VerticalOptions="Center" />
+                            <Label Text="›"
+                                   FontFamily="BricolageBold"
+                                   FontSize="20"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                   HorizontalOptions="End"
+                                   VerticalOptions="Center" />
                         </Grid>
-                        <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E5E5E5, Dark=#333333}" />
 
-                        <Grid Padding="15" HeightRequest="50">
+                        <BoxView HeightRequest="1"
+                                 Margin="16,0"
+                                 Color="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}" />
+
+                        <!-- Contact row -->
+                        <Grid Padding="16,0"
+                              HeightRequest="54"
+                              ColumnDefinitions="*, Auto">
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnContactTapped" />
                             </Grid.GestureRecognizers>
-                            <Label Text="Kontaktovat podporu" VerticalOptions="Center" FontFamily="Merriweather" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                            <Label Text="ctuvemeste.cz@gmail.com" HorizontalOptions="End" VerticalOptions="Center" FontSize="12" TextColor="Gray" FontFamily="Merriweather" />
+                            <Label Grid.Column="0"
+                                   Text="Kontaktovat podporu"
+                                   FontFamily="Merriweather"
+                                   FontSize="15"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                                   VerticalOptions="Center" />
+                            <Label Grid.Column="1"
+                                   Text="ctuvemeste.cz@gmail.com"
+                                   FontFamily="Merriweather"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                   VerticalOptions="Center"
+                                   Margin="8,0,0,0" />
                         </Grid>
+
                     </VerticalStackLayout>
                 </Border>
 
-                <Label Text="Diagnostika" FontFamily="BricolageBold" FontSize="18" TextColor="{AppThemeBinding Light=Black, Dark=White}" Margin="5,10,0,0"/>
-                <Border StrokeShape="RoundRectangle 15" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#252525}" Padding="15">
-                    <Grid ColumnDefinitions="*, Auto, Auto">
-                        <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Margin="0,0,10,0">
-                            <Label Text="Device JWT Token" FontFamily="BricolageBold" FontSize="14" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                            <Label x:Name="DeviceIdLabel" Text="..." FontFamily="Merriweather" FontSize="12" TextColor="Gray" MaxLines="1" LineBreakMode="MiddleTruncation" />
+                <!-- ── SECTION: Diagnostika ───────────────────────────── -->
+                <Label Text="Diagnostika"
+                       Style="{StaticResource HeadlineLabel}"
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                       Margin="6,0,0,8"
+                       CharacterSpacing="0.8" />
+
+                <Border StrokeThickness="1"
+                        Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}"
+                        Padding="16"
+                        Margin="0,0,0,28">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+
+                    <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="10">
+
+                        <!-- Token label stack -->
+                        <VerticalStackLayout Grid.Column="0"
+                                             VerticalOptions="Center"
+                                             Spacing="3">
+                            <Label Text="Device JWT Token"
+                                   FontFamily="BricolageBold"
+                                   FontSize="14"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Label x:Name="DeviceIdLabel"
+                                   Text="..."
+                                   FontFamily="Merriweather"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                   MaxLines="1"
+                                   LineBreakMode="MiddleTruncation" />
                         </VerticalStackLayout>
 
-                        <ImageButton Grid.Column="1" Source="{AppThemeBinding Light=eye_light.png, Dark=eye_dark.png}" WidthRequest="24" HeightRequest="24" Margin="0,0,15,0" VerticalOptions="Center" BackgroundColor="Transparent" Clicked="OnShowTokenClicked" />
+                        <!-- Eye / reveal button -->
+                        <ImageButton Grid.Column="1"
+                                     Source="{AppThemeBinding Light=eye_light.png, Dark=eye_dark.png}"
+                                     WidthRequest="24"
+                                     HeightRequest="24"
+                                     VerticalOptions="Center"
+                                     BackgroundColor="Transparent"
+                                     Clicked="OnShowTokenClicked" />
 
-                        <Button Grid.Column="2" Text="Kopírovat" FontSize="12" FontFamily="BricolageBold" Padding="10,0" HeightRequest="30" BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#333333}" TextColor="{AppThemeBinding Light=Black, Dark=White}" Clicked="OnCopyDeviceIdClicked" />
+                        <!-- Copy button — subtle pill -->
+                        <Border Grid.Column="2"
+                                StrokeThickness="1"
+                                Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceSubtleDark}}"
+                                VerticalOptions="Center">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="10" />
+                            </Border.StrokeShape>
+                            <Button Text="Kopírovat"
+                                    FontSize="12"
+                                    FontFamily="BricolageBold"
+                                    Padding="12,0"
+                                    HeightRequest="34"
+                                    BackgroundColor="Transparent"
+                                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                                    Clicked="OnCopyDeviceIdClicked" />
+                        </Border>
+
                     </Grid>
                 </Border>
-                <Button Text="Smazat má data ze serveru" 
-                        BackgroundColor="#FF4C4C" 
-                        TextColor="White" 
+
+                <!-- ── Destructive action ─────────────────────────────── -->
+                <Button Text="Smazat má data ze serveru"
+                        BackgroundColor="{AppThemeBinding Light=#E63946, Dark=#EF233C}"
+                        TextColor="{StaticResource BrandWhite}"
                         FontFamily="BricolageBold"
-                        CornerRadius="10"
-                        Margin="0,15,0,0"
+                        FontSize="15"
+                        CornerRadius="16"
+                        HeightRequest="50"
                         Clicked="OnDeleteDataClicked" />
+
             </VerticalStackLayout>
         </ScrollView>
 
-        <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="4"/>
+        <!-- ══════════════════════════════════════════════════════════════
+             ROW 2 — Bottom nav bar
+             ══════════════════════════════════════════════════════════════ -->
+        <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="4" />
+
     </Grid>
 </ContentPage>

@@ -7,7 +7,7 @@ public partial class App : Application
 {
     private readonly BookApiService _bookApiService;
     private readonly FirebaseService _firebaseService;
-    private bool _isRegisteredInSession = false; // Pojistka proti vícenásobnému volání
+    private bool _isRegisteredInSession = false;
 
     public App(BookApiService bookApiService, FirebaseService firebaseService)
     {
@@ -15,8 +15,8 @@ public partial class App : Application
         _firebaseService = firebaseService;
 
         InitializeComponent();
+        ThemeService.InitializeTheme();
 
-        // Tvůj MapPinHandler kód zůstává stejný...
         MapPinHandler.Mapper.AppendToMapping("CustomPinImage", (handler, view) =>
         {
             if (view is CustomPinModel customPin)
@@ -41,16 +41,25 @@ public partial class App : Application
             }
         });
 
-        MainPage = new AppShell();
+        // ── Consent gate ────────────────────────────────────────────────
+        // Show the ToS / Privacy Policy screen on first launch.
+        // Once the user taps "Souhlasím", AgreedToLegal is persisted and
+        // they never see this screen again (unless app data is cleared).
+        bool hasAgreed = Preferences.Get("AgreedToLegal", false);
+        MainPage = hasAgreed ? new AppShell() : new ConsentPage();
     }
 
     protected override async void OnStart()
     {
         base.OnStart();
 
+        // Skip network registration if the user hasn't consented yet —
+        // AppShell (and therefore the API calls) only exist after consent.
+        if (!Preferences.Get("AgreedToLegal", false))
+            return;
+
         if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
         {
-            // Zobrazíme info a přihlásíme se k odběru změn sítě
             ShowNoInternetAlert();
             Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
             return;
@@ -75,12 +84,9 @@ public partial class App : Application
 
     private async void OnConnectivityChanged(object sender, ConnectivityChangedEventArgs e)
     {
-        // Pokud internet naskočil a v této session ještě registrace neproběhla
         if (e.NetworkAccess == NetworkAccess.Internet && !_isRegisteredInSession)
         {
-            // Hned se odhlásíme z eventu, ať to nevoláme zbytečně víckrát
             Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;
-
             await TryRegisterDeviceAsync();
         }
     }
@@ -96,9 +102,6 @@ public partial class App : Application
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[App Registration Chyba]: {ex.Message}");
-
-            // Pokud to spadlo (např. připojení naskočilo, ale backend je nedostupný), 
-            // můžeme event znovu přihlásit pro další pokus.
             Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
         }
     }

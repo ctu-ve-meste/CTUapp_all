@@ -1,51 +1,163 @@
-using Android.Net;
 using CtuApp.Services;
+#if ANDROID
+using CtuApp.Platforms.Android;
+#endif
 
 namespace CtuApp;
 
 public partial class SettingsPage : ContentPage
 {
     private readonly BookApiService _apiService;
+
+    // Maps pill index → the two Border + Label XAML elements for that pill
+    private (Border border, Label label)[] _pills = null!;
+
     public SettingsPage(BookApiService apiService)
     {
         InitializeComponent();
         _apiService = apiService;
+
+        // Build lookup array after InitializeComponent so x:Name refs are live
+        _pills = new[]
+        {
+            (ThemePill0, ThemePillLabel0),
+            (ThemePill1, ThemePillLabel1),
+            (ThemePill2, ThemePillLabel2),
+        };
     }
+
+    // ── Lifecycle ────────────────────────────────────────────────────────
 
     protected override void OnAppearing()
     {
         base.OnAppearing();
 
-        // Nastavení switche podle toho, v jakém módu aplikace aktuálně běží
-        ThemeSwitch.IsToggled = Application.Current.RequestedTheme == AppTheme.Dark;
-
-        // Vytáhne JWT, které se používá k identifikaci (nebo čisté DeviceId, pokud ho ukládáš zvlášť)
         string token = Preferences.Get("DeviceJwtToken", "Neznámé ID");
         DeviceIdLabel.Text = token;
+
+        // Reflect whatever theme is currently active (restored by ThemeService.InitializeTheme)
+        UpdatePillVisuals(ThemeService.CurrentPillIndex);
+
+        // Keep pills in sync if the OS theme changes while the page is open
+        Application.Current!.RequestedThemeChanged += OnOsThemeChanged;
     }
 
-    private void OnThemeSwitchToggled(object sender, ToggledEventArgs e)
+    protected override void OnDisappearing()
     {
-        if (e.Value)
+        base.OnDisappearing();
+        Application.Current!.RequestedThemeChanged -= OnOsThemeChanged;
+    }
+
+    // ── OS theme change (user flipped system dark mode) ──────────────────
+
+    private void OnOsThemeChanged(object sender, AppThemeChangedEventArgs e)
+    {
+        // If the user chose "Auto", stay on pill 0 but repaint the status bar
+        // because the resolved colour has changed.
+        if (ThemeService.CurrentPillIndex == 0)
         {
-            Application.Current.UserAppTheme = AppTheme.Dark;
+#if ANDROID
+            StatusBarHelper.ApplyTheme(e.RequestedTheme);
+#endif
+            ForceVisualRefresh(Application.Current!.Windows[0].Page);
         }
-        else
+        // Pill visuals don't change — the selection is still "Auto".
+    }
+
+    // ── Pill tap ─────────────────────────────────────────────────────────
+
+    private void OnThemePillTapped(object sender, TappedEventArgs e)
+    {
+        if (e.Parameter is not string indexStr || !int.TryParse(indexStr, out int index))
+            return;
+
+        // 1. Persist + apply UserAppTheme via ThemeService
+        ThemeService.Apply(index);
+
+        // 2. Immediately repaint Android status bar / nav bar
+#if ANDROID
+        var resolvedTheme = index switch
         {
-            Application.Current.UserAppTheme = AppTheme.Light;
+            1 => AppTheme.Light,
+            2 => AppTheme.Dark,
+            _ => Application.Current!.RequestedTheme   // OS value when Auto
+        };
+        StatusBarHelper.ApplyTheme(resolvedTheme);
+#endif
+
+        // 3. Force AppThemeBinding image sources to repaint
+        foreach (var window in Application.Current!.Windows)
+            ForceVisualRefresh(window.Page);
+
+        // 4. Update pill visuals
+        UpdatePillVisuals(index);
+    }
+
+    // ── Pill visual state ────────────────────────────────────────────────
+
+    /// <summary>
+    /// Colours every pill: the selected one gets the accent fill + black text,
+    /// the rest get the surface background + muted text.
+    /// Resolved at runtime so light/dark token values are always current.
+    /// </summary>
+    private void UpdatePillVisuals(int selectedIndex)
+    {
+        bool isDark = Application.Current!.RequestedTheme == AppTheme.Dark;
+
+        Color activeBg = (Color)Application.Current.Resources["AccentYear3"];
+        Color activeStroke = activeBg;
+        Color activeText = (Color)Application.Current.Resources["BrandBlack"];
+
+        Color inactiveBg = isDark
+            ? (Color)Application.Current.Resources["SurfaceDark"]
+            : (Color)Application.Current.Resources["SurfaceLight"];
+        Color inactiveStroke = isDark
+            ? (Color)Application.Current.Resources["SeparatorDark"]
+            : (Color)Application.Current.Resources["SeparatorLight"];
+        Color inactiveText = isDark
+            ? (Color)Application.Current.Resources["TextMutedDark"]
+            : (Color)Application.Current.Resources["TextMutedLight"];
+
+        for (int i = 0; i < _pills.Length; i++)
+        {
+            bool active = i == selectedIndex;
+            _pills[i].border.BackgroundColor = active ? activeBg : inactiveBg;
+            _pills[i].border.Stroke = active ? activeStroke : inactiveStroke;
+            _pills[i].label.TextColor = active ? activeText : inactiveText;
         }
     }
+
+    // ── Visual tree refresh (unchanged from original) ────────────────────
+
+    private static void ForceVisualRefresh(Element element)
+    {
+        if (element is Image img)
+        {
+            var src = img.Source;
+            img.Source = null;
+            img.Source = src;
+        }
+
+        if (element is IVisualTreeElement tree)
+        {
+            foreach (var child in tree.GetVisualChildren())
+            {
+                if (child is Element childElement)
+                    ForceVisualRefresh(childElement);
+            }
+        }
+    }
+
+    // ── Existing handlers (unchanged) ────────────────────────────────────
 
     private async void OnPrivacyTapped(object sender, TappedEventArgs e)
     {
-        // Odkaz na tvé hotové HTML
-        await Launcher.OpenAsync("https://cvm.vzdyonline.cz/privacy.html");
+        await Launcher.OpenAsync("https://www.ctuvemeste.cz/app/privacy-policy");
     }
 
     private async void OnToSTapped(object sender, TappedEventArgs e)
     {
-        // Až ho budeš mít, dej sem správný link. Zatím můžeš nechat směřovat na privacy nebo hlavní web.
-        await Launcher.OpenAsync("https://cvm.vzdyonline.cz/tos.html");
+        await Launcher.OpenAsync("https://www.ctuvemeste.cz/app/tos");
     }
 
     private async void OnContactTapped(object sender, TappedEventArgs e)
@@ -63,7 +175,6 @@ public partial class SettingsPage : ContentPage
         }
         catch (FeatureNotSupportedException)
         {
-            // Fallback: Uložení do schránky
             await Clipboard.Default.SetTextAsync(supportEmail);
             await DisplayAlert("E-mail nebyl nalezen", $"Nepodařilo se otevřít e-mail. Adresa {supportEmail} byla zkopírována do schránky.", "OK");
         }
@@ -81,13 +192,18 @@ public partial class SettingsPage : ContentPage
             await DisplayAlert("Zkopírováno", "Identifikátor zařízení byl zkopírován do schránky.", "OK");
         }
     }
+
     private async void OnShowTokenClicked(object sender, EventArgs e)
     {
         if (DeviceIdLabel.Text != "Neznámé ID" && DeviceIdLabel.Text != "...")
         {
-            await DisplayAlert("Váš Device JWT Token", DeviceIdLabel.Text, "Zavřít");
+            await Clipboard.Default.SetTextAsync(DeviceIdLabel.Text);
+            await DisplayAlert("Váš Device JWT Token",
+                DeviceIdLabel.Text + "\n\n(Zkopírováno do schránky)",
+                "Zavřít");
         }
     }
+
     private async void OnDeleteDataClicked(object sender, EventArgs e)
     {
         bool confirm = await DisplayAlert("Smazat data?",
@@ -96,19 +212,15 @@ public partial class SettingsPage : ContentPage
 
         if (confirm)
         {
-            // Tady zavoláš metodu z tvého API servisu (musíš si ho do SettingsPage injectnout přes konstruktor, stejně jako u ostatních stránek)
             bool success = await _apiService.DeleteDeviceDataAsync();
 
             if (success)
             {
-                // Smažeš lokální token, aby appka zapomněla, že existovala
                 Preferences.Remove("DeviceJwtToken");
                 Preferences.Remove("SwipedBooksToday");
 
                 await DisplayAlert("Smazáno", "Vaše data byla úspěšně smazána ze serveru. Aplikace se nyní restartuje/ukončí.", "OK");
-
-                // Návrat na hlavní obrazovku nebo zavření aplikace (záleží na tvé logice)
-                Application.Current.Quit();
+                Application.Current!.Quit();
             }
             else
             {

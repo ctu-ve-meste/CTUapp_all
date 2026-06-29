@@ -82,22 +82,28 @@ public partial class MapPage : ContentPage
         CTUMap.Pins.Clear();
         VsechnyPiny.Clear();
 
+        // Zjistíme reálný stav tlačítek podle jejich aktuálního obrázku
+        bool showRok1 = Filtr_1_rocnik.Source?.ToString().Contains("filter_selected") == true;
+        bool showRok2 = Filtr_2_rocnik.Source?.ToString().Contains("filter_selected") == true;
+        bool showRok3 = Filtr_3_rocnik.Source?.ToString().Contains("filter_selected") == true;
+
         foreach (var akce in vsechnyAkce)
         {
-            var pin = new CustomPinModel 
+            var pin = new CustomPinModel
             {
                 Label = akce.Nazev,
                 Location = akce.Pozice,
                 BindingContext = akce,
-                RocnikAkce = akce.Rocnik 
+                RocnikAkce = akce.Rocnik
             };
             pin.MarkerClicked += OnPinMarkerClicked;
 
             VsechnyPiny.Add(pin);
-            if (akce.Rocnik == "3")
-            {
-                CTUMap.Pins.Add(pin);
-            }
+
+            // Přidáme na mapu jen ty piny, jejichž ročník má aktuálně zakliknutý filtr
+            if (akce.Rocnik == "1" && showRok1) CTUMap.Pins.Add(pin);
+            else if (akce.Rocnik == "2" && showRok2) CTUMap.Pins.Add(pin);
+            else if (akce.Rocnik == "3" && showRok3) CTUMap.Pins.Add(pin);
         }
         // 3. Zamìøení mapy na naètená data (Ostrava/ÈR)
         if (vsechnyAkce.Any())

@@ -85,6 +85,9 @@
 	  <Compile Update="BookDetailPage.xaml.cs">
 	    <DependentUpon>BookDetailPage.xaml</DependentUpon>
 	  </Compile>
+	  <Compile Update="ConstentPage.xaml.cs">
+	    <DependentUpon>ConstentPage.xaml</DependentUpon>
+	  </Compile>
 	  <Compile Update="SettingsPage.xaml.cs">
 	    <DependentUpon>SettingsPage.xaml</DependentUpon>
 	  </Compile>
@@ -101,6 +104,9 @@
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	  <MauiXaml Update="BookDetailPage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	  <MauiXaml Update="ConstentPage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	</ItemGroup>

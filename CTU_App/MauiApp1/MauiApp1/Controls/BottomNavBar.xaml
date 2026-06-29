@@ -1,43 +1,74 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="CtuApp.Controls.BottomNavBar"
              x:Name="Root">
 
     <Grid x:Name="PagesGrid"
-          BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}"
-          RowDefinitions="2,*,10"
-          ColumnDefinitions="*,*,*,*,*" 
-          HeightRequest="55"
+          BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight},
+                                            Dark={StaticResource PageBgDark}}"
+          RowDefinitions="1.5,*,4"
+          ColumnDefinitions="*,*,*,*,*"
+          HeightRequest="62"
           HorizontalOptions="Fill"
           VerticalOptions="End"
           ZIndex="3">
 
-        <Rectangle Grid.Row="0" Grid.ColumnSpan="5" BackgroundColor="{AppThemeBinding Light=#E9E9E9, Dark=#252525}"/>
+        <Rectangle Grid.Row="0" Grid.ColumnSpan="5"
+                   BackgroundColor="{AppThemeBinding Light={StaticResource SeparatorLight},
+                                                     Dark={StaticResource SeparatorDark}}"/>
 
-        <ImageButton x:Name="MapButton" Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
-                     WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
-                     Grid.Row="1" Grid.Column="0" Clicked="OnMapButtonClicked"/>
+        <ImageButton x:Name="MojeKnihyButton"
+             Source="{AppThemeBinding Light=library_light.png, Dark=library_dark.png}"
+             WidthRequest="45" HeightRequest="45"
+             HorizontalOptions="Center" VerticalOptions="Center"
+             Grid.Row="1" Grid.Column="0"
+             Clicked="OnMojeKnihyButtonClicked"/>
 
-        <ImageButton x:Name="HomeButton" Source="{AppThemeBinding Light=home_light.png, Dark=home_dark.png}"
-                     WidthRequest="40" HeightRequest="40" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
-                     Grid.Row="1" Grid.Column="1" Clicked="OnHomeButtonClicked"/>
+        <ImageButton x:Name="SeznamkaButton"
+             Source="{AppThemeBinding Light=book_light.png, Dark=book_dark.png}"
+             WidthRequest="45" HeightRequest="45"
+             HorizontalOptions="Center" VerticalOptions="Center"
+             Grid.Row="1" Grid.Column="1"
+             Clicked="OnBookDatingButtonClicked"/>
 
-        <ImageButton x:Name="SeznamkaButton" Source="{AppThemeBinding Light=book_light.png, Dark=book_dark.png}"
-                     WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
-                     Grid.Row="1" Grid.Column="2" Clicked="OnBookDatingButtonClicked"/>
+        <ImageButton x:Name="HomeButton"
+             Source="{AppThemeBinding Light=home_light.png, Dark=home_dark.png}"
+             WidthRequest="45" HeightRequest="45"
+             HorizontalOptions="Center" VerticalOptions="Center"
+             Grid.Row="1" Grid.Column="2"
+             Clicked="OnHomeButtonClicked"/>
 
-        <ImageButton x:Name="MojeKnihyButton" Source="{AppThemeBinding Light=library_light.png, Dark=library_dark.png}"
-                     WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
-                     Grid.Row="1" Grid.Column="3" Clicked="OnMojeKnihyButtonClicked"/>
-        <ImageButton x:Name="SettingsButton" Source="{AppThemeBinding Light=settings_light.png, Dark=settings_dark.png}"
-                     WidthRequest="35" HeightRequest="35" HorizontalOptions="Center" VerticalOptions="Center" Aspect="AspectFit" BackgroundColor="Transparent"
-                     Grid.Row="1" Grid.Column="4" Clicked="OnSettingsButtonClicked"/>
+        <ImageButton x:Name="MapButton"
+                     Source="{AppThemeBinding Light=map_light.png, Dark=map_dark.png}"
+                     WidthRequest="45" HeightRequest="45"
+                     HorizontalOptions="Center" VerticalOptions="Center"
+                     Grid.Row="1" Grid.Column="3"
+                     Clicked="OnMapButtonClicked"/>
 
-        <Ellipse Fill="{AppThemeBinding Light=#000000, Dark=#a9a9a9}" 
-                 WidthRequest="8" HeightRequest="8" 
-                 HorizontalOptions="Center" VerticalOptions="Center" 
-                 Grid.Row="2" 
-                 Grid.Column="{Binding ActiveTabIndex, Source={x:Reference Root}}" />
+        <ImageButton x:Name="SettingsButton"
+             Source="{AppThemeBinding Light=settings_light.png, Dark=settings_dark.png}"
+             WidthRequest="45" HeightRequest="45"
+             HorizontalOptions="Center" VerticalOptions="Center"
+             Grid.Row="1" Grid.Column="4"
+             Clicked="OnSettingsButtonClicked"/>
+
+        <Rectangle
+            HeightRequest="5"
+            WidthRequest="20"
+            RadiusX="4" RadiusY="4"
+            HorizontalOptions="Center"
+            VerticalOptions="End"
+            Margin="0,0,0,1"
+            Grid.Row="2"
+            Grid.Column="{Binding ActiveTabIndex, Source={x:Reference Root}}">
+            <Rectangle.Fill>
+                <SolidColorBrush
+                    Color="{AppThemeBinding Light={StaticResource BrandBlack},
+                                            Dark={StaticResource AccentYear3}}" />
+            </Rectangle.Fill>
+        </Rectangle>
+
     </Grid>
 </ContentView>

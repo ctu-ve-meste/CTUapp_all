@@ -208,17 +208,14 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         var dbBook = await db.Books.FirstOrDefaultAsync(b => b.Ean == ean);
         if (dbBook != null && !string.IsNullOrEmpty(dbBook.ImageUrl))
         {
-            // ZMĚNA: Metoda nyní vrací bezpečnou IP adresu, abychom se vyhnuli druhému překladu DNS
+            // Ochrana proti SSRF - pouze zkontrolujeme IP, ale request pošleme normálně přes doménu
             var safeIp = await GetSafeIpAddressAsync(dbBook.ImageUrl);
-            if (safeIp != null && Uri.TryCreate(dbBook.ImageUrl, UriKind.Absolute, out var originalUri))
+            if (safeIp != null)
             {
                 try
                 {
-                    // Vytvoříme request přímo na ověřenou IP adresu a podvrhneme hlavičku Host
-                    var request = new HttpRequestMessage(HttpMethod.Get, $"https://{safeIp}{originalUri.PathAndQuery}");
-                    request.Headers.Host = originalUri.Host;
-
-                    var response = await client.SendAsync(request);
+                    // Zásadní oprava: Používáme původní URL, aby prošel HTTPS (SNI) handshake certifikátu
+                    var response = await client.GetAsync(dbBook.ImageUrl);
                     if (response.IsSuccessStatusCode)
                     {
                         Response.Headers.Append("X-Image-Source", "Database-Url");

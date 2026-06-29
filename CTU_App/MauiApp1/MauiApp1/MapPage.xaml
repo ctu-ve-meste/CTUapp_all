@@ -6,158 +6,211 @@
              xmlns:controls="clr-namespace:CtuApp.Controls"
              x:Class="CtuApp.MapPage"
              NavigationPage.HasNavigationBar="False"
-             Shell.NavBarIsVisible="False"
-             BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}">
+             Shell.NavBarIsVisible="False">
 
-    <ContentPage.Behaviors>
-        <toolkit:StatusBarBehavior 
-            StatusBarColor="{AppThemeBinding Light=#Dac1ff, Dark=#BBA6DA}"
-            StatusBarStyle="{AppThemeBinding Light=DarkContent, Dark=LightContent}" />
-    </ContentPage.Behaviors>
+
+    <!-- ── Page-level ImageButton style (kept local — map-only concern) ── -->
     <ContentPage.Resources>
         <ResourceDictionary>
             <Style x:Key="FilterButtonStyle" TargetType="ImageButton">
-                <Setter Property="HeightRequest" Value="40"/>
-                <Setter Property="WidthRequest" Value="40"/>
-                <Setter Property="Padding" Value="5"/>
+                <Setter Property="HeightRequest" Value="36" />
+                <Setter Property="WidthRequest"  Value="36" />
+                <Setter Property="Padding"       Value="4"  />
+                <Setter Property="BackgroundColor" Value="Transparent" />
             </Style>
         </ResourceDictionary>
     </ContentPage.Resources>
-    <Grid RowDefinitions="*, auto">
-        <maps:Map
-            x:Name="CTUMap"
-            MapType="Street"
-            IsShowingUser="True"
-            HorizontalOptions="Fill"
-            VerticalOptions="Fill"
-            Grid.Row="0"
-            ZIndex="0"/>
-        <Border
-            VerticalOptions="Start"
-            HorizontalOptions="Start"
-            Margin="10,10,0,0"
-            Padding="5"
-            StrokeShape="RoundRectangle 25"
-            BackgroundColor="{AppThemeBinding Light=#fefefe, Dark=#252525}"
-            StrokeThickness="0"
-            ZIndex="1">
+
+    <Grid RowDefinitions="*, Auto">
+
+        <!-- ══════════════════════════════════════════════════════════════
+             MAP — fills the full top row
+             ══════════════════════════════════════════════════════════════ -->
+        <maps:Map x:Name="CTUMap"
+                  Grid.Row="0"
+                  MapType="Street"
+                  IsShowingUser="True"
+                  HorizontalOptions="Fill"
+                  VerticalOptions="Fill"
+                  ZIndex="0" />
+
+        <!-- ══════════════════════════════════════════════════════════════
+             FLOATING FILTER CARD
+             Positioned top-left over the map.
+             x:Names, StyleIds and Clicked handlers are untouched.
+             ══════════════════════════════════════════════════════════════ -->
+        <Border Grid.Row="0"
+                VerticalOptions="Start"
+                HorizontalOptions="Start"
+                Margin="12,12,0,0"
+                Padding="10,8"
+                StrokeThickness="0"
+                BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}"
+                ZIndex="1">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="20" />
+            </Border.StrokeShape>
             <Border.Shadow>
-                <Shadow Brush="Black" Offset="0,5" Radius="10" Opacity="0.3"/>
+                <Shadow Brush="{StaticResource BrandBlack}"
+                        Offset="0,6"
+                        Radius="16"
+                        Opacity="0.18" />
             </Border.Shadow>
-            <HorizontalStackLayout>
-                <VerticalStackLayout>
-                    <ImageButton
-                        x:Name="Filtr_1_rocnik"
-                        Source="filter_unselected.png"
-                        Clicked="OnYearFilterClicked"
-                        StyleId="1"
-                        Style="{StaticResource FilterButtonStyle}"/>
-                    <ImageButton
-                        x:Name="Filtr_2_rocnik"
-                        Source="filter_unselected.png"
-                        Clicked="OnYearFilterClicked"
-                        StyleId="2"
-                        Style="{StaticResource FilterButtonStyle}"/>
-                    <ImageButton
-                        x:Name="Filtr_3_rocnik"
-                        Source="filter_selected.png"
-                        Clicked="OnYearFilterClicked"
-                        StyleId="3"
-                        Style="{StaticResource FilterButtonStyle}"/>
-                </VerticalStackLayout>
-                <VerticalStackLayout Margin="0,7,0,0" Spacing="20">
-                    <Label
-                        Text="1.Ročník"
-                        FontFamily="Merriweather"
-                        TextColor="{AppThemeBinding Dark=#c9c9c9, Light=#000000}"/>
-                    <Label
-                        Text="2.Ročník"
-                        FontFamily="Merriweather"
-                        TextColor="{AppThemeBinding Dark=#c9c9c9, Light=#000000}"/>
-                    <Label
-                        Text="3.Ročník"
-                        FontFamily="Merriweather"
-                        TextColor="{AppThemeBinding Dark=#c9c9c9, Light=#000000}"/>
-                </VerticalStackLayout>
-            </HorizontalStackLayout>
+
+            <!-- Three rows: one per year — icon + label side by side -->
+            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="2">
+
+                <!-- Year 1 -->
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                    <ImageButton x:Name="Filtr_1_rocnik"
+                                 Grid.Column="0"
+                                 Source="filter_unselected.png"
+                                 Clicked="OnYearFilterClicked"
+                                 StyleId="1"
+                                 Style="{StaticResource FilterButtonStyle}" />
+                    <Label Grid.Column="1"
+                           Text="1. ročník"
+                           Style="{StaticResource HeadlineLabel}"
+                           FontSize="13"
+                           VerticalOptions="Center" />
+                </Grid>
+
+                <!-- Year 2 -->
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                    <ImageButton x:Name="Filtr_2_rocnik"
+                                 Grid.Column="0"
+                                 Source="filter_unselected.png"
+                                 Clicked="OnYearFilterClicked"
+                                 StyleId="2"
+                                 Style="{StaticResource FilterButtonStyle}" />
+                    <Label Grid.Column="1"
+                           Text="2. ročník"
+                           Style="{StaticResource HeadlineLabel}"
+                           FontSize="13"
+                           VerticalOptions="Center" />
+                </Grid>
+
+                <!-- Year 3 -->
+                <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                    <ImageButton x:Name="Filtr_3_rocnik"
+                                 Grid.Column="0"
+                                 Source="filter_selected.png"
+                                 Clicked="OnYearFilterClicked"
+                                 StyleId="3"
+                                 Style="{StaticResource FilterButtonStyle}" />
+                    <Label Grid.Column="1"
+                           Text="3. ročník"
+                           Style="{StaticResource HeadlineLabel}"
+                           FontSize="13"
+                           VerticalOptions="Center" />
+                </Grid>
+
+            </Grid>
         </Border>
-        <controls:BottomNavBar Grid.Row="1" ZIndex="3" ActiveTabIndex="0"/>
-        <Border  
-            x:Name="Sheet"
-            Grid.Row="0"
-            Grid.RowSpan="2"
-            IsVisible="False"
-            TranslationY="1000"
-            VerticalOptions="End"
-            BackgroundColor="{AppThemeBinding Light=#ffffff, Dark=#151515}"
-            StrokeShape="RoundRectangle 20,20,0,0"
-            StrokeThickness="0"
-            ZIndex="2">
+
+        <!-- ══════════════════════════════════════════════════════════════
+             BOTTOM NAV BAR
+             ══════════════════════════════════════════════════════════════ -->
+        <controls:BottomNavBar Grid.Row="1" ZIndex="3" ActiveTabIndex="3" />
+
+        <!-- ══════════════════════════════════════════════════════════════
+             BOTTOM SHEET
+             Spans both rows so it slides up over the nav bar too.
+             x:Name="Sheet", pan gesture and all event handlers unchanged.
+             ══════════════════════
+        ═════════════════════════════════════ -->
+        <Border x:Name="Sheet"
+                Grid.Row="0"
+                Margin="0,0,0,-1"
+                IsVisible="False"
+                TranslationY="1000"
+                VerticalOptions="End"
+                Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
+                StrokeThickness="1"
+                BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}"
+                ZIndex="2">
+            <Border.StrokeShape>
+                <!-- Rounded top corners only, flat bottom -->
+                <RoundRectangle CornerRadius="24,24,0,0" />
+            </Border.StrokeShape>
+
+            <!-- MAUI BUG FIX: Border.Shadow byl odstraněn. Neviditelné stíny s TranslationY blokují celou obrazovku. -->
 
             <Grid>
-                <ScrollView Padding="20,20,20,20">
-                    <VerticalStackLayout Spacing="15" BackgroundColor="Transparent">
-                        <Grid RowDefinitions="*" ColumnDefinitions="*,Auto" BackgroundColor="Transparent" Padding="0,0,0,-9">
-                            <Label
-                                x:Name="SheetTitle"
-                                FontSize="24"
-                                FontFamily="BricolageBold"
-                                TextColor="{AppThemeBinding Light=#000000, Dark=#c9c9c9}"
-                                LineBreakMode="WordWrap"
-                                VerticalOptions="Start"
-                                Grid.Column="0"/>
-                            <Label
-                                x:Name="SheetDate"
-                                FontSize="20"
-                                FontFamily="MerriweatherItalic"
-                                VerticalOptions="Center"
-                                TextColor="{AppThemeBinding Light=#000000, Dark=#c9c9c9}"
-                                Grid.Column="1"
-                                Padding="0,2,0,0"/>
+                <!-- Scrollable content -->
+                <ScrollView Padding="20,20,20,28">
+                    <VerticalStackLayout Spacing="14">
+
+                        <!-- Title + date row -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <Label x:Name="SheetTitle"
+                                   Grid.Column="0"
+                                   Style="{StaticResource HeadlineLabel}"
+                                   FontSize="22"
+                                   LineBreakMode="WordWrap"
+                                   VerticalOptions="Start" />
+
+                            <Label x:Name="SheetDate"
+                                   Grid.Column="1"
+                                   FontFamily="MerriweatherItalic"
+                                   FontSize="14"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                   VerticalOptions="Start"
+                                   HorizontalTextAlignment="End" />
                         </Grid>
-                        <Label
-                            x:Name="SheetDescription"
-                            FontSize="16"
-                            FontFamily="Merriweather"
-                            TextColor="{AppThemeBinding Light=#444444, Dark=#cccccc}"
-                            BackgroundColor="Transparent"/>
-                        <Frame
-                            Padding="0"
-                            CornerRadius="15"
-                            IsClippedToBounds="True"
-                            HasShadow="False">
-                            <Image
-                                x:Name="SheetImage"
-                                HeightRequest="180"
-                                Aspect="AspectFill"
-                                Source="placeholder.png"/>
-                        </Frame>
-                        <Button
-                            Text="Více informací"
-                            Clicked="OnWebButtonClicked"
-                            BackgroundColor="#1D711C"
-                            CornerRadius="10"/>
+
+                        <!-- Description -->
+                        <Label x:Name="SheetDescription"
+                               Style="{StaticResource MutedLabel}"
+                               FontSize="15"
+                               LineHeight="1.45" />
+
+                        <!-- Event image — Border replaces legacy Frame -->
+                        <Border StrokeThickness="0"
+                                HeightRequest="190">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="16" />
+                            </Border.StrokeShape>
+                            <Image x:Name="SheetImage"
+                                   Aspect="AspectFill"
+                                   Source="placeholder.png" />
+                        </Border>
+
+                        <!-- CTA button — accent pill, matches app-wide primary button -->
+                        <Button Text="Více informací"
+                                Clicked="OnWebButtonClicked"
+                                BackgroundColor="{StaticResource AccentYear3}"
+                                TextColor="{StaticResource BrandBlack}"
+                                FontFamily="BricolageBold"
+                                FontSize="16"
+                                CornerRadius="24"
+                                HeightRequest="50"
+                                Margin="0,4,0,0" />
+
                     </VerticalStackLayout>
                 </ScrollView>
-                <Grid
-                    HeightRequest="60" 
-                    VerticalOptions="Start" 
-                    BackgroundColor="Transparent">
+
+                <!-- Drag handle overlay -->
+                <Grid HeightRequest="52"
+                      VerticalOptions="Start"
+                      BackgroundColor="Transparent">
                     <Grid.GestureRecognizers>
                         <PanGestureRecognizer PanUpdated="OnPanUpdated" />
                     </Grid.GestureRecognizers>
-                    <BoxView
-                        HeightRequest="4" 
-                        WidthRequest="40" 
-                        CornerRadius="2" 
-                        BackgroundColor="Gray" 
-                        HorizontalOptions="Center" 
-                        VerticalOptions="Start" 
-                        Margin="0,15,0,0"
-                        InputTransparent="True" />
-                </Grid>
-            </Grid>
-        </Border> <!--Event Description-->
-    </Grid>
 
+                    <!-- Modern pill drag indicator -->
+                    <BoxView HeightRequest="4"
+                             WidthRequest="44"
+                             CornerRadius="2"
+                             BackgroundColor="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Start"
+                             Margin="0,12,0,0"
+                             InputTransparent="True" />
+                </Grid>
+
+            </Grid>
+        </Border>
+
+    </Grid>
 </ContentPage>

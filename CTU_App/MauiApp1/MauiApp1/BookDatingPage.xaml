@@ -6,60 +6,205 @@
              x:Class="CtuApp.BookDatingPage"
              Title="Seznamka"
              Shell.NavBarIsVisible="False"
-             BackgroundColor="{AppThemeBinding Light=#F5F5F5, Dark=#121212}">
+             BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource PageBgDark}}">
 
-    <ContentPage.Behaviors>
-        <toolkit:StatusBarBehavior 
-            StatusBarColor="{AppThemeBinding Light=#Dac1ff, Dark=#BBA6DA}"
-            StatusBarStyle="{AppThemeBinding Light=DarkContent, Dark=LightContent}" />
-    </ContentPage.Behaviors>
+    <!-- Root Grid — tutorial overlay sits at ZIndex=99 on top of everything -->
+    <Grid>
 
-    <Grid RowDefinitions="Auto, *, Auto">
+        <!-- ══════════════════════════════════════════════════════════════════
+             MAIN PAGE LAYOUT (rows: top bar / card area / bottom nav)
+             ══════════════════════════════════════════════════════════════════ -->
+        <Grid RowDefinitions="Auto, *, Auto">
 
-        <Grid Grid.Row="0" HeightRequest="60" BackgroundColor="{AppThemeBinding Light=#Dac1ff, Dark=#BBA6DA}" Padding="20,0">
-            <Label Text="Seznamka" 
-                   VerticalOptions="Center" 
-                   FontFamily="BricolageBold" 
-                   FontSize="22" 
-                   TextColor="Black" />
+            <!-- ── Top Bar ─────────────────────────────────────────────── -->
+            <Grid Grid.Row="0"
+                  HeightRequest="60"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
+                  Padding="20,0">
 
-            <ImageButton Clicked="OnRefreshBooksClicked"
-                         HorizontalOptions="End"
-                         VerticalOptions="Center"
-                         HeightRequest="30"
-                         WidthRequest="30"
-                         Source="refresh_dark.png" 
-                         BackgroundColor="Transparent">
-                <ImageButton.Behaviors>
-                    <toolkit:IconTintColorBehavior TintColor="Black" />
-                </ImageButton.Behaviors>
-            </ImageButton>
+                <Label Text="Seznamka"
+                       VerticalOptions="Center"
+                       FontFamily="BricolageBold"
+                       FontSize="22"
+                       TextColor="{StaticResource BrandBlack}" />
+
+                <ImageButton Clicked="OnRefreshBooksClicked"
+                             HorizontalOptions="End"
+                             VerticalOptions="Center"
+                             HeightRequest="30"
+                             WidthRequest="30"
+                             Source="refresh_dark.png"
+                             BackgroundColor="Transparent">
+                    <ImageButton.Behaviors>
+                        <toolkit:IconTintColorBehavior TintColor="{StaticResource BrandBlack}" />
+                    </ImageButton.Behaviors>
+                </ImageButton>
+            </Grid>
+
+            <!-- ── Card area ────────────────────────────────────────────── -->
+            <Grid Grid.Row="1" Margin="20,30,20,30">
+
+                <ActivityIndicator x:Name="LoadingIndicator"
+                                   IsRunning="True"
+                                   IsVisible="True"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center"
+                                   Color="{AppThemeBinding Light={StaticResource BrandBlack}, Dark={StaticResource BrandWhite}}"
+                                   ZIndex="1" />
+
+                <!-- ── Empty State ──────────────────────────────────────── -->
+                <VerticalStackLayout x:Name="EmptyStateView"
+                                     IsVisible="False"
+                                     VerticalOptions="Center"
+                                     HorizontalOptions="Center"
+                                     Spacing="12"
+                                     ZIndex="0">
+
+                    <Label Text="Pro dnešek vyčerpáno!"
+                           Style="{StaticResource HeadlineLabel}"
+                           FontSize="24"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+
+                    <Label Text="Vrať se zítra pro novou dávku,"
+                           Style="{StaticResource MutedLabel}"
+                           FontSize="14"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+
+                    <Label Text="nebo načti novou várku tlačítkem ↑"
+                           Style="{StaticResource MutedLabel}"
+                           FontSize="14"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+
+                </VerticalStackLayout>
+
+                <!-- ── Swipe card stack ─────────────────────────────────── -->
+                <Grid x:Name="CardStackGrid" ZIndex="2" />
+
+            </Grid>
+
+            <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="1" />
         </Grid>
 
-        <Grid Grid.Row="1" Margin="20,30,20,30">
+        <!-- ══════════════════════════════════════════════════════════════════
+             ONE-TIME TUTORIAL OVERLAY
+             Sits above everything. Hidden by code-behind after first dismiss.
+             ══════════════════════════════════════════════════════════════════ -->
+        <Grid x:Name="TutorialOverlay"
+              IsVisible="False"
+              ZIndex="99"
+              BackgroundColor="#CC000000"
+              RowDefinitions="*,*,*">
 
-            <ActivityIndicator x:Name="LoadingIndicator" 
-                               IsRunning="True" 
-                               IsVisible="True" 
-                               HorizontalOptions="Center" 
-                               VerticalOptions="Center" 
-                               Color="{AppThemeBinding Light=Black, Dark=White}"
-                               ZIndex="1"/>
+            <!-- ── Left arrow + label — ZAHODIT ────────────────────────── -->
+            <VerticalStackLayout HorizontalOptions="Start"
+                                 VerticalOptions="Center"
+                                 Margin="28,0,0,60"
+                                 Spacing="8"
+                                 Grid.Row="1">
 
-            <VerticalStackLayout x:Name="EmptyStateView" 
-                                 IsVisible="False" 
-                                 VerticalOptions="Center" 
-                                 HorizontalOptions="Center" 
-                                 Spacing="10" 
-                                 ZIndex="0">
-                <Label Text="Pro dnes vše!" FontFamily="BricolageBold" FontSize="24" HorizontalOptions="Center" TextColor="{AppThemeBinding Light=Black, Dark=White}"/>
-                <Label Text="Vrať se zase zítra pro novou dávku." FontFamily="Merriweather" FontSize="14" HorizontalOptions="Center" TextColor="Gray"/>
+                <!-- Arrow pointing left -->
+                <Label Text="←"
+                       FontSize="48"
+                       TextColor="#FF6B6B"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+
+                <Border Stroke="#FF6B6B"
+                        StrokeThickness="2"
+                        BackgroundColor="Transparent"
+                        HorizontalOptions="Center">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="6" />
+                    </Border.StrokeShape>
+                    <Label Text="ZAHODIT"
+                           FontFamily="BricolageBold"
+                           FontSize="16"
+                           TextColor="#FF6B6B"
+                           Margin="10,5" />
+                </Border>
             </VerticalStackLayout>
 
-            <Grid x:Name="CardStackGrid" ZIndex="2" />
+            <!-- ── Right arrow + label — CHCI ČÍST ─────────────────────── -->
+            <VerticalStackLayout HorizontalOptions="End"
+                                 VerticalOptions="Center"
+                                 Margin="0,0,28,60"
+                                 Spacing="8"
+                                 Grid.Row="1">
+
+                <!-- Arrow pointing right -->
+                <Label Text="→"
+                       FontSize="48"
+                       TextColor="#4CAF50"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+
+                <Border Stroke="#4CAF50"
+                        StrokeThickness="2"
+                        BackgroundColor="Transparent"
+                        HorizontalOptions="Center">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="6" />
+                    </Border.StrokeShape>
+                    <Label Text="CHCI ČÍST"
+                           FontFamily="BricolageBold"
+                           FontSize="16"
+                           TextColor="#4CAF50"
+                           Margin="10,5" />
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- ── Central instruction card ─────────────────────────────── -->
+            <VerticalStackLayout VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 Spacing="16"
+                                 Margin="60,0"
+                                 Grid.Row="0">
+
+                <Label Text="📚"
+                       FontSize="52"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="Přejetím doleva nebo doprava objevuj knihy"
+                       FontFamily="BricolageBold"
+                       FontSize="18"
+                       TextColor="#FFFFFF"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="Knihy, které chceš číst, přidáme rovnou do tvého seznamu."
+                       FontFamily="Merriweather"
+                       FontSize="13"
+                       TextColor="#CCCCCC"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <!-- ── Dismiss button ────────────────────────────────────────── -->
+            <Border x:Name="DismissButton"
+                    VerticalOptions="Start"
+                    HorizontalOptions="Center"
+                    Margin="0,0,0,48"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
+                    StrokeThickness="0"
+                    Grid.Row="2">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="24" />
+                </Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnTutorialDismissed" />
+                </Border.GestureRecognizers>
+                <Label Text="Rozumím!"
+                       FontFamily="BricolageBold"
+                       FontSize="16"
+                       TextColor="{StaticResource BrandBlack}"
+                       Margin="32,14" />
+            </Border>
 
         </Grid>
 
-        <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="2"/>
     </Grid>
 </ContentPage>

@@ -34,16 +34,17 @@ services:
     restart: always
 
   ctu-db:
-    image: postgres:16 # <--- ZDE JE HLAVNÍ ZMĚNA
+    image: postgres:16 
     container_name: ctu-db
     ports:
       - "5432:5432"
     environment:
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_PASSWORD=A6G6KPSwasFDav
       - POSTGRES_DB=knihy_db
     volumes:
-      - pg_data_v16:/var/lib/postgresql/data # <--- ZDE JE ZMĚNA NÁZVU VOLUME
+      - ./moje_db_data:/var/lib/postgresql/data
+      - ./db_init:/docker-entrypoint-initdb.d
     networks:
       - ctu-network
     restart: always
@@ -53,4 +54,4 @@ networks:
     driver: bridge
 
 volumes:
-  pg_data_v16: # <--- ZDE JE ZMĚNA NÁZVU VOLUME
+  pg_data_v7: # <--- ZDE JE ZMĚNA NÁZVU VOLUME
