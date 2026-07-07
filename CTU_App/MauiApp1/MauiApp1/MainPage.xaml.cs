@@ -1,6 +1,7 @@
 ﻿using Plugin.LocalNotification;
 using Plugin.LocalNotification.AndroidOption;
 using System.Text.Json;
+using CtuApp.Services;
 namespace CtuApp;
 
 public partial class MainPage : ContentPage
@@ -13,15 +14,15 @@ public partial class MainPage : ContentPage
     readonly List<DateTime> readDays = [];
     readonly List<DateTime> freezedDays = [];
     double fireProgress = 0;
-    string notification100Description = string.Empty;
-    string notification101Description = string.Empty;
-    int StreakFrezes;
-    DateTime lastFreezeStreakAdded;
+    int StreakFrezes = 1;
     readonly List<Border> _calendarCells = [];
+    readonly BookApiService _bookApiService;
+    private readonly IDispatcherTimer _fireTimer;
 
-    public MainPage()
+    public MainPage(BookApiService bookApiService)
     {
         InitializeComponent();
+        _bookApiService = bookApiService;
 
         // 1. STATICKÉ UI (Hrubá stavba)
         string[] dayNames = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
@@ -63,28 +64,36 @@ public partial class MainPage : ContentPage
         timer.Interval = TimeSpan.FromSeconds(30);
         timer.Tick += (s, e) => UpdateFireProgress();
         timer.Start();
+
+        _fireTimer = Application.Current.Dispatcher.CreateTimer();
+        _fireTimer.Interval = TimeSpan.FromSeconds(30);
+        _fireTimer.Tick += (s, e) => UpdateFireProgress();
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+        _fireTimer.Start();
 
         if (await LocalNotificationCenter.Current.AreNotificationsEnabled() == false)
         {
             await LocalNotificationCenter.Current.RequestNotificationPermission();
         }
-#if ANDROID
-        var androidOptions = new Plugin.LocalNotification.AndroidOption.AndroidOptions
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
         {
-        };
-#endif
+            await DisplayAlert("Bez připojení", "Aplikace vyžaduje připojení k internetu. Bez sítě teď nebude fungovat.", "Rozumím");
+            return; // Zastaví provádění dalšího kódu v OnAppearing, aby to nespadlo na síťových dotazech
+        }
+        // 0. SYNC SE SERVEREM (Aktualizuje data přímo z PostgreSQL a uloží je do Preferences)
+        await _bookApiService.PullUserStreakAsync();
+
         // 1. NAČTENÍ TVRDÝCH DAT Z DATABÁZE
         lastReadingDay = Preferences.Get("lastReadingDay", DateTime.Today.AddDays(-1));
         dayStreak = Preferences.Get("dayStreak", 0);
         StreakFrezes = Preferences.Default.Get("StreakFreezes", 1);
         string savedReadDays = Preferences.Get("readDays", "[]");
         string savedFreezedDays = Preferences.Get("freezedDays", "[]");
+
         var deserializedReadDays = JsonSerializer.Deserialize<List<DateTime>>(savedReadDays);
         var deserializedFreezedDays = JsonSerializer.Deserialize<List<DateTime>>(savedFreezedDays);
         if (deserializedReadDays != null)
@@ -94,19 +103,50 @@ public partial class MainPage : ContentPage
             freezedDays.Clear();
             freezedDays.AddRange(deserializedFreezedDays);
         }
-        int missedDays = (DateTime.Today - lastReadingDay.Date).Days - 1;
 
-        // 2. STREAK RESET CHECK
-        if (missedDays > StreakFrezes)
+        // 2. OPRAVA UI
+        UpdateStreakUI();
+
+        // 3. LOGIKA PRO TLAČÍTKO - Zámek
+        if (lastReadingDay.Date == DateTime.Today)
         {
-            dayStreak = 0;
-            Preferences.Default.Set("dayStreak", 0);
+            ReadButton.Text = "Přečteno!";
+            ReadButton.IsEnabled = false;
+            ReadButton.Opacity = 0.6;
+        }
+        else
+        {
+            ReadButton.Text = "Čtu";
+            ReadButton.IsEnabled = true;
+            ReadButton.Opacity = 1.0;
         }
 
-        // 3. PŘIDÁVAČ HASIČÁKŮ
-        StreakfrezeAdder();
+        CalendarMonth = DateTime.Today.Month;
+        CalendarYear = DateTime.Today.Year;
+        Month_Year.Text = $"{monthNames[CalendarMonth - 1]} {CalendarYear}";
+        ScheduleDailyReminder();
+        Dispatcher.Dispatch(() =>
+        {
+            UpdateFireProgress();
+            DrawCalendar(CalendarYear, CalendarMonth);
+        });
+        bool hasSeenTutorial = Preferences.Get("HasSeenMainTutorial", false);
+        TutorialOverlay.IsVisible = !hasSeenTutorial;
+    }
+    private void OnTutorialDismissed(object sender, EventArgs e)
+    {
+        Preferences.Set("HasSeenMainTutorial", true);
+        TutorialOverlay.IsVisible = false;
+    }
 
-        // 4. OPRAVA UI (Správná inicializace knihy při startu)
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _fireTimer.Stop();
+    }
+
+    private void UpdateStreakUI()
+    {
         StreakFreezeText.Text = StreakFrezes.ToString();
 
         if (dayStreak <= 9)
@@ -126,29 +166,6 @@ public partial class MainPage : ContentPage
             DayStreakTens.Text = (dayStreak / 10).ToString();
             DayStreakOnes.Text = (dayStreak % 10).ToString();
         }
-
-        // 5. LOGIKA PRO TLAČÍTKO - Zámek
-        if (lastReadingDay.Date == DateTime.Today)
-        {
-            ReadButton.Text = "Přečteno!";
-            ReadButton.IsEnabled = false;
-            ReadButton.Opacity = 0.6;
-        }
-        else
-        {
-            ReadButton.Text = "Čtu";
-            ReadButton.IsEnabled = true;
-            ReadButton.Opacity = 1.0;
-        }
-        CalendarMonth = DateTime.Today.Month;
-        CalendarYear = DateTime.Today.Year;
-        Month_Year.Text = $"{monthNames[CalendarMonth - 1]} {CalendarYear}";
-        ScheduleDailyReminder();
-        Dispatcher.Dispatch(() =>
-        {
-            UpdateFireProgress();
-            DrawCalendar(CalendarYear, CalendarMonth);
-        });
     }
 
     private void UpdateFireProgress()
@@ -175,14 +192,10 @@ public partial class MainPage : ContentPage
         double w = FireContainer.Width;
         if (w <= 0) return;
 
-        // Vypočítáme reálnou X pozici levého kontejneru (šířka je 130)
         double bookContainerX = (w - 130) * 0.1;
-
-        // Čára musí začít až na pravém okraji knihy (cca 105 pixelů od jejího startu)
         double lineStartX = bookContainerX + 105;
         double fireCenter = ((w - 60) * newFireImageX) + 30;
 
-        // Délka čáry je teď vzdálenost od okraje knihy po oheň
         double lineLength = fireCenter - lineStartX - 25;
         if (lineLength < 0) lineLength = 0;
 
@@ -190,154 +203,121 @@ public partial class MainPage : ContentPage
         FireImage.Scale = 1 + (fireProgress * 0.9);
         AbsoluteLayout.SetLayoutBounds(FireImage, new Rect(newFireImageX, 0.55, 60, 60));
         AbsoluteLayout.SetLayoutBounds(FireLine, new Rect(lineStartX, 93, lineLength, 3));
+    }
 
-        // 5. Gradient (Odstraněn výpočet ofsetu, necháváme jen prázdnou metodu pro případné budoucí využití)
-        float gradientPos = (DateTime.Now.Hour < 16) ? (float)DateTime.Now.Minute / 960f : 1f;
+    private const int LegacyFreezeNotifBase = 1010;
+    private const int LegacyFreezeNotifMaxCount = 30;
+
+    private void CancelLegacyFreezeNotifications()
+    {
+        var ids = Enumerable.Range(LegacyFreezeNotifBase, LegacyFreezeNotifMaxCount).ToArray();
+        LocalNotificationCenter.Current.Cancel(ids);
+        LocalNotificationCenter.Current.Cancel(101);
     }
 
     private void ScheduleDailyReminder()
     {
-        if (dayStreak == 1)
-            notification100Description = $"Plameny se blíží! Přečti si aspoň kousek, ať tvůj {dayStreak} den úsilí nelehne popelem.";
-        else if (dayStreak >= 2 && dayStreak <= 4)
-            notification100Description = $"Plameny se blíží! Přečti si aspoň kousek, ať tvé {dayStreak} dny úsilí nelehnou popelem.";
-        else
-            notification100Description = $"Plameny se blíží! Přečti si aspoň kousek, ať tvých {dayStreak} dní úsilí nelehne popelem.";
-
-        var notifyTime100 = DateTime.Today.AddHours(19);
-        if (notifyTime100 < DateTime.Now) notifyTime100 = notifyTime100.AddDays(1);
-
+        CancelLegacyFreezeNotifications();
+        if (dayStreak != 0)
         {
-            var request = new NotificationRequest
+            DateTime baseDate = (lastReadingDay.Date == DateTime.Today) ? DateTime.Today.AddDays(1) : DateTime.Today;
+
+            var notifyTime100 = baseDate.AddHours(19);
+            if (notifyTime100 < DateTime.Now) notifyTime100 = notifyTime100.AddDays(1);
+
+            var request100 = new NotificationRequest
             {
                 NotificationId = 100,
                 Title = "Cítíš ten kouř?",
-                Description = notification100Description,
+                Description = "Plameny se blíží! Přečti si aspoň kousek, ať tvé úsilí nelehne popelem.",
                 Android = new AndroidOptions { IconSmallName = new AndroidIcon("notif_small_icon") },
                 Schedule = new NotificationRequestSchedule
                 {
-                    NotifyTime = notifyTime100,
-                    RepeatType = NotificationRepeat.Daily
+                    NotifyTime = notifyTime100
                 }
             };
             LocalNotificationCenter.Current.Cancel(100);
-            LocalNotificationCenter.Current.Show(request);
-        }
+            LocalNotificationCenter.Current.Show(request100);
 
-        if (StreakFrezes != 0)
-        {
-            var notifyTime101 = DateTime.Today.AddHours(20).AddMinutes(30);
-            if (notifyTime101 < DateTime.Now) notifyTime101 = notifyTime101.AddDays(1);
-
-            notification101Description = "Ještě že máš kapku vody! Oheň je uhašen a tvá kniha neshořela. Zítra už ale čti.";
-            var request = new NotificationRequest
+            if (StreakFrezes <= 0)
             {
-                NotificationId = 101,
-                Title = "Kniha zachráněna",
-                Description = notification101Description,   
-                Android = new AndroidOptions { IconSmallName = new AndroidIcon("notif_small_icon") },
-                Schedule = new NotificationRequestSchedule
+                // Tady také použijeme baseDate
+                var notifyTime101 = baseDate.AddHours(20).AddMinutes(30);
+                if (notifyTime101 < DateTime.Now) notifyTime101 = notifyTime101.AddDays(1);
+
+                var request101 = new NotificationRequest
                 {
-                    NotifyTime = notifyTime101,
-                    RepeatType = NotificationRepeat.Daily
-                }
-            };
-            LocalNotificationCenter.Current.Cancel(101);
-            LocalNotificationCenter.Current.Show(request);
+                    NotificationId = 101,
+                    Title = "Kritický stav!",
+                    Description = "Nemáš žádné kapky vody. Pokud dnes nic nepřečteš, tvůj streak nenávratně končí.",
+                    Android = new AndroidOptions { IconSmallName = new AndroidIcon("notif_small_icon") },
+                    Schedule = new NotificationRequestSchedule
+                    {
+                        NotifyTime = notifyTime101
+                    }
+                };
+                LocalNotificationCenter.Current.Cancel(101);
+                LocalNotificationCenter.Current.Show(request101);
+            }
         }
     }
 
-    private void StreakfrezeAdder()
-    {
-        if (!Preferences.Default.ContainsKey("lastFreezeAdded"))
-            Preferences.Default.Set("lastFreezeAdded", DateTime.Today);
-
-        lastFreezeStreakAdded = Preferences.Default.Get("lastFreezeAdded", DateTime.Today);
-        int daysSinceLastFreeze = (DateTime.Today - lastFreezeStreakAdded.Date).Days;
-
-        if (daysSinceLastFreeze >= 50)
-        {
-            StreakFrezes++;
-            Preferences.Default.Set("StreakFreezes", StreakFrezes);
-            Preferences.Default.Set("lastFreezeAdded", DateTime.Today);
-            StreakFreezeText.Text = StreakFrezes.ToString();
-        }
-    }
-
-    private void OnReadButtonClicked(object sender, EventArgs e)
+    private async void OnReadButtonClicked(object sender, EventArgs e)
     {
         if (lastReadingDay.Date == DateTime.Today) return;
 
-        int missedDays = (DateTime.Today - lastReadingDay.Date).Days - 1;
-        if (missedDays == 0)
-        {
-            dayStreak++;
-        }
-        else if (missedDays > 0 && missedDays <= StreakFrezes)
-        {
-            dayStreak++;
-            StreakFrezes -= missedDays;
+        // Ochrana před dvojklikem a zpětná vazba
+        ReadButton.IsEnabled = false;
+        ReadButton.Text = "Odesílám...";
 
-            // Proiteruje všechny vynechané dny od posledního čtení a přidá je jako zmrazené
+        // Paměť pro vizuál kalendáře (abychom dokázali obarvit modré čtverečky zameškaných dnů)
+        DateTime oldLastReadDay = lastReadingDay.Date;
+        int oldFreezes = StreakFrezes;
+
+        // 1. NEPRŮSTŘELNÁ LOGIKA Z BACKENDU
+        var result = await _bookApiService.MarkReadTodayAsync();
+
+        if (result == null)
+        {
+            // Fallback při výpadku sítě - nic se neuloží a uživatel může zkusit znovu
+            ReadButton.IsEnabled = true;
+            ReadButton.Text = "Čtu";
+            await DisplayAlert("Chyba sítě", "Nepodařilo se spojit se serverem. Zkontroluj připojení a zkus to znovu.", "OK");
+            return;
+        }
+
+        // 2. APLIKACE TVRDÝCH DAT ZE SERVERU
+        dayStreak = result.CurrentStreak;
+        StreakFrezes = result.CurrentFreezes;
+        lastReadingDay = result.LastReadDay.ToLocalTime();
+
+        // 3. VIZUÁL KALENDÁŘE (Zápis modrých mrazíků)
+        int missedDays = (DateTime.Today - oldLastReadDay).Days - 1;
+        if (missedDays > 0 && oldFreezes >= missedDays)
+        {
+            // Pokud měl uživatel dostatek mrazíků k záchraně, obarvíme vynechané dny
             for (int i = 1; i <= missedDays; i++)
             {
-                DateTime missedDate = lastReadingDay.Date.AddDays(i);
+                DateTime missedDate = oldLastReadDay.AddDays(i);
                 if (!freezedDays.Contains(missedDate))
-                {
                     freezedDays.Add(missedDate);
-                }
             }
         }
-        else
-        {
-            dayStreak = 1;
-        }
-
-        lastReadingDay = DateTime.Today;
-
-        Preferences.Set("dayStreak", dayStreak);
-        Preferences.Set("lastReadingDay", lastReadingDay);
-        Preferences.Set("StreakFreezes", StreakFrezes);
-
-        if (dayStreak <= 9)
-        {
-            BookImage.Source = "closed_book.svg";
-            BookImage.ScaleX = -1;
-
-            DayStreakTextSingle.IsVisible = true;
-            DayStreakDoubleContainer.IsVisible = false;
-
-            DayStreakTextSingle.Text = dayStreak.ToString();
-        }
-        else if (dayStreak >= 10)
-        {
-            BookImage.Source = "opened_book.svg";
-            BookImage.ScaleX = 1;
-
-            DayStreakTextSingle.IsVisible = false;
-            DayStreakDoubleContainer.IsVisible = true;
-
-            DayStreakTens.Text = (dayStreak / 10).ToString();
-            DayStreakOnes.Text = (dayStreak % 10).ToString();
-        }
-
-        // Starý DayStreakText odstraněn
-        StreakFreezeText.Text = StreakFrezes.ToString();
 
         if (!readDays.Contains(DateTime.Today))
             readDays.Add(DateTime.Today);
 
-        string readJson = JsonSerializer.Serialize(readDays);
-        Preferences.Set("readDays", readJson);
+        Preferences.Set("readDays", JsonSerializer.Serialize(readDays));
+        Preferences.Set("freezedDays", JsonSerializer.Serialize(freezedDays));
 
-        string freezedJson = JsonSerializer.Serialize(freezedDays);
-        Preferences.Set("freezedDays", freezedJson);
+        // 4. FINÁLNÍ ÚPRAVA UI
+        UpdateStreakUI();
 
-        ReadButton.IsEnabled = false;
         ReadButton.Text = "Přečteno!";
         ReadButton.Opacity = 0.6;
-        LocalNotificationCenter.Current.Cancel(100);
-        LocalNotificationCenter.Current.Cancel(101);
+
+        ScheduleDailyReminder();
+
         DrawCalendar(DateTime.Today.Year, DateTime.Today.Month);
         UpdateFireProgress();
     }

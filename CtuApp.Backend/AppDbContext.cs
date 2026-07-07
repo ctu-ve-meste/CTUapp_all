@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<User_Book> user_books { get; set; }
     public DbSet<BookAuthor> BookAuthors { get; set; }
     public DbSet<ReportedBook> ReportedBooks { get; set; }
+    public DbSet<UserStreak> UserStreaks { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -21,6 +22,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Book>().ToTable("books");
         modelBuilder.Entity<Author>().ToTable("authors");
         modelBuilder.Entity<User_Book>().ToTable("user_books");
+        modelBuilder.Entity<UserStreak>().ToTable("user_streaks");
         // Unikátní index pro ISBN - zásadní pro tvůj "upsert" (update nebo insert)
         modelBuilder.Entity<Book>()
             .HasIndex(b => b.Ean)
@@ -40,5 +42,8 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User_Book>()
         .Property(u => u.Status)
         .HasConversion<string>();
+        modelBuilder.Entity<DeviceToken>().HasIndex(d => d.DeviceId);
+        modelBuilder.Entity<User_Book>().HasIndex(u => u.DeviceId);
+        modelBuilder.Entity<UserStreak>().HasIndex(s => s.DeviceId);
     }
 }

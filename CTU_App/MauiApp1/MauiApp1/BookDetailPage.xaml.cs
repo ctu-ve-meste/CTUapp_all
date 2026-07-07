@@ -1,5 +1,7 @@
 using CtuApp.Models;
 using CtuApp.Services;
+using CommunityToolkit.Maui.Alerts;
+using CommunityToolkit.Maui.Core;
 
 namespace CtuApp;
 
@@ -39,31 +41,33 @@ public partial class BookDetailPage : ContentPage
 
     // ── Status button handlers ─────────────────────────────────────────────
 
-    private async void OnChciCistClicked(object sender, EventArgs e)
-    {
-        SetActiveStatus(ChciCistButton);
-        await ChangeStatusAsync(0);
-    }
+    private async void OnChciCistClicked(object sender, EventArgs e) => await ToggleStatusAsync(0, ChciCistButton);
+    private async void OnPraveCtuClicked(object sender, EventArgs e) => await ToggleStatusAsync(1, PraveCtuButton);
+    private async void OnPrectenoClicked(object sender, EventArgs e) => await ToggleStatusAsync(2, PrectenoButton);
 
-    private async void OnPraveCtuClicked(object sender, EventArgs e)
+    private async Task ToggleStatusAsync(int targetStatus, Button btn)
     {
-        SetActiveStatus(PraveCtuButton);
-        await ChangeStatusAsync(1);
-    }
+        // Pokud uživatel kliká na to samé tlačítko, chce status zrušit
+        if (_book.StatusIndex == targetStatus)
+        {
+            var action = await DisplayActionSheet("Odstranit knihu z poličky?", "Zrušit", "Smazat");
 
-    private async void OnPrectenoClicked(object sender, EventArgs e)
-    {
-        SetActiveStatus(PrectenoButton);
-        await ChangeStatusAsync(2);
+            if (action == "Smazat")
+            {
+                ApplyIdleStyle(btn);
+                _book.StatusIndex = -1;
+                await _apiService.RemoveFromTbrAsync(_book.Id);
+            }
+            return;
+        }
+        // Jinak nastavujeme nový status
+        SetActiveStatus(btn);
+        _book.StatusIndex = targetStatus;
+        await ChangeStatusAsync(targetStatus);
     }
 
     // ── Button state helpers ───────────────────────────────────────────────
 
-    /// <summary>
-    /// Marks <paramref name="active"/> as the selected status pill and resets
-    /// the other two to their idle appearance — all colours pulled from the
-    /// global resource dictionary so they honour Light / Dark mode.
-    /// </summary>
     private void SetActiveStatus(Button active)
     {
         var all = new[] { ChciCistButton, PraveCtuButton, PrectenoButton };
@@ -75,32 +79,16 @@ public partial class BookDetailPage : ContentPage
                 ApplyIdleStyle(btn);
         }
     }
-
-    /// <summary>
-    /// Active pill: accent lavender background, brand-black text — mirrors the
-    /// "Čtu" button's inverted palette logic from ReadBtnBg/ReadBtnText tokens.
-    /// </summary>
     private void ApplyActiveStyle(Button btn)
     {
         btn.BackgroundColor = ResolveColor("AccentYear3");
         btn.TextColor = ResolveColor("BrandBlack");
     }
-
-    /// <summary>
-    /// Idle pill: blends into the Surface container it sits inside.
-    /// Uses the page background so it visually "disappears" until tapped.
-    /// </summary>
     private void ApplyIdleStyle(Button btn)
     {
         btn.BackgroundColor = ResolveColor("PageBgLight", "PageBgDark");
         btn.TextColor = ResolveColor("TextPrimaryLight", "TextPrimaryDark");
     }
-
-    /// <summary>
-    /// Reads a colour token from the merged application resource dictionary.
-    /// Accepts an optional dark-mode key; falls back to the light key when the
-    /// dark key is absent or when running in Light theme.
-    /// </summary>
     private Color ResolveColor(string lightKey, string? darkKey = null)
     {
         var resources = Application.Current?.Resources;
@@ -125,7 +113,7 @@ public partial class BookDetailPage : ContentPage
         bool success = await _apiService.UpdateStatusAsync(_book.Id, statusIndex);
 
         if (success)
-            await DisplayAlert("Uloženo", "Status knihy byl úspěšně aktualizován.", "OK");
+            await Toast.Make($"Status knihy byl aktualizován.", ToastDuration.Short, 14).Show();
         else
             await DisplayAlert("Chyba", "Něco se pokazilo při ukládání.", "OK");
     }

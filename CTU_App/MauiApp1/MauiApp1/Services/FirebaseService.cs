@@ -1,4 +1,5 @@
-﻿using Plugin.Firebase.CloudMessaging;
+﻿using CtuApp;
+using Plugin.Firebase.CloudMessaging;
 using Plugin.Firebase.CloudMessaging.EventArgs;
 using Plugin.LocalNotification;
 using Plugin.LocalNotification.AndroidOption;
@@ -6,10 +7,13 @@ using System.Net.Http.Headers;
 using System.Text;
 public class FirebaseService
 {
+    private readonly HttpClient _httpClient;
+    private const string BaseUrl = MauiProgram.ApiBaseUrl;
     private static int _notificationId = 1000;
 
-    public FirebaseService()
+    public FirebaseService(HttpClient httpClient)
     {
+        _httpClient = httpClient;
         CrossFirebaseCloudMessaging.Current.NotificationReceived += OnNotificationReceived;
     }
 
@@ -25,6 +29,7 @@ public class FirebaseService
             {
                 ChannelId = "default_channel",
                 Color = new AndroidColor("#000000"),
+                IconSmallName = new AndroidIcon("notif_small_icon")
             }
         };
 
@@ -51,26 +56,17 @@ public class FirebaseService
                     return; // Backend by nás stejně vyrazil (401 Unauthorized)
                 }
 
-                using var client = new HttpClient();
-
-                // Přidání JWT tokenu do hlavičky požadavku
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwtToken);
-
-                // Můžeš smazat ten hardcodovaný klíč, pokud ho nepoužíváš jinde
-                // client.DefaultRequestHeaders.Add("X-Api-Key", "Emission-Morally3-Sassy"); 
+                // Přidání JWT tokenu do hlavičky požadavku (na factory-backed klientovi)
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwtToken);
 
                 var content = new StringContent(
                     $"\"{token}\"",
                     Encoding.UTF8,
                     "application/json");
 
-#if DEBUG
-                var url = "http://192.168.0.57:5000/api/Device/register";
-#else
-                var url = "https://cvm.vzdyonline.cz/api/Device/register";
-#endif
+                var url = $"{BaseUrl}/Device/register";
 
-                var response = await client.PostAsync(url, content);
+                var response = await _httpClient.PostAsync(url, content);
 
                 System.Diagnostics.Debug.WriteLine($"DEBUG: Server odpověděl: {response.StatusCode}");
             }

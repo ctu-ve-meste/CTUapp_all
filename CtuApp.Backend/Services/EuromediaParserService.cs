@@ -11,15 +11,7 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
 {
     public async Task<int> ProcessTitulyZipAsync(string zipFilePath)
     {
-        logger.LogInformation("Načítám RAM-safe cache pro Euromedia autory...");
-
-        var authorCache = await db.Authors
-            .Where(a => !string.IsNullOrEmpty(a.EuromediaId))
-            .ToDictionaryAsync(a => a.EuromediaId!, a => a.Id);
-
-        var existingBookIds = await db.Books
-            .Where(b => b.Ean != null)
-            .ToDictionaryAsync(b => b.Ean!, b => b.Id);
+        logger.LogInformation("Zahajuji streamované (RAM-safe) zpracování titulů Euromedia: {path}", zipFilePath);
 
         using var archive = ZipFile.OpenRead(zipFilePath);
         var xmlEntry = archive.Entries.FirstOrDefault(e => e.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
@@ -30,7 +22,8 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
         using var reader = XmlReader.Create(zipStream, settings);
 
         var bookBatch = new List<Book>();
-        var relationsBatch = new List<BookAuthor>();
+        // Kniha -> EuromediaId autora. V tuto chvíli ještě neznáme ani Book.Id, ani Author.Id.
+        var pendingAuthorLinks = new List<(Book Book, string EuromediaAuthorId)>();
         int count = 0;
 
         while (await reader.ReadAsync())
@@ -70,10 +63,6 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
                         book.ImageUrl = obrazky.Element("velky")?.Value ?? obrazky.Element("stredni")?.Value;
                     }
 
-                    if (existingBookIds.TryGetValue(ean, out int existingId))
-                    {
-                        book.Id = existingId;
-                    }
                     bookBatch.Add(book);
 
                     var autoriElement = titulElement.Element("autori");
@@ -82,33 +71,38 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
                         foreach (var autorNode in autoriElement.Elements("autor"))
                         {
                             string euroId = autorNode.Value.Trim();
-                            if (!string.IsNullOrEmpty(euroId) && authorCache.TryGetValue(euroId, out int authorId))
+                            if (!string.IsNullOrEmpty(euroId))
                             {
-                                relationsBatch.Add(new BookAuthor { Book = book, AuthorId = authorId });
+                                pendingAuthorLinks.Add((book, euroId));
                             }
                         }
                     }
 
                     if (bookBatch.Count >= 5000)
                     {
-                        await SaveBatchAsync(bookBatch, relationsBatch);
-                        foreach (var b in bookBatch) existingBookIds[b.Ean!] = b.Id;
+                        await SaveBatchAsync(bookBatch, pendingAuthorLinks);
+                        count += bookBatch.Count;
+                        logger.LogInformation("Zpracováno a uloženo {count} titulů...", count);
 
                         bookBatch.Clear();
-                        relationsBatch.Clear();
-                        count += 5000;
-                        logger.LogInformation("Zpracováno a uloženo {count} titulů...", count);
+                        pendingAuthorLinks.Clear();
                     }
                 }
             }
         }
 
-        if (bookBatch.Any()) await SaveBatchAsync(bookBatch, relationsBatch);
-        return count + bookBatch.Count;
+        if (bookBatch.Count > 0)
+        {
+            await SaveBatchAsync(bookBatch, pendingAuthorLinks);
+            count += bookBatch.Count;
+        }
+
+        return count;
     }
 
-    private async Task SaveBatchAsync(List<Book> books, List<BookAuthor> relations)
+    private async Task SaveBatchAsync(List<Book> books, List<(Book Book, string EuromediaAuthorId)> authorLinks)
     {
+        // 1) Knihy - insert/update podle EAN. EFCore.BulkExtensions doplní Book.Id do objektů v paměti.
         await db.BulkInsertOrUpdateAsync(books, new BulkConfig
         {
             UpdateByProperties = [nameof(Book.Ean)],
@@ -116,15 +110,53 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
             SetOutputIdentity = true
         });
 
-        foreach (var rel in relations)
+        if (authorLinks.Count == 0)
         {
-            rel.BookId = rel.Book.Id;
+            db.ChangeTracker.Clear();
+            return;
         }
 
-        await db.BulkInsertOrUpdateAsync(relations, new BulkConfig
+        // 2) Autoři pro tuto dávku už existují (byli založeni v ProcessCiselnikyZipAsync).
+        //    Zde je jen dohledáváme podle EuromediaId, aby nám bulk operace doplnila jejich Id.
+        //    Name při update NEpřepisujeme, aby se nezničila skutečná hodnota.
+        var uniqueAuthorStubs = authorLinks
+            .Select(l => l.EuromediaAuthorId)
+            .Distinct()
+            .Select(euroId => new Author { EuromediaId = euroId, Name = euroId })
+            .ToList();
+
+        await db.BulkInsertOrUpdateAsync(uniqueAuthorStubs, new BulkConfig
         {
-            UpdateByProperties = [nameof(BookAuthor.BookId), nameof(BookAuthor.AuthorId)]
+            UpdateByProperties = [nameof(Author.EuromediaId)],
+            PropertiesToExcludeOnUpdate = [nameof(Author.Name)],
+            SetOutputIdentity = true
         });
+
+        var authorIdByEuroId = uniqueAuthorStubs.ToDictionary(a => a.EuromediaId!, a => a.Id);
+
+        // 3) Sestavení vazeb Book<->Author s nově doplněnými Id
+        var relations = new List<BookAuthor>();
+        foreach (var link in authorLinks)
+        {
+            if (authorIdByEuroId.TryGetValue(link.EuromediaAuthorId, out int authorId))
+            {
+                relations.Add(new BookAuthor { BookId = link.Book.Id, AuthorId = authorId });
+            }
+        }
+
+        var uniqueRelations = relations
+            .Where(r => r.BookId > 0 && r.AuthorId > 0)
+            .GroupBy(r => new { r.BookId, r.AuthorId })
+            .Select(g => g.First())
+            .ToList();
+
+        if (uniqueRelations.Count > 0)
+        {
+            await db.BulkInsertOrUpdateAsync(uniqueRelations, new BulkConfig
+            {
+                UpdateByProperties = [nameof(BookAuthor.BookId), nameof(BookAuthor.AuthorId)]
+            });
+        }
 
         db.ChangeTracker.Clear();
     }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace CtuApp.Backend.Controllers;
+
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -15,11 +16,12 @@ public class UserBooksController(AppDbContext db) : ControllerBase
         return User.FindFirstValue("DeviceId")
             ?? throw new UnauthorizedAccessException("Neplatný token.");
     }
+
     [HttpGet("check")]
-    public async Task<IActionResult> IsInTbr([FromQuery] int bookId)
+    public async Task<IActionResult> IsInTbr([FromQuery] int bookId, CancellationToken ct)
     {
         var deviceId = GetDeviceId();
-        var exists = await db.user_books.AnyAsync(ub => ub.DeviceId == deviceId && ub.BookId == bookId);
+        var exists = await db.user_books.AnyAsync(ub => ub.DeviceId == deviceId && ub.BookId == bookId, ct);
         return Ok(exists);
     }
 
@@ -42,16 +44,16 @@ public class UserBooksController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync();
         return Ok();
     }
-    
+
     [HttpGet("list")]
-    public async Task<IActionResult> GetMyBooks()
+    public async Task<IActionResult> GetMyBooks(CancellationToken ct)
     {
         var deviceId = GetDeviceId();
         var userBooks = await db.user_books
             .Where(ub => ub.DeviceId == deviceId)
             .Include(ub => ub.Book)
             .ThenInclude(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var myBooks = userBooks.Select(ub => new BookDto
         {
@@ -71,9 +73,21 @@ public class UserBooksController(AppDbContext db) : ControllerBase
 
         return Ok(myBooks);
     }
+    [HttpDelete("{bookId}")]
+    public async Task<IActionResult> RemoveFromTbr(int bookId)
+    {
+        var deviceId = GetDeviceId();
+        var userBook = await db.user_books.FirstOrDefaultAsync(ub => ub.DeviceId == deviceId && ub.BookId == bookId);
+        if (userBook != null)
+        {
+            db.user_books.Remove(userBook);
+            await db.SaveChangesAsync();
+        }
+        return Ok();
+    }
 
     [HttpPut("{bookId}/status")]
-    public async Task<IActionResult> UpdateStatus(int bookId,[FromBody] StatusUpdateDto dto)
+    public async Task<IActionResult> UpdateStatus(int bookId, [FromBody] StatusUpdateDto dto)
     {
         var deviceId = GetDeviceId();
         var userBook = await db.user_books.FirstOrDefaultAsync(ub => ub.BookId == bookId && ub.DeviceId == deviceId);

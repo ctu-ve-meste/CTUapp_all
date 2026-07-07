@@ -191,6 +191,62 @@
         </ScrollView>
 
         <controls:BottomNavBar Grid.Row="1" ZIndex="3" ActiveTabIndex="2" />
+        <Grid x:Name="TutorialOverlay"
+              IsVisible="False"
+              ZIndex="99"
+              BackgroundColor="#CC000000"
+              RowDefinitions="*, Auto, *">
 
+            <VerticalStackLayout VerticalOptions="End"
+                                 HorizontalOptions="Center"
+                                 Spacing="16"
+                                 Margin="40,0"
+                                 Grid.Row="0">
+
+                <Label Text="🔥 a 💧"
+                       FontSize="52"
+                       HorizontalOptions="Center" />
+
+                <Label Text="Udržuj oheň naživu!"
+                       FontFamily="BricolageBold"
+                       FontSize="22"
+                       TextColor="#FFFFFF"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="Každý den si něco přečti a klikni na 'Čtu'. Pokud vynecháš, plameny uhasí záchranná kapka vody (pokud nějakou máš)."
+                       FontFamily="Merriweather"
+                       FontSize="14"
+                       TextColor="#CCCCCC"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="Další kapku získáš za každých 50 dní v kuse."
+                       FontFamily="MerriweatherItalic"
+                       FontSize="12"
+                       TextColor="#A9A9A9"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <Border VerticalOptions="Start"
+                    HorizontalOptions="Center"
+                    Margin="0,40,0,0"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
+                    StrokeThickness="0"
+                    Grid.Row="1">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="24" />
+                </Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnTutorialDismissed" />
+                </Border.GestureRecognizers>
+                <Label Text="Jasně, chápu!"
+                       FontFamily="BricolageBold"
+                       FontSize="16"
+                       TextColor="{StaticResource BrandBlack}"
+                       Margin="32,14" />
+            </Border>
+        </Grid>
     </Grid>
 </ContentPage>

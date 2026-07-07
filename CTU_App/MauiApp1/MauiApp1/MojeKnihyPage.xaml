@@ -164,15 +164,6 @@
             </ScrollView>
 
         </Grid>
-
-        <!-- ══════════════════════════════════════════════════════════════
-             ROW 1 — Scrollable content  (x:Name="ContentGrid" is CRITICAL)
-             Row definitions must match what MojeKnihyPage.xaml.cs mutates:
-               [0] LocalBooksLabel
-               [1] MyBooksCollection
-               [2] GlobalResultsLabel
-               [3] GlobalSearchCollection / NotFoundSection
-             ══════════════════════════════════════════════════════════════ -->
         <ScrollView Grid.Row="1">
             <Grid x:Name="ContentGrid"
                   Margin="15,16,15,20"
@@ -252,12 +243,14 @@
                                                 TitleColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
                                                 BackgroundColor="Transparent"
                                                 VerticalOptions="Center"
-                                                Margin="0,-10,0,0">
+                                                HorizontalTextAlignment="Center"
+                                                VerticalTextAlignment="Center">
                                                 <Picker.ItemsSource>
                                                     <x:Array Type="{x:Type x:String}">
-                                                        <x:String>Chci si přečíst</x:String>
+                                                        <x:String>Chci číst</x:String>
                                                         <x:String>Právě čtu</x:String>
                                                         <x:String>Přečteno</x:String>
+                                                        <x:String>Odstranit z poličky</x:String>
                                                     </x:Array>
                                                 </Picker.ItemsSource>
                                             </Picker>
@@ -390,5 +383,56 @@
              ══════════════════════════════════════════════════════════════ -->
         <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="0" />
 
+        <Grid x:Name="TutorialOverlay"
+              IsVisible="False"
+              ZIndex="99"
+              BackgroundColor="#CC000000"
+              RowDefinitions="*, Auto, *"
+              Grid.RowSpan="3">
+
+            <VerticalStackLayout VerticalOptions="End"
+                         HorizontalOptions="Center"
+                         Spacing="16"
+                         Margin="40,0"
+                         Grid.Row="0">
+
+                <Label Text="🔍"
+               FontSize="52"
+               HorizontalOptions="Center" />
+
+                <Label Text="Tvoje polička a databáze"
+               FontFamily="BricolageBold"
+               FontSize="22"
+               TextColor="#FFFFFF"
+               HorizontalOptions="Center"
+               HorizontalTextAlignment="Center" />
+
+                <Label Text="Vyhledávej v knihách, které už máš přidané.&#10;Pokud hledáš novou knihu, stačí napsat její název.&#10;Kliknutím na knihu zobrazíš její detail."
+               FontFamily="Merriweather"
+               FontSize="14"
+               TextColor="#CCCCCC"
+               HorizontalOptions="Center"
+               HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <Border VerticalOptions="Start"
+            HorizontalOptions="Center"
+            Margin="0,40,0,0"
+            BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
+            StrokeThickness="0"
+            Grid.Row="1">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="24" />
+                </Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnTutorialDismissed" />
+                </Border.GestureRecognizers>
+                <Label Text="Rozumím"
+               FontFamily="BricolageBold"
+               FontSize="16"
+               TextColor="{StaticResource BrandBlack}"
+               Margin="32,14" />
+            </Border>
+        </Grid>
     </Grid>
 </ContentPage>

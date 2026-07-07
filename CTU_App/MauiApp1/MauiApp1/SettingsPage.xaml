@@ -242,17 +242,20 @@
                         <VerticalStackLayout Grid.Column="0"
                                              VerticalOptions="Center"
                                              Spacing="3">
-                            <Label Text="Device JWT Token"
+                            <Label Text="Device ID"
                                    FontFamily="BricolageBold"
                                    FontSize="14"
                                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                            <Label x:Name="DeviceIdLabel"
+                            <Label x:Name="DeviceIdRawLabel"
                                    Text="..."
                                    FontFamily="Merriweather"
                                    FontSize="12"
                                    TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
                                    MaxLines="1"
                                    LineBreakMode="MiddleTruncation" />
+                            <Label x:Name="DeviceIdLabel"
+                                   Text="..."
+                                   IsVisible="False" />
                         </VerticalStackLayout>
 
                         <!-- Eye / reveal button -->

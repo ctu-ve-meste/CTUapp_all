@@ -18,6 +18,12 @@ public class AuthController(IConfiguration config) : ControllerBase
         if (string.IsNullOrWhiteSpace(dto.DeviceId) || dto.DeviceId.Length > 50)
             return BadRequest("Neplatné DeviceId.");
 
+        var adminDeviceId = config["Admin:DeviceId"];
+        if (!string.IsNullOrEmpty(adminDeviceId) && dto.DeviceId == adminDeviceId)
+        {
+            return Forbid(); // Odmítne přístup s kódem 403
+        }
+
         var jwtKey = config["Jwt:Key"] ?? throw new InvalidOperationException("Chybí JWT klíč.");
         var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
         var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
@@ -35,4 +41,7 @@ public class AuthController(IConfiguration config) : ControllerBase
     }
 }
 
-public class DeviceRegistrationDto { public string DeviceId { get; set; } = string.Empty; }
+public class DeviceRegistrationDto
+{
+    public string DeviceId { get; set; } = string.Empty;
+}

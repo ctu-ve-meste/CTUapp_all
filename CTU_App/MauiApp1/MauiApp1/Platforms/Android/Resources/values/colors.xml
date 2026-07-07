@@ -2,7 +2,6 @@
 <resources>
     <color name="colorPrimary">#000000</color>
     <color name="colorPrimaryDark">#Dac1ff</color>
-    <color name="colorAccent">#FF5722</color>
 	<color name="notif_accent">#Dac1ff</color>
 	<color name="notification_accent_color">#000000</color>
 </resources>

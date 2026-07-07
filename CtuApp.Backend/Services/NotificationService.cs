@@ -36,7 +36,7 @@ public class NotificationService
             },
             Android = new AndroidConfig()
             {
-                Priority = Priority.High,
+                Priority = Priority.Normal,
                 Notification = new AndroidNotification()
                 {
                     ClickAction = "TOP_ACTION_CLICK", // Důležité pro interakci

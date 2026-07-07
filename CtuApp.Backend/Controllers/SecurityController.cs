@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CtuApp.Backend.Controllers;
 
@@ -17,15 +18,16 @@ public class SecurityController : ControllerBase
         _context = context;
     }
 
-    [HttpDelete("delete-data/{deviceId}")]
-    public async Task<IActionResult> DeleteUserData(string deviceId)
+    [HttpDelete("delete-data")]
+    public async Task<IActionResult> DeleteUserData()
     {
+        var deviceId = User.FindFirstValue("DeviceId");
+
         if (string.IsNullOrWhiteSpace(deviceId))
         {
-            return BadRequest("Device ID je povinné.");
+            return Unauthorized("Nelze ověřit identitu.");
         }
 
-        // Smazání uložených knih uživatele (tabulka user_books)
         var userBooks = await _context.user_books
             .Where(ub => ub.DeviceId == deviceId)
             .ToListAsync();
@@ -35,7 +37,6 @@ public class SecurityController : ControllerBase
             _context.user_books.RemoveRange(userBooks);
         }
 
-        // Smazání uloženého FCM tokenu (tabulka DeviceTokens)
         var deviceTokens = await _context.DeviceTokens
             .Where(dt => dt.DeviceId == deviceId)
             .ToListAsync();
@@ -45,7 +46,6 @@ public class SecurityController : ControllerBase
             _context.DeviceTokens.RemoveRange(deviceTokens);
         }
 
-        // Smazání nahlášených chyb (tabulka ReportedBooks)
         var reportedBooks = await _context.ReportedBooks
             .Where(rb => rb.DeviceId == deviceId)
             .ToListAsync();
@@ -53,6 +53,15 @@ public class SecurityController : ControllerBase
         if (reportedBooks.Any())
         {
             _context.ReportedBooks.RemoveRange(reportedBooks);
+        }
+
+        var userStreak = await _context.UserStreaks
+            .Where(us => us.DeviceId == deviceId)   
+            .ToListAsync();
+
+        if (userStreak.Any())
+        {
+            _context.UserStreaks.RemoveRange(userStreak);
         }
 
         await _context.SaveChangesAsync();

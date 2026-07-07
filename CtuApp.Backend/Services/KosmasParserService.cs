@@ -11,13 +11,7 @@ public class KosmasParserService(AppDbContext db, ILogger<KosmasParserService> l
 {
     public async Task<int> ProcessZipAsync(string zipFilePath)
     {
-        logger.LogInformation("Načítám RAM cache knih a autorů pro Kosmas...");
-
-        var existingBooks = await db.Books
-            .Where(b => b.Ean != null)
-            .ToDictionaryAsync(b => b.Ean!, b => b.Id);
-
-        var authorCache = await db.Authors.ToDictionaryAsync(a => a.Name, a => a.Id);
+        logger.LogInformation("Zahajuji streamované (RAM-safe) zpracování Kosmas feedu: {path}", zipFilePath);
 
         using var archive = ZipFile.OpenRead(zipFilePath);
         var xmlEntry = archive.Entries.FirstOrDefault(e => e.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
@@ -32,8 +26,8 @@ public class KosmasParserService(AppDbContext db, ILogger<KosmasParserService> l
         using var reader = XmlReader.Create(zipStream, settings);
 
         var bookBatch = new List<Book>();
-        var authorBatch = new List<Author>();
-        var relationsBatch = new List<BookAuthor>();
+        // Kniha -> jméno autora. V tuto chvíli ještě neznáme ani Book.Id, ani Author.Id.
+        var pendingAuthorLinks = new List<(Book Book, string AuthorName)>();
         int count = 0;
 
         while (await reader.ReadAsync())
@@ -53,7 +47,7 @@ public class KosmasParserService(AppDbContext db, ILogger<KosmasParserService> l
                     string? productForm = productEl.Elements().FirstOrDefault(e => e.Name.LocalName.Equals("ProductForm", StringComparison.OrdinalIgnoreCase))?.Value;
                     if (string.IsNullOrEmpty(productForm) || !productForm.StartsWith("B", StringComparison.OrdinalIgnoreCase))
                     {
-                        continue; 
+                        continue;
                     }
 
                     string title = productEl.Elements().Where(e => e.Name.LocalName.Equals("Title", StringComparison.OrdinalIgnoreCase))
@@ -87,7 +81,6 @@ public class KosmasParserService(AppDbContext db, ILogger<KosmasParserService> l
                         UpdatedAt = DateTime.UtcNow
                     };
 
-                    if (existingBooks.TryGetValue(ean, out int existingId)) book.Id = existingId;
                     bookBatch.Add(book);
 
                     var authorNodes = productEl.Elements().Where(e => e.Name.LocalName.Equals("Contributor", StringComparison.OrdinalIgnoreCase) &&
@@ -99,94 +92,90 @@ public class KosmasParserService(AppDbContext db, ILogger<KosmasParserService> l
 
                         if (!string.IsNullOrEmpty(authorName))
                         {
-                            if (!authorCache.TryGetValue(authorName, out int authorId))
-                            {
-                                // Dočasná vazba bez ID (doplníme po BulkInsertu autorů)
-                                var newAuthor = new Author { Name = authorName };
-                                authorBatch.Add(newAuthor);
-                                relationsBatch.Add(new BookAuthor { Book = book, Author = newAuthor });
-                            }
-                            else
-                            {
-                                relationsBatch.Add(new BookAuthor { Book = book, AuthorId = authorId });
-                            }
+                            pendingAuthorLinks.Add((book, authorName));
                         }
                     }
 
                     if (bookBatch.Count >= 5000)
                     {
-                        await SaveKosmasBatchAsync(bookBatch, authorBatch, relationsBatch, existingBooks, authorCache);
-                        count += 5000;
+                        await SaveKosmasBatchAsync(bookBatch, pendingAuthorLinks);
+                        count += bookBatch.Count;
                         logger.LogInformation("Kosmas: Zpracováno {count} titulů...", count);
+
+                        bookBatch.Clear();
+                        pendingAuthorLinks.Clear();
                     }
                 }
             }
         }
 
-        if (bookBatch.Any())
+        if (bookBatch.Count > 0)
         {
-            await SaveKosmasBatchAsync(bookBatch, authorBatch, relationsBatch, existingBooks, authorCache);
+            await SaveKosmasBatchAsync(bookBatch, pendingAuthorLinks);
             count += bookBatch.Count;
         }
 
         return count;
     }
 
-    private async Task SaveKosmasBatchAsync(List<Book> books, List<Author> authors, List<BookAuthor> relations,
-        Dictionary<string, int> bookCache, Dictionary<string, int> authorCache)
+    private async Task SaveKosmasBatchAsync(List<Book> books, List<(Book Book, string AuthorName)> authorLinks)
     {
-        if (authors.Any())
-        {
-            var uniqueNewAuthors = authors.GroupBy(a => a.Name).Select(g => g.First()).ToList();
+        // 1) Autoři - insert/update podle jména. EFCore.BulkExtensions doplní Author.Id
+        //    do objektů v paměti (nové i existující).
+        Dictionary<string, int> authorIdByName = new();
 
-            await db.BulkInsertOrUpdateAsync(uniqueNewAuthors, new BulkConfig
+        if (authorLinks.Count > 0)
+        {
+            var uniqueAuthors = authorLinks
+                .Select(l => l.AuthorName)
+                .Distinct()
+                .Select(name => new Author { Name = name })
+                .ToList();
+
+            await db.BulkInsertOrUpdateAsync(uniqueAuthors, new BulkConfig
             {
                 UpdateByProperties = [nameof(Author.Name)],
-                PropertiesToExcludeOnUpdate = ["Id"],
                 SetOutputIdentity = true
             });
 
-            foreach (var a in uniqueNewAuthors) authorCache[a.Name] = a.Id;
-
-            // DOPLNĚNÍ ID AUTORŮ DO VAZBEB
-            foreach (var rel in relations.Where(r => r.AuthorId == 0 && r.Author != null))
-            {
-                if (authorCache.TryGetValue(rel.Author.Name, out int aId)) rel.AuthorId = aId;
-            }
+            authorIdByName = uniqueAuthors.ToDictionary(a => a.Name, a => a.Id);
         }
 
+        // 2) Knihy - insert/update podle EAN. EFCore.BulkExtensions doplní Book.Id.
         await db.BulkInsertOrUpdateAsync(books, new BulkConfig
         {
             UpdateByProperties = [nameof(Book.Ean)],
-            PropertiesToExcludeOnUpdate = ["Id", "CreatedAt"],
+            PropertiesToExcludeOnUpdate = ["CreatedAt"],
             SetOutputIdentity = true
         });
 
-        foreach (var b in books) bookCache[b.Ean!] = b.Id;
-
-        // DOPLNĚNÍ ID KNIH DO VAZBEB
-        foreach (var rel in relations)
+        // 3) Sestavení vazeb Book<->Author s nově doplněnými Id
+        if (authorLinks.Count > 0)
         {
-            rel.BookId = rel.Book.Id;
-        }
+            var relations = new List<BookAuthor>();
+            foreach (var link in authorLinks)
+            {
+                if (authorIdByName.TryGetValue(link.AuthorName, out int authorId))
+                {
+                    relations.Add(new BookAuthor { BookId = link.Book.Id, AuthorId = authorId });
+                }
+            }
 
-        if (relations.Any())
-        {
             var uniqueRelations = relations
                 .Where(r => r.BookId > 0 && r.AuthorId > 0)
                 .GroupBy(r => new { r.BookId, r.AuthorId })
                 .Select(g => g.First())
                 .ToList();
 
-            await db.BulkInsertOrUpdateAsync(uniqueRelations, new BulkConfig
+            if (uniqueRelations.Count > 0)
             {
-                UpdateByProperties = [nameof(BookAuthor.BookId), nameof(BookAuthor.AuthorId)]
-            });
+                await db.BulkInsertOrUpdateAsync(uniqueRelations, new BulkConfig
+                {
+                    UpdateByProperties = [nameof(BookAuthor.BookId), nameof(BookAuthor.AuthorId)]
+                });
+            }
         }
 
-        books.Clear();
-        authors.Clear();
-        relations.Clear();
         db.ChangeTracker.Clear();
     }
 }

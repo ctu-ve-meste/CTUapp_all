@@ -7,15 +7,19 @@ namespace CtuApp;
 
 public partial class MapPage : ContentPage
 {
+    private readonly HttpClient _httpClient;
+    private const string BaseUrl = MauiProgram.ApiBaseUrl;
+
     private string _currentWebUrl = string.Empty;
     private double _yBase;
     private double _lastTotalY;
     private DateTime _panStartTime;
     private List<Pin> VsechnyPiny = new List<Pin>();
 
-    public MapPage()
+    public MapPage(HttpClient httpClient)
     {
         InitializeComponent();
+        _httpClient = httpClient;
         CTUMap.HandlerChanged += OnMapHandlerChanged;
     }
 
@@ -114,25 +118,25 @@ public partial class MapPage : ContentPage
             );
             CTUMap.MoveToRegion(span);
         }
+        bool hasSeenTutorial = Preferences.Get("HasSeenMapTutorial", false);
+        TutorialOverlay.IsVisible = !hasSeenTutorial;
+    }
+    private void OnTutorialDismissed(object sender, EventArgs e)
+    {
+        Preferences.Set("HasSeenMapTutorial", true);
+        TutorialOverlay.IsVisible = false;
     }
     private async Task<List<AkceModel>> NactiAkceZBackendu()
     {
         string fileName = "akce_cache.json";
         string targetPath = Path.Combine(FileSystem.AppDataDirectory, fileName);
 
-        using var client = new HttpClient();
-        string url;
-
-#if DEBUG
-        url = "http://192.168.0.57:5000/api/Akce";
-#else
-        url = "https://cvm.vzdyonline.cz/api/akce";
-#endif
+        string url = $"{BaseUrl}/Akce";
 
         try
         {
             // 1. Pokus o stažení èerstvých dat
-            var response = await client.GetAsync(url);
+            var response = await _httpClient.GetAsync(url);
             if (response.IsSuccessStatusCode)
             {
                 var json = await response.Content.ReadAsStringAsync();
@@ -160,7 +164,7 @@ public partial class MapPage : ContentPage
         return new List<AkceModel>();
     }
 
-    // Pomocná metoda, a nemáš v kódu duplicity
+    // Pomocná metoda, a nemáš v kódu duplicity
     private List<AkceModel> DeserializujAkce(string json)
     {
         return System.Text.Json.JsonSerializer.Deserialize<List<AkceModel>>(json,

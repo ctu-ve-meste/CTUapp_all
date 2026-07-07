@@ -15,7 +15,6 @@ public class AdminController(
     ILogger<AdminController> logger,
     IConfiguration config) : ControllerBase
 {
-    // Pomocná metoda pro ověření admin DeviceId
     private bool IsAdmin()
     {
         var currentDeviceId = User.FindFirst("DeviceId")?.Value;
@@ -24,12 +23,11 @@ public class AdminController(
         return !string.IsNullOrEmpty(currentDeviceId) && currentDeviceId == allowedAdminId;
     }
 
-    // METODA 1: Automatické vyřešení hlášení a poslání notifikace
     [HttpPut("books/reported/{id}/resolve")]
     public async Task<IActionResult> ResolveReportedBook(int id)
     {
         if (!IsAdmin())
-            return Forbid(); // 403 Forbidden
+            return Forbid();
 
         var reportedBook = await db.ReportedBooks.FindAsync(id);
         if (reportedBook == null)
@@ -66,12 +64,11 @@ public class AdminController(
         return NoContent();
     }
 
-    // METODA 2: Obecné manuální odeslání pushnotifikace na DeviceId
     [HttpPost("notifications/send-to-device")]
     public async Task<IActionResult> NotifyUserByDeviceId([FromQuery] string targetDeviceId, [FromQuery] string title, [FromQuery] string message)
     {
         if (!IsAdmin())
-            return Forbid(); // 403 Forbidden
+            return Forbid();
 
         if (string.IsNullOrWhiteSpace(targetDeviceId))
             return BadRequest("Target DeviceId nesmí být prázdné.");

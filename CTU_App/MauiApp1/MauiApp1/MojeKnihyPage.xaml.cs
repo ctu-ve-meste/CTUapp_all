@@ -54,6 +54,13 @@ public partial class MojeKnihyPage : ContentPage
         {
             System.Diagnostics.Debug.WriteLine($"Kritická chyba v OnAppearing: {ex.Message}");
         }
+        bool hasSeenTutorial = Preferences.Get("HasSeenLibraryTutorial", false);
+        TutorialOverlay.IsVisible = !hasSeenTutorial;
+    }
+    private void OnTutorialDismissed(object sender, EventArgs e)
+    {
+        Preferences.Set("HasSeenLibraryTutorial", true);
+        TutorialOverlay.IsVisible = false;
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -69,12 +76,6 @@ public partial class MojeKnihyPage : ContentPage
         UpdateChipVisuals(filterIndex);
         ApplyFilter(filterIndex);
     }
-
-    /// <summary>
-    /// Repaint all chips: the active one gets accent fill, others get surface fill + muted text.
-    /// AppThemeBinding cannot be set from code, so we resolve colours manually using
-    /// Application.Current.RequestedTheme.
-    /// </summary>
     private void UpdateChipVisuals(int activeIndex)
     {
         bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
@@ -114,10 +115,6 @@ public partial class MojeKnihyPage : ContentPage
         }
     }
 
-    /// <summary>
-    /// Rebuild _displayedBooks from _allMyBooks, respecting both the active status
-    /// filter and whatever is currently typed in the search box.
-    /// </summary>
     private void ApplyFilter(int filterIndex)
     {
         string searchText = BookSearchEntry.Text?.Trim().ToLower() ?? string.Empty;
@@ -226,6 +223,7 @@ public partial class MojeKnihyPage : ContentPage
         {
             var myBookIds = _allMyBooks.Select(b => b.Id).ToHashSet();
             var newBooks = result.Where(b => !myBookIds.Contains(b.Id)).ToList();
+            foreach (var b in newBooks) b.StatusIndex = -1;
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
@@ -312,25 +310,48 @@ public partial class MojeKnihyPage : ContentPage
 
         if (book == null || picker.SelectedIndex < 0) return;
 
-        // Guard against the initial MAUI render pass
+        // Zabránění inicializačnímu spuštění MAUI
         if (book.StatusIndex == picker.SelectedIndex) return;
 
-        book.StatusIndex = picker.SelectedIndex;
+        // Pokud uživatel vybral "Odstranit z poličky" (Index 3)
+        if (picker.SelectedIndex == 3)
+        {
+            bool confirm = await DisplayAlert("Smazat knihu?", "Opravdu chceš tuto knihu trvale odstranit z poličky?", "Smazat", "Zrušit");
 
+            if (!confirm)
+            {
+                // Vrátíme picker na původní hodnotu a ukončíme
+                picker.SelectedIndex = book.StatusIndex;
+                return;
+            }
+
+            // Voláme Delete endpoint, ne Update
+            bool deleteSuccess = await _bookApiService.RemoveFromTbrAsync(book.Id);
+
+            if (!deleteSuccess)
+            {
+                await DisplayAlert("Chyba", "Nepodařilo se smazat knihu ze serveru.", "OK");
+                picker.SelectedIndex = book.StatusIndex;
+            }
+            else
+            {
+                _allMyBooks.Remove(book);
+                MainThread.BeginInvokeOnMainThread(() => ApplyFilter(_activeFilterIndex));
+            }
+            return;
+        }
+
+        // Běžná změna statusu (Chci číst, Čtu, Přečteno - Indexy 0, 1, 2)
+        book.StatusIndex = picker.SelectedIndex;
         bool success = await _bookApiService.UpdateStatusAsync(book.Id, picker.SelectedIndex);
 
         if (!success)
         {
-            await DisplayAlert("Chyba", "Nepodařilo se uložit status knihy na server.", "OK");
+            await DisplayAlert("Chyba", "Nepodařilo se uložit status.", "OK");
         }
-        else
+        else if (_activeFilterIndex != -1)
         {
-            // If a status filter is active, the changed book may no longer belong in the
-            // visible list — re-apply the filter to keep the UI consistent.
-            if (_activeFilterIndex != -1)
-            {
-                MainThread.BeginInvokeOnMainThread(() => ApplyFilter(_activeFilterIndex));
-            }
+            MainThread.BeginInvokeOnMainThread(() => ApplyFilter(_activeFilterIndex));
         }
     }
 

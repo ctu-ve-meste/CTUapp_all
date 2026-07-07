@@ -10,7 +10,7 @@ services:
       - "5000:8080"
     environment:  
       - TZ=Europe/Prague
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:8080
       - Admin__DeviceId=${ADMIN_DEVICE_ID}
       - ConnectionStrings__DefaultConnection=Host=ctu-db;Database=knihy_db;Username=ctuapp_svc;Password=${DB_PASSWORD}
@@ -32,26 +32,36 @@ services:
     networks:
       - ctu-network
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   ctu-db:
     image: postgres:16 
     container_name: ctu-db
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432" 
     environment:
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=A6G6KPSwasFDav
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=knihy_db
     volumes:
-      - ./moje_db_data:/var/lib/postgresql/data
+      - pg_data_v7:/var/lib/postgresql/data
       - ./db_init:/docker-entrypoint-initdb.d
     networks:
       - ctu-network
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 networks:
   ctu-network:
     driver: bridge
 
 volumes:
-  pg_data_v7: # <--- ZDE JE ZMĚNA NÁZVU VOLUME
+  pg_data_v7:

@@ -8,48 +8,125 @@ namespace CtuApp.Services;
 public class BookApiService
 {
     private readonly HttpClient _httpClient;
-#if DEBUG
-    // Lokální adresa pro testování ve Visual Studiu (Debug režim)
-    private const string BaseUrl = "http://192.168.0.57:5000/api";
-#else
-    private const string BaseUrl = "https://cvm.vzdyonline.cz/api";
-#endif
+    private const string BaseUrl = CtuApp.MauiProgram.ApiBaseUrl;
+    private readonly SemaphoreSlim _authLock = new(1, 1);
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    public BookApiService()
+    public BookApiService(HttpClient httpClient)
     {
-        _httpClient = new HttpClient();
-        _httpClient.Timeout = TimeSpan.FromSeconds(10);
+        _httpClient = httpClient;
     }
     public async Task EnsureAuthenticatedAsync()
     {
+        // 1. Fast path
         var token = Preferences.Get("DeviceJwtToken", string.Empty);
-
-        if (string.IsNullOrEmpty(token))
+        if (!string.IsNullOrEmpty(token))
         {
-            var deviceId = GetDeviceId();
-            var response = await _httpClient.PostAsJsonAsync($"{BaseUrl}/auth/register", new { DeviceId = deviceId });
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return;
+        }
 
-            if (response.IsSuccessStatusCode)
+        // 2. Zámek pro souběžná volání
+        await _authLock.WaitAsync();
+        try
+        {
+            // Double-check (vlákno před námi už mohlo token získat)
+            token = Preferences.Get("DeviceJwtToken", string.Empty);
+
+            if (string.IsNullOrEmpty(token))
             {
-                var result = await response.Content.ReadFromJsonAsync<TokenResponse>(_jsonOptions);
-                token = result?.Token;
-                if (!string.IsNullOrEmpty(token))
+                var deviceId = GetDeviceId();
+                var response = await _httpClient.PostAsJsonAsync($"{BaseUrl}/auth/register", new { DeviceId = deviceId });
+
+                if (response.IsSuccessStatusCode)
                 {
-                    Preferences.Set("DeviceJwtToken", token);
+                    // CHYBĚJÍCÍ LOGIKA: Přečtení a uložení nového tokenu
+                    var result = await response.Content.ReadFromJsonAsync<TokenResponse>(_jsonOptions);
+                    token = result?.Token;
+
+                    if (!string.IsNullOrEmpty(token))
+                    {
+                        Preferences.Set("DeviceJwtToken", token);
+                    }
                 }
             }
         }
+        finally
+        {
+            _authLock.Release();
+        }
 
+        // 3. Nastavení hlavičky pro aktuální volání
         if (!string.IsNullOrEmpty(token))
         {
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
     }
+    public async Task<bool> PullUserStreakAsync()
+    {
+        try
+        {
+            await EnsureAuthenticatedAsync();
+
+            var response = await _httpClient.GetAsync($"{BaseUrl}/userstreak");
+            if (!response.IsSuccessStatusCode)
+            {
+                System.Diagnostics.Debug.WriteLine($"[STREAK PULL CHYBA]: {response.StatusCode}");
+                return false;
+            }
+
+            var dto = await response.Content.ReadFromJsonAsync<UserStreakDto>(_jsonOptions);
+            if (dto is null) return false;
+
+            Preferences.Set("StreakFreezes", dto.CurrentFreezes);
+            Preferences.Set("dayStreak", dto.CurrentStreak);
+            Preferences.Set("lastReadingDay", dto.LastReadDay.ToLocalTime());
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[STREAK PULL VÝJIMKA]: {ex.Message}");
+            return false;
+        }
+    }
+
+    public async Task<UserStreakDto?> MarkReadTodayAsync()
+    {
+        try
+        {
+            await EnsureAuthenticatedAsync();
+
+            var response = await _httpClient.PostAsync($"{BaseUrl}/userstreak/read", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var dto = await response.Content.ReadFromJsonAsync<UserStreakDto>(_jsonOptions);
+                if (dto != null)
+                {
+                    Preferences.Set("StreakFreezes", dto.CurrentFreezes);
+                    Preferences.Set("dayStreak", dto.CurrentStreak);
+                    Preferences.Set("lastReadingDay", dto.LastReadDay.ToLocalTime());
+                }
+                return dto;
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"[MARK READ CHYBA]: {response.StatusCode}");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MARK READ VÝJIMKA]: {ex.Message}");
+        }
+
+        return null;
+    }
+
     public async Task<bool> DeleteDeviceDataAsync()
     {
         try
@@ -57,13 +134,10 @@ public class BookApiService
             var token = Preferences.Get("DeviceJwtToken", string.Empty);
             if (string.IsNullOrEmpty(token)) return false;
 
-            // Vytáhneš ID zařízení, které už v mobilu dávno máš
             var deviceId = GetDeviceId();
-
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            // Pošleš požadavek na správný endpoint i s ID
-            var response = await _httpClient.DeleteAsync($"{BaseUrl}/Security/delete-data/{deviceId}");
+            var response = await _httpClient.DeleteAsync($"{BaseUrl}/Security/delete-data");
 
             if (!response.IsSuccessStatusCode)
             {
@@ -84,15 +158,9 @@ public class BookApiService
     {
         try
         {
-            // Ujistíme se, že máme platný JWT token v hlavičce HttpClientu
             await EnsureAuthenticatedAsync();
-
             var url = $"{BaseUrl}/device/register";
-
-            // Backend očekává token jako čistý string v těle (FromBody), 
-            // proto ho serializujeme přímo jako prostý text/json
             var response = await _httpClient.PostAsJsonAsync(url, pushToken);
-
             return response.IsSuccessStatusCode;
         }
         catch (Exception ex)
@@ -132,10 +200,7 @@ public class BookApiService
         {
             await EnsureAuthenticatedAsync();
             var url = $"{BaseUrl}/books/report";
-
-            // Posíláme anonymní objekt, který odpovídá struktuře ReportBookDto na backendu
             var response = await _httpClient.PostAsJsonAsync(url, new { Title = title });
-
             return response.IsSuccessStatusCode;
         }
         catch (Exception ex)
@@ -147,7 +212,7 @@ public class BookApiService
     public async Task<bool> UpdateStatusAsync(int bookId, int statusIndex)
     {
         try
-        { 
+        {
             var url = $"{BaseUrl}/userbooks/{bookId}/status";
             var response = await _httpClient.PutAsJsonAsync(url, new { StatusIndex = statusIndex });
 
@@ -197,7 +262,6 @@ public class BookApiService
         }
         return null;
     }
-    // Metoda pro získání nebo vytvoření unikátního ID zařízení v mobilu [cite: 2026-02-15]
     public string GetDeviceId()
     {
         var id = Preferences.Get("AnonymousUserId", string.Empty);
@@ -211,7 +275,6 @@ public class BookApiService
 
     public async Task<bool> AddToTbrAsync(int bookId)
     {
-        // ODSTRANĚNO: deviceId z URL
         var url = $"{BaseUrl}/userbooks/add?bookId={bookId}";
         var response = await _httpClient.PostAsync(url, null);
         return response.IsSuccessStatusCode;
@@ -221,7 +284,6 @@ public class BookApiService
     {
         try
         {
-            // ODSTRANĚNO: deviceId z URL
             var url = $"{BaseUrl}/userbooks/list";
             return await _httpClient.GetFromJsonAsync<List<Book>>(url, _jsonOptions) ?? new List<Book>();
         }
@@ -231,11 +293,20 @@ public class BookApiService
             return new List<Book>();
         }
     }
+    public async Task<bool> RemoveFromTbrAsync(int bookId)
+    {
+        try
+        {
+            await EnsureAuthenticatedAsync();
+            var response = await _httpClient.DeleteAsync($"{BaseUrl}/userbooks/{bookId}");
+            return response.IsSuccessStatusCode;
+        }
+        catch { return false; }
+    }
     public async Task<bool> IsInTbrAsync(int bookId)
     {
         try
         {
-            // ODSTRANĚNO: deviceId z URL
             var url = $"{BaseUrl}/userbooks/check?bookId={bookId}";
             var response = await _httpClient.GetAsync(url);
 
@@ -251,3 +322,5 @@ public class BookApiService
         return false;
     }
 }
+
+public record UserStreakDto(int CurrentStreak, int CurrentFreezes, DateTime LastReadDay);

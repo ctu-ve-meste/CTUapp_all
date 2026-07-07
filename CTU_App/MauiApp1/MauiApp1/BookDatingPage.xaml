@@ -175,7 +175,7 @@
                        HorizontalOptions="Center"
                        HorizontalTextAlignment="Center" />
 
-                <Label Text="Knihy, které chceš číst, přidáme rovnou do tvého seznamu."
+                <Label Text="Knihy, které chceš číst, přidáme rovnou do tvého seznamu.&#10;Kliknutím na obálku zobrazíš podrobnější popis knihy."
                        FontFamily="Merriweather"
                        FontSize="13"
                        TextColor="#CCCCCC"

@@ -1,4 +1,6 @@
 using CtuApp.Services;
+using CommunityToolkit.Maui.Core;
+using CommunityToolkit.Maui.Alerts;
 #if ANDROID
 using CtuApp.Platforms.Android;
 #endif
@@ -34,6 +36,7 @@ public partial class SettingsPage : ContentPage
 
         string token = Preferences.Get("DeviceJwtToken", "Neznámé ID");
         DeviceIdLabel.Text = token;
+        DeviceIdRawLabel.Text = JwtHelper.GetDeviceIdFromJwt(token) ?? "Neznámé";
 
         // Reflect whatever theme is currently active (restored by ThemeService.InitializeTheme)
         UpdatePillVisuals(ThemeService.CurrentPillIndex);
@@ -52,8 +55,6 @@ public partial class SettingsPage : ContentPage
 
     private void OnOsThemeChanged(object sender, AppThemeChangedEventArgs e)
     {
-        // If the user chose "Auto", stay on pill 0 but repaint the status bar
-        // because the resolved colour has changed.
         if (ThemeService.CurrentPillIndex == 0)
         {
 #if ANDROID
@@ -94,12 +95,6 @@ public partial class SettingsPage : ContentPage
     }
 
     // ── Pill visual state ────────────────────────────────────────────────
-
-    /// <summary>
-    /// Colours every pill: the selected one gets the accent fill + black text,
-    /// the rest get the surface background + muted text.
-    /// Resolved at runtime so light/dark token values are always current.
-    /// </summary>
     private void UpdatePillVisuals(int selectedIndex)
     {
         bool isDark = Application.Current!.RequestedTheme == AppTheme.Dark;
@@ -168,7 +163,7 @@ public partial class SettingsPage : ContentPage
             var message = new EmailMessage
             {
                 Subject = "Podpora aplikace: Čtu ve městě",
-                Body = $"\n\n\n--- Pro technickou podporu nemazat ---\nDevice JWT: {DeviceIdLabel.Text}\nVerze OS: {DeviceInfo.VersionString}",
+                Body = $"\n\n\n--- Pro technickou podporu nemazat ---\nDevice ID: {DeviceIdRawLabel.Text}\nDevice JWT: {DeviceIdLabel.Text}\nVerze OS: {DeviceInfo.VersionString}",
                 To = new List<string> { supportEmail }
             };
             await Email.Default.ComposeAsync(message);
@@ -186,21 +181,29 @@ public partial class SettingsPage : ContentPage
 
     private async void OnCopyDeviceIdClicked(object sender, EventArgs e)
     {
-        if (DeviceIdLabel.Text != "Neznámé ID")
+        if (DeviceIdRawLabel.Text != "Neznámé" && !string.IsNullOrWhiteSpace(DeviceIdRawLabel.Text))
         {
-            await Clipboard.Default.SetTextAsync(DeviceIdLabel.Text);
-            await DisplayAlert("Zkopírováno", "Identifikátor zařízení byl zkopírován do schránky.", "OK");
+            await Clipboard.Default.SetTextAsync(DeviceIdRawLabel.Text);
+            await Toast.Make("Zkopírováno do schránky", ToastDuration.Short, 14).Show();
+        }
+        else
+        {
+            await Toast.Make("ID zatím není načteno, zkus to za chvíli.", ToastDuration.Short, 14).Show();
         }
     }
 
     private async void OnShowTokenClicked(object sender, EventArgs e)
     {
-        if (DeviceIdLabel.Text != "Neznámé ID" && DeviceIdLabel.Text != "...")
+        if (DeviceIdRawLabel.Text != "Neznámé" && !string.IsNullOrWhiteSpace(DeviceIdRawLabel.Text))
         {
-            await Clipboard.Default.SetTextAsync(DeviceIdLabel.Text);
-            await DisplayAlert("Váš Device JWT Token",
-                DeviceIdLabel.Text + "\n\n(Zkopírováno do schránky)",
+            await Clipboard.Default.SetTextAsync(DeviceIdRawLabel.Text);
+            await DisplayAlert("ID zařízení",
+                DeviceIdRawLabel.Text + "\n\n(Zkopírováno do schránky)",
                 "Zavřít");
+        }
+        else
+        {
+            await Toast.Make("ID zatím není načteno, zkus to za chvíli.", ToastDuration.Short, 14).Show();
         }
     }
 

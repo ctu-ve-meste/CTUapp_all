@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -6,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CtuApp.Backend.Migrations
 {
     /// <inheritdoc />
-    public partial class AddExplicitBookAuthor : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -56,7 +57,9 @@ namespace CtuApp.Backend.Migrations
                     Description = table.Column<string>(type: "text", nullable: true),
                     ImageUrl = table.Column<string>(type: "text", nullable: true),
                     Publisher = table.Column<string>(type: "text", nullable: true),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    Series = table.Column<string>(type: "text", nullable: true),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -70,11 +73,44 @@ namespace CtuApp.Backend.Migrations
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     Token = table.Column<string>(type: "text", nullable: false),
+                    DeviceId = table.Column<string>(type: "text", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_DeviceTokens", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ReportedBooks",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Title = table.Column<string>(type: "text", nullable: false),
+                    DeviceId = table.Column<string>(type: "text", nullable: false),
+                    ReportedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    IsResolved = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ReportedBooks", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_streaks",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    DeviceId = table.Column<string>(type: "text", nullable: false),
+                    CurrentStreak = table.Column<int>(type: "integer", nullable: false),
+                    CurrentFreezes = table.Column<int>(type: "integer", nullable: false),
+                    lastReadDay = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_user_streaks", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -109,8 +145,8 @@ namespace CtuApp.Backend.Migrations
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     DeviceId = table.Column<string>(type: "text", nullable: false),
                     BookId = table.Column<int>(type: "integer", nullable: false),
-                    Status = table.Column<string>(type: "text", nullable: false),
-                    AddedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    AddedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Status = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -135,9 +171,24 @@ namespace CtuApp.Backend.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_DeviceTokens_DeviceId",
+                table: "DeviceTokens",
+                column: "DeviceId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_user_books_BookId",
                 table: "user_books",
                 column: "BookId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_user_books_DeviceId",
+                table: "user_books",
+                column: "DeviceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_user_streaks_DeviceId",
+                table: "user_streaks",
+                column: "DeviceId");
         }
 
         /// <inheritdoc />
@@ -153,7 +204,13 @@ namespace CtuApp.Backend.Migrations
                 name: "DeviceTokens");
 
             migrationBuilder.DropTable(
+                name: "ReportedBooks");
+
+            migrationBuilder.DropTable(
                 name: "user_books");
+
+            migrationBuilder.DropTable(
+                name: "user_streaks");
 
             migrationBuilder.DropTable(
                 name: "authors");

@@ -100,6 +100,7 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddHostedService<CoverCleanupWorker>();
 builder.Services.AddHostedService<DataImportDailyWorker>();
+builder.Services.AddHostedService<StreakFreezeBackgroundService>();
 builder.Services.AddHttpClient<EuromediaDownloadService>(client =>
 {
     client.BaseAddress = new Uri("https://vo.knizniweb.cz/");

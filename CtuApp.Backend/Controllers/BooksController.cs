@@ -19,34 +19,33 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         ?? throw new InvalidOperationException("Chybí Google API klíč v konfiguraci!");
 
     [HttpGet("search")]
-    public async Task<IActionResult> SearchBooks([FromQuery] string query)
+    public async Task<IActionResult> SearchBooks([FromQuery] string query, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(query))
             return Ok(new List<BookDto>());
 
         var queryLower = query.ToLower().Trim();
 
-        // 1. Získáme knihy z DB
         var books = await db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
             .Where(b => EF.Functions.ILike(b.Title, $"%{query}%")
                      || EF.Functions.ILike(b.Series, $"%{query}%")
                      || b.Ean == query)
             .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
-            .ToListAsync();
+            .ToListAsync(ct);
 
         if (!books.Any())
             return Ok(new List<BookDto>());
 
-        // 2. Hromadně spočítáme TBR body POUZE pro nalezené knihy
         var bookIds = books.Select(b => b.Id).ToList();
         var tbrCounts = await db.user_books
             .Where(ub => bookIds.Contains(ub.BookId))
             .GroupBy(ub => ub.BookId)
             .Select(g => new { BookId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.BookId, x => x.Count);
+            .ToDictionaryAsync(x => x.BookId, x => x.Count, ct);
 
-        // 3. Výpočet skóre a mapování v paměti
+        ct.ThrowIfCancellationRequested();
+
         var cleanBooks = books
             .GroupBy(b => b.Title?.ToLower().Trim() ?? "")
             .Select(g => g.First())
@@ -86,7 +85,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetBookDetail(int id)
+    public async Task<IActionResult> GetBookDetail(int id, CancellationToken ct)
     {
         var book = await db.Books
             .Include(b => b.BookAuthors)
@@ -106,27 +105,24 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                     Name = ba.Author.Name
                 }).ToList()
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(ct);
 
         if (book == null) return NotFound();
         return Ok(book);
     }
 
     [HttpGet("dating")]
-    public async Task<IActionResult> GetDatingBooks()
+    public async Task<IActionResult> GetDatingBooks(CancellationToken ct)
     {
-        // 1. Získáme pool TOP 100 nejpopulárnějších knih
         var popularBookIds = await db.user_books
             .GroupBy(ub => ub.BookId)
             .OrderByDescending(g => g.Count())
             .Select(g => g.Key)
             .Take(100)
-            .ToListAsync();
+            .ToListAsync(ct);
 
-        // Náhodně z nich vybereme 15 jako "jistotu kvality"
         var selectedPopularIds = popularBookIds.OrderBy(x => Guid.NewGuid()).Take(15).ToList();
 
-        // 2. Dotáhneme k nim data z DB
         var popularBooks = await db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
             .Where(b => selectedPopularIds.Contains(b.Id))
@@ -134,9 +130,8 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                      && !string.IsNullOrWhiteSpace(b.Description)
                      && !b.ImageUrl.Contains(".gif")
                      && !b.ImageUrl.Contains("ArticleCoversOld"))
-            .ToListAsync();
+            .ToListAsync(ct);
 
-        // 3. Zbytek (35 knih) dotáhneme ÚPLNĚ náhodně ze zbytku databáze (sekce "objevování")
         var randomBooks = await db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
             .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
@@ -144,13 +139,11 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                      && !string.IsNullOrWhiteSpace(b.Description)
                      && !b.ImageUrl.Contains(".gif")
                      && !b.ImageUrl.Contains("ArticleCoversOld"))
-            .Where(b => !selectedPopularIds.Contains(b.Id)) // Ať nemáme duplicity
-            .OrderBy(b => Guid.NewGuid()) // V EF Core se toto přeloží jako náhodné řazení přímo v DB
+            .Where(b => !selectedPopularIds.Contains(b.Id))
+            .OrderBy(b => Guid.NewGuid())
             .Take(35)
-            .ToListAsync();
+            .ToListAsync(ct);
 
-        // 4. Spojíme populární a náhodné dohromady a ještě jednou je zamícháme, 
-        // aby uživatel nepoznal, z jakého koše karta vypadla
         var finalMix = popularBooks.Concat(randomBooks)
             .OrderBy(x => Guid.NewGuid())
             .Select(b => new BookDto
@@ -171,7 +164,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
     [AllowAnonymous]
     [HttpGet("cover/{ean}")]
-    public async Task<IActionResult> GetCover(string ean)
+    public async Task<IActionResult> GetCover(string ean, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(ean) || ean.Length > 20 || !Regex.IsMatch(ean, @"^[a-zA-Z0-9]+$"))
         {
@@ -197,7 +190,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         {
             System.IO.File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow);
             Response.Headers.Append("X-Image-Source", "Local-Cache");
-            return File(await System.IO.File.ReadAllBytesAsync(cachePath), "image/jpeg");
+            return File(await System.IO.File.ReadAllBytesAsync(cachePath, ct), "image/jpeg");
         }
 
         var client = httpClientFactory.CreateClient();
@@ -205,49 +198,102 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
         client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0");
 
-        var dbBook = await db.Books.FirstOrDefaultAsync(b => b.Ean == ean);
+        // Propojení tokenů - pokud ct zruší uživatel (odpojení), nebo cts zrušíme my po nalezení obálky
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var tasks = new List<Task<(byte[]? Bytes, string Source)>>();
+
+        var dbBook = await db.Books.FirstOrDefaultAsync(b => b.Ean == ean, ct);
         if (dbBook != null && !string.IsNullOrEmpty(dbBook.ImageUrl))
         {
-            // Ochrana proti SSRF - pouze zkontrolujeme IP, ale request pošleme normálně přes doménu
-            var safeIp = await GetSafeIpAddressAsync(dbBook.ImageUrl);
-            if (safeIp != null)
+            tasks.Add(FetchFromDatabaseUrlAsync(client, dbBook.ImageUrl, cts.Token));
+        }
+
+        tasks.Add(FetchFromOpenLibraryAsync(client, ean, cts.Token));
+        tasks.Add(FetchFromObalkyKnihAsync(client, ean, cts.Token));
+        tasks.Add(FetchFromGoogleBooksAsync(client, ean, _apiKey, cts.Token));
+
+        while (tasks.Count > 0)
+        {
+            var finishedTask = await Task.WhenAny(tasks);
+            tasks.Remove(finishedTask);
+
+            try
             {
-                try
+                var result = await finishedTask;
+                if (result.Bytes != null && result.Bytes.Length > 0)
                 {
-                    // Zásadní oprava: Používáme původní URL, aby prošel HTTPS (SNI) handshake certifikátu
-                    var response = await client.GetAsync(dbBook.ImageUrl);
-                    if (response.IsSuccessStatusCode)
-                    {
-                        Response.Headers.Append("X-Image-Source", "Database-Url");
-                        return await SaveAndReturnImage(response, cachePath);
-                    }
+                    cts.Cancel(); // Okamžité zaříznutí ostatních stahování
+                    Response.Headers.Append("X-Image-Source", result.Source);
+
+                    // Zapisujeme s nadřazeným ct, protože cts je už zrušené
+                    return await SaveAndReturnImage(result.Bytes, cachePath, ct);
                 }
-                catch { } // Fail silent, zkusíme další fallbacky
+            }
+            catch (OperationCanceledException)
+            {
+                // Task byl záměrně ukončen, ignorujeme
+            }
+            catch (Exception)
+            {
+                // Specifický zdroj selhal, smyčka pokračuje dalším
             }
         }
 
-        // OpenLibrary Fallback
-        var olResponse = await client.GetAsync($"https://covers.openlibrary.org/b/isbn/{ean}-L.jpg?default=404");
-        if (olResponse.IsSuccessStatusCode && (olResponse.Content.Headers.ContentLength ?? 0) > 500)
-        {
-            Response.Headers.Append("X-Image-Source", "OpenLibrary");
-            return await SaveAndReturnImage(olResponse, cachePath);
-        }
+        System.IO.File.Create(notFoundPath).Dispose();
+        Response.Headers.Append("X-Image-Source", "None-Found-In-Chain");
+        return NotFound();
+    }
 
-        // ObalkyKnih Fallback
-        var okResponse = await client.GetAsync($"https://cache.obalkyknih.cz/api/cover?isbn={ean}");
-        if (okResponse.IsSuccessStatusCode && (okResponse.Content.Headers.ContentLength ?? 0) > 1000)
-        {
-            Response.Headers.Append("X-Image-Source", "ObalkyKnih");
-            return await SaveAndReturnImage(okResponse, cachePath);
-        }
+    private async Task<IActionResult> SaveAndReturnImage(byte[] content, string path, CancellationToken ct)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await System.IO.File.WriteAllBytesAsync(path, content, ct);
+        return File(content, "image/jpeg");
+    }
 
-        // Google Books Fallback
-        var googleUrl = $"https://www.googleapis.com/books/v1/volumes?q=isbn:{ean}&key={_apiKey}";
-        var gResponse = await client.GetAsync(googleUrl);
-        if (gResponse.IsSuccessStatusCode)
+    private async Task<(byte[]? Bytes, string Source)> FetchFromDatabaseUrlAsync(HttpClient client, string imageUrl, CancellationToken ct)
+    {
+        var safeIp = await GetSafeIpAddressAsync(imageUrl, ct);
+        if (safeIp != null && Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri))
         {
-            var json = await gResponse.Content.ReadFromJsonAsync<JsonElement>();
+            var request = new HttpRequestMessage(HttpMethod.Get, $"https://{safeIp}{uri.PathAndQuery}");
+            request.Headers.Host = uri.Host;
+            var response = await client.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode)
+            {
+                return (await response.Content.ReadAsByteArrayAsync(ct), "Database-Url");
+            }
+        }
+        return (null, string.Empty);
+    }
+
+    private async Task<(byte[]? Bytes, string Source)> FetchFromOpenLibraryAsync(HttpClient client, string ean, CancellationToken ct)
+    {
+        var response = await client.GetAsync($"https://covers.openlibrary.org/b/isbn/{ean}-L.jpg?default=404", ct);
+        if (response.IsSuccessStatusCode && (response.Content.Headers.ContentLength ?? 0) > 500)
+        {
+            return (await response.Content.ReadAsByteArrayAsync(ct), "OpenLibrary");
+        }
+        return (null, string.Empty);
+    }
+
+    private async Task<(byte[]? Bytes, string Source)> FetchFromObalkyKnihAsync(HttpClient client, string ean, CancellationToken ct)
+    {
+        var response = await client.GetAsync($"https://cache.obalkyknih.cz/api/cover?isbn={ean}", ct);
+        if (response.IsSuccessStatusCode && (response.Content.Headers.ContentLength ?? 0) > 1000)
+        {
+            return (await response.Content.ReadAsByteArrayAsync(ct), "ObalkyKnih");
+        }
+        return (null, string.Empty);
+    }
+
+    private async Task<(byte[]? Bytes, string Source)> FetchFromGoogleBooksAsync(HttpClient client, string ean, string apiKey, CancellationToken ct)
+    {
+        var url = $"https://www.googleapis.com/books/v1/volumes?q=isbn:{ean}&key={apiKey}";
+        var response = await client.GetAsync(url, ct);
+        if (response.IsSuccessStatusCode)
+        {
+            var json = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
             if (json.TryGetProperty("items", out var items) && items.GetArrayLength() > 0)
             {
                 var volumeInfo = items[0].GetProperty("volumeInfo");
@@ -256,39 +302,25 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                     var imgUrl = thumb.GetString()?.Replace("http://", "https://");
                     if (!string.IsNullOrEmpty(imgUrl))
                     {
-                        var safeGoogleIp = await GetSafeIpAddressAsync(imgUrl);
+                        var safeGoogleIp = await GetSafeIpAddressAsync(imgUrl, ct);
                         if (safeGoogleIp != null && Uri.TryCreate(imgUrl, UriKind.Absolute, out var gUri))
                         {
-                            try
+                            var request = new HttpRequestMessage(HttpMethod.Get, $"https://{safeGoogleIp}{gUri.PathAndQuery}");
+                            request.Headers.Host = gUri.Host;
+                            var imgResponse = await client.SendAsync(request, ct);
+                            if (imgResponse.IsSuccessStatusCode)
                             {
-                                var request = new HttpRequestMessage(HttpMethod.Get, $"https://{safeGoogleIp}{gUri.PathAndQuery}");
-                                request.Headers.Host = gUri.Host;
-                                var imgResponse = await client.SendAsync(request);
-
-                                Response.Headers.Append("X-Image-Source", "GoogleBooks");
-                                return await SaveAndReturnImage(imgResponse, cachePath);
+                                return (await imgResponse.Content.ReadAsByteArrayAsync(ct), "GoogleBooks");
                             }
-                            catch { }
                         }
                     }
                 }
             }
         }
-        System.IO.File.Create(notFoundPath).Dispose();
-
-        Response.Headers.Append("X-Image-Source", "None-Found-In-Chain");
-        return NotFound();
+        return (null, string.Empty);
     }
 
-    private async Task<IActionResult> SaveAndReturnImage(HttpResponseMessage response, string path)
-    {
-        var content = await response.Content.ReadAsByteArrayAsync();
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        await System.IO.File.WriteAllBytesAsync(path, content);
-        return File(content, "image/jpeg");
-    }
-
-    private async Task<string?> GetSafeIpAddressAsync(string url)
+    private async Task<string?> GetSafeIpAddressAsync(string url, CancellationToken ct)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
         if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return null;
@@ -296,12 +328,12 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         try
         {
-            var addresses = await Dns.GetHostAddressesAsync(uri.Host);
+            var addresses = await Dns.GetHostAddressesAsync(uri.Host, ct);
             foreach (var ip in addresses)
             {
                 byte[] bytes = ip.GetAddressBytes();
 
-                if (ip.AddressFamily == AddressFamily.InterNetwork) // IPv4
+                if (ip.AddressFamily == AddressFamily.InterNetwork)
                 {
                     if (bytes[0] == 10 ||
                        (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
@@ -309,18 +341,17 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                        bytes[0] == 127 ||
                        (bytes[0] == 169 && bytes[1] == 254))
                     {
-                        return null; // Zjištěna interní adresa
+                        return null;
                     }
                 }
-                else if (ip.AddressFamily == AddressFamily.InterNetworkV6) // IPv6
+                else if (ip.AddressFamily == AddressFamily.InterNetworkV6)
                 {
                     if (ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.Equals(IPAddress.IPv6Loopback))
                     {
-                        return null; // Zjištěna interní adresa
+                        return null;
                     }
                 }
 
-                // Pokud narazíme na první bezpečnou adresu, vrátíme ji jako string pro použití
                 return ip.ToString();
             }
         }
@@ -331,7 +362,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         return null;
     }
-    // Pomocná třída pro příjem dat (aby se to netlouklo s plain textem)
+
     public class ReportBookDto
     {
         public string Title { get; set; } = string.Empty;
@@ -349,13 +380,11 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         var titleLower = dto.Title.ToLower().Trim();
 
-        // Ochrana proti spamu a duplicitám: 
-        // Pokud toto zařízení už tuto knihu nahlásilo a ještě není vyřešena, ignorujeme to.
         var alreadyReported = await db.ReportedBooks
             .AnyAsync(r => r.DeviceId == deviceId && r.Title.ToLower() == titleLower && !r.IsResolved);
 
         if (alreadyReported)
-            return Ok(); // Vracíme 200 OK, ať si uživatel na frontendu myslí, že se to poslalo.
+            return Ok();
 
         db.ReportedBooks.Add(new ReportedBook
         {

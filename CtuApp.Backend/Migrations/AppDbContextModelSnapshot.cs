@@ -161,6 +161,8 @@ namespace CtuApp.Backend.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DeviceId");
+
                     b.ToTable("DeviceTokens");
                 });
 
@@ -191,6 +193,34 @@ namespace CtuApp.Backend.Migrations
                     b.ToTable("ReportedBooks");
                 });
 
+            modelBuilder.Entity("CtuApp.Backend.Models.UserStreak", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CurrentFreezes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CurrentStreak")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("lastReadDay")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId");
+
+                    b.ToTable("user_streaks", (string)null);
+                });
+
             modelBuilder.Entity("CtuApp.Backend.Models.User_Book", b =>
                 {
                     b.Property<int>("Id")
@@ -216,6 +246,8 @@ namespace CtuApp.Backend.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BookId");
+
+                    b.HasIndex("DeviceId");
 
                     b.ToTable("user_books", (string)null);
                 });

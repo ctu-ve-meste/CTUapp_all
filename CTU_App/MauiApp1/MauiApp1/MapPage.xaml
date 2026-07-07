@@ -211,6 +211,55 @@
 
             </Grid>
         </Border>
+        <Grid x:Name="TutorialOverlay"
+              IsVisible="False"
+              ZIndex="99"
+              BackgroundColor="#CC000000"
+              RowDefinitions="*, Auto, *">
 
+            <VerticalStackLayout VerticalOptions="End"
+                                 HorizontalOptions="Center"
+                                 Spacing="16"
+                                 Margin="40,0"
+                                 Grid.Row="0">
+
+                <Label Text="📍"
+                       FontSize="52"
+                       HorizontalOptions="Center" />
+
+                <Label Text="Zjisti, co se děje"
+                       FontFamily="BricolageBold"
+                       FontSize="22"
+                       TextColor="#FFFFFF"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="Filtruj akce podle ročníku v panelu nalevo. Kliknutím na špendlík si zobrazíš detaily události a překlikneš se na web."
+                       FontFamily="Merriweather"
+                       FontSize="14"
+                       TextColor="#CCCCCC"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <Border VerticalOptions="Start"
+                    HorizontalOptions="Center"
+                    Margin="0,40,0,0"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
+                    StrokeThickness="0"
+                    Grid.Row="1">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="24" />
+                </Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnTutorialDismissed" />
+                </Border.GestureRecognizers>
+                <Label Text="Jdeme na to"
+                       FontFamily="BricolageBold"
+                       FontSize="16"
+                       TextColor="{StaticResource BrandBlack}"
+                       Margin="32,14" />
+            </Border>
+        </Grid>
     </Grid>
 </ContentPage>

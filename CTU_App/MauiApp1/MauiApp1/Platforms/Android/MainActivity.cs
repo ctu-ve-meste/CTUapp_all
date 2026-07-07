@@ -4,7 +4,7 @@ using Android.OS;
 
 namespace CtuApp
 {
-    [Activity(Theme = "@style/MauiSplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop,
+    [Activity(Theme = "@style/MainTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop,
         ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation |
         ConfigChanges.UiMode | ConfigChanges.ScreenLayout |
         ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
@@ -12,8 +12,6 @@ namespace CtuApp
     {
         protected override void OnCreate(Bundle? savedInstanceState)
         {
-            // Must be before base.OnCreate to prevent InflationException
-            AndroidX.Core.SplashScreen.SplashScreen.InstallSplashScreen(this);
             base.OnCreate(savedInstanceState);
             CreateNotificationChannel(); // ✅ Just call it once, here
         }

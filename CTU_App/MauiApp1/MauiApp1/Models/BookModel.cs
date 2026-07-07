@@ -6,9 +6,6 @@ public class Book
     public string? Ean { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public string DisplayDescription => string.IsNullOrWhiteSpace(Description)
-        ? "Bez popisu"
-        : Description;
 
     // Přidán automatický přepínač URL
 #if DEBUG
@@ -16,8 +13,6 @@ public class Book
 #else
     private const string BaseApiUrl = "https://cvm.vzdyonline.cz/api";
 #endif
-
-    public string ImageUrl => $"{BaseApiUrl}/books/cover/{Ean}";
 
     public string DisplayCover
     {

@@ -1,7 +1,8 @@
 ﻿using CtuApp.Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore; // TENTO ŘÁDEK TADY MUSÍ BÝT
+using Microsoft.EntityFrameworkCore;
+
 namespace CtuApp.Backend.Controllers
 {
     [ApiController]
@@ -16,11 +17,11 @@ namespace CtuApp.Backend.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Akce>>> GetAkce()
+        public async Task<ActionResult<IEnumerable<Akce>>> GetAkce(CancellationToken ct)
         {
-            // Nyní už kompilátor ToListAsync() uvidí
-            return await _context.Akce.ToListAsync();
+            return await _context.Akce.ToListAsync(ct);
         }
+
         [HttpPost]
         public async Task<ActionResult<Akce>> PostAkce(Akce akce)
         {
@@ -28,7 +29,7 @@ namespace CtuApp.Backend.Controllers
             await _context.SaveChangesAsync();
             return CreatedAtAction(nameof(GetAkce), new { id = akce.Id }, akce);
         }
-        // UPRAVIT EXISTUJÍCÍ AKCI
+
         [HttpPut("{id}")]
         public async Task<IActionResult> PutAkce(int id, Akce akce)
         {
@@ -48,7 +49,6 @@ namespace CtuApp.Backend.Controllers
             return NoContent();
         }
 
-        // SMAZAT AKCI
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteAkce(int id)
         {
@@ -63,18 +63,18 @@ namespace CtuApp.Backend.Controllers
 
         [AllowAnonymous]
         [HttpGet("image/{jmenoSouboru}")]
-        public async Task<IActionResult> GetAkceImage(string jmenoSouboru)
+        public async Task<IActionResult> GetAkceImage(string jmenoSouboru, CancellationToken ct)
         {
-            // Použijeme stejnou strukturu cest jako u obálek knih
             var baseDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "akce_fotky"));
-            var filePath = Path.GetFullPath(Path.Combine(baseDir, jmenoSouboru));
+            var cleanFileName = Path.GetFileName(jmenoSouboru);
+            var filePath = Path.GetFullPath(Path.Combine(baseDir, cleanFileName));
 
-            if (!System.IO.File.Exists(filePath))
+            if (!filePath.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(filePath))
             {
                 return NotFound();
             }
 
-            return File(await System.IO.File.ReadAllBytesAsync(filePath), "image/jpg");
+            return File(await System.IO.File.ReadAllBytesAsync(filePath, ct), "image/jpg");
         }
     }
 }

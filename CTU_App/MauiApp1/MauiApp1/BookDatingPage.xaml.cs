@@ -18,9 +18,6 @@ public partial class BookDatingPage : ContentPage
     private const string LastDateKey = "LastSwipeDate";
     private const string TutorialKey = "HasSeenDatingTutorial";
 
-    private static Dictionary<int, byte[]> _memoryCoversCache = new();
-    private static readonly HttpClient _sharedClient = new HttpClient();
-
     public BookDatingPage(BookApiService apiService)
     {
         InitializeComponent();
@@ -80,7 +77,6 @@ public partial class BookDatingPage : ContentPage
             _isBatchLoaded = false;
             _activeBooks.Clear();
             _batchDate = DateTime.Today;
-            _memoryCoversCache.Clear();
         }
 
         await LoadBooks();
@@ -94,7 +90,6 @@ public partial class BookDatingPage : ContentPage
         {
             _isBatchLoaded = false;
             _activeBooks.Clear();
-            _memoryCoversCache.Clear();
             MainThread.BeginInvokeOnMainThread(() => CardStackGrid.Children.Clear());
         }
 
@@ -141,7 +136,6 @@ public partial class BookDatingPage : ContentPage
 
             var rnd = new Random();
             _activeBooks = filtered.OrderBy(x => rnd.Next()).Take(15).ToList();
-            await PreloadCoversToMemoryAsync(_activeBooks);
             _isBatchLoaded = true;
 
             await RenderCards();
@@ -150,29 +144,6 @@ public partial class BookDatingPage : ContentPage
         {
             ShowEmptyState($"Chyba: {ex.Message}");
         }
-    }
-
-    private async Task PreloadCoversToMemoryAsync(List<Book> books)
-    {
-        var tasks = books.Select(async book =>
-        {
-            if (book.DisplayCover == "no_cover.png") return;
-
-            try
-            {
-                var bytes = await _sharedClient.GetByteArrayAsync(book.DisplayCover);
-                lock (_memoryCoversCache)
-                {
-                    _memoryCoversCache[book.Id] = bytes;
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Nelze stáhnout obálku do RAM (ID: {book.Id}): {ex.Message}");
-            }
-        });
-
-        await Task.WhenAll(tasks);
     }
 
     private void ShowEmptyState(string? alertMessage = null)
@@ -256,15 +227,12 @@ public partial class BookDatingPage : ContentPage
         var grid = new Grid();
 
         // ── Cover image ────────────────────────────────────────────────────────
-        ImageSource imageSource;
-        if (_memoryCoversCache.TryGetValue(book.Id, out var imageBytes))
+        var imageSource = new UriImageSource
         {
-            imageSource = ImageSource.FromStream(() => new MemoryStream(imageBytes));
-        }
-        else
-        {
-            imageSource = ImageSource.FromUri(new Uri(book.DisplayCover));
-        }
+            Uri = new Uri(book.DisplayCover),
+            CachingEnabled = true,
+            CacheValidity = TimeSpan.FromDays(7)
+        };
 
         var image = new Image { Source = imageSource, Aspect = Aspect.AspectFill };
         grid.Children.Add(image);
@@ -332,16 +300,14 @@ public partial class BookDatingPage : ContentPage
         grid.Children.Add(textStack);
 
         // ── STAMP: "CHCI ČÍST" (green, top-left, tilted left) ─────────────────
-        // Opacity starts at 0; PanUpdated drives it based on rightward swipe.
-        // ── STAMP: "CHCI ČÍST" (green, top-left, tilted left) ─────────────────
         var likeStamp = new Border
         {
             HorizontalOptions = LayoutOptions.Start,
             VerticalOptions = LayoutOptions.Start,
-            Margin = new Thickness(30, 60, 0, 0), // Posunuto níže a více do středu
+            Margin = new Thickness(30, 60, 0, 0),
             BackgroundColor = Colors.Transparent,
             Stroke = Color.FromArgb("#4CAF50"),
-            StrokeThickness = 6, // Tlustší rámeček
+            StrokeThickness = 6,
             Rotation = -15,
             Opacity = 0,
             InputTransparent = true,
@@ -351,9 +317,9 @@ public partial class BookDatingPage : ContentPage
         {
             Text = "CHCI ČÍST",
             FontFamily = "BricolageBold",
-            FontSize = 36, // Mnohem větší text
+            FontSize = 36,
             TextColor = Color.FromArgb("#4CAF50"),
-            Margin = new Thickness(16, 8) // Větší mezera mezi textem a rámečkem
+            Margin = new Thickness(16, 8)
         };
         grid.Children.Add(likeStamp);
 
@@ -362,10 +328,10 @@ public partial class BookDatingPage : ContentPage
         {
             HorizontalOptions = LayoutOptions.End,
             VerticalOptions = LayoutOptions.Start,
-            Margin = new Thickness(0, 60, 30, 0), // Posunuto níže a více do středu
+            Margin = new Thickness(0, 60, 30, 0),
             BackgroundColor = Colors.Transparent,
             Stroke = Color.FromArgb("#FF6B6B"),
-            StrokeThickness = 6, // Tlustší rámeček
+            StrokeThickness = 6,
             Rotation = 15,
             Opacity = 0,
             InputTransparent = true,
@@ -375,7 +341,7 @@ public partial class BookDatingPage : ContentPage
         {
             Text = "ZAHODIT",
             FontFamily = "BricolageBold",
-            FontSize = 36, // Mnohem větší text
+            FontSize = 36,
             TextColor = Color.FromArgb("#FF6B6B"),
             Margin = new Thickness(16, 8)
         };
@@ -383,12 +349,7 @@ public partial class BookDatingPage : ContentPage
 
         border.Content = grid;
 
-        // Store stamp references in the card's tag so OnPanUpdated can reach them
-        // We use a simple tuple via the AutomationId trick — instead we'll use
-        // the Tag property via a tiny wrapper object.
         border.AutomationId = $"card_{book.Id}";
-        // We attach the stamps directly via the card's resources dictionary for
-        // reliable retrieval without reflection.
         border.Resources = new ResourceDictionary
         {
             { "LikeStamp", likeStamp },
@@ -399,6 +360,7 @@ public partial class BookDatingPage : ContentPage
         var tapGesture = new TapGestureRecognizer();
         tapGesture.Tapped += async (s, e) =>
         {
+            book.StatusIndex = -1;
             await Navigation.PushAsync(new BookDetailPage(book, _apiService));
         };
         border.GestureRecognizers.Add(tapGesture);
@@ -412,14 +374,12 @@ public partial class BookDatingPage : ContentPage
 
     // ── Pan handler ───────────────────────────────────────────────────────────
 
-    // Threshold at which stamps reach full opacity (matches swipe-commit threshold of 80pt).
     private const double StampFullOpacityAt = 120.0;
 
     private void OnPanUpdated(object sender, PanUpdatedEventArgs e)
     {
         var card = (Border)sender;
 
-        // Retrieve stamps attached during card creation
         Border? likeStamp = null;
         Border? nopeStamp = null;
         if (card.Resources.TryGetValue("LikeStamp", out var ls)) likeStamp = ls as Border;
@@ -435,8 +395,6 @@ public partial class BookDatingPage : ContentPage
                 double absX = Math.Abs(e.TotalX);
                 card.Opacity = Math.Max(0.5, 1 - (absX / 500));
 
-                // Drive stamp opacities — only the relevant stamp fades in,
-                // the other is kept at 0 so they never overlap.
                 double stampOpacity = Math.Clamp(absX / StampFullOpacityAt, 0, 1);
 
                 if (likeStamp != null)
@@ -458,7 +416,7 @@ public partial class BookDatingPage : ContentPage
                 }
                 else
                 {
-                    // Snap back — reset everything including stamps
+                    // Snap back
                     card.TranslateTo(0, 0, 200, Easing.SpringOut);
                     card.RotateTo(0, 200, Easing.SpringOut);
                     card.FadeTo(1, 200);

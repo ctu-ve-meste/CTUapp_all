@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CtuApp.Backend.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260507121235_AddExplicitBookAuthor")]
-    partial class AddExplicitBookAuthor
+    [Migration("20260704195553_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -24,6 +24,47 @@ namespace CtuApp.Backend.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Book", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Ean")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Publisher")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Series")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ean")
+                        .IsUnique();
+
+                    b.ToTable("books", (string)null);
+                });
 
             modelBuilder.Entity("CtuApp.Backend.Models.Akce", b =>
                 {
@@ -87,41 +128,6 @@ namespace CtuApp.Backend.Migrations
                     b.ToTable("authors", (string)null);
                 });
 
-            modelBuilder.Entity("CtuApp.Backend.Models.Book", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Description")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Ean")
-                        .HasColumnType("text");
-
-                    b.Property<string>("ImageUrl")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Publisher")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Ean")
-                        .IsUnique();
-
-                    b.ToTable("books", (string)null);
-                });
-
             modelBuilder.Entity("CtuApp.Backend.Models.BookAuthor", b =>
                 {
                     b.Property<int>("BookId")
@@ -148,13 +154,74 @@ namespace CtuApp.Backend.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Token")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DeviceId");
+
                     b.ToTable("DeviceTokens");
+                });
+
+            modelBuilder.Entity("CtuApp.Backend.Models.ReportedBook", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsResolved")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("ReportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ReportedBooks");
+                });
+
+            modelBuilder.Entity("CtuApp.Backend.Models.UserStreak", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CurrentFreezes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CurrentStreak")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("lastReadDay")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId");
+
+                    b.ToTable("user_streaks", (string)null);
                 });
 
             modelBuilder.Entity("CtuApp.Backend.Models.User_Book", b =>
@@ -183,6 +250,8 @@ namespace CtuApp.Backend.Migrations
 
                     b.HasIndex("BookId");
 
+                    b.HasIndex("DeviceId");
+
                     b.ToTable("user_books", (string)null);
                 });
 
@@ -194,7 +263,7 @@ namespace CtuApp.Backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("CtuApp.Backend.Models.Book", "Book")
+                    b.HasOne("Book", "Book")
                         .WithMany("BookAuthors")
                         .HasForeignKey("BookId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -207,7 +276,7 @@ namespace CtuApp.Backend.Migrations
 
             modelBuilder.Entity("CtuApp.Backend.Models.User_Book", b =>
                 {
-                    b.HasOne("CtuApp.Backend.Models.Book", "Book")
+                    b.HasOne("Book", "Book")
                         .WithMany()
                         .HasForeignKey("BookId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -216,12 +285,12 @@ namespace CtuApp.Backend.Migrations
                     b.Navigation("Book");
                 });
 
-            modelBuilder.Entity("CtuApp.Backend.Models.Author", b =>
+            modelBuilder.Entity("Book", b =>
                 {
                     b.Navigation("BookAuthors");
                 });
 
-            modelBuilder.Entity("CtuApp.Backend.Models.Book", b =>
+            modelBuilder.Entity("CtuApp.Backend.Models.Author", b =>
                 {
                     b.Navigation("BookAuthors");
                 });
