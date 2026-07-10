@@ -18,7 +18,6 @@
         android:allowBackup="true"
         android:icon="@mipmap/appicon"
         android:supportsRtl="true"
-        android:label="CtuApp"
 		android:networkSecurityConfig="@xml/network_security_config"
         android:fullBackupContent="@xml/backup_rules">
 
@@ -34,5 +33,8 @@
 		<meta-data
 			android:name="com.google.firebase.messaging.default_notification_color"
 			android:resource="@color/notif_accent" />
+		<meta-data
+			android:name="firebase_messaging_auto_init_enabled"
+			android:value="false" />
 	</application>
 </manifest>

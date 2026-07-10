@@ -17,12 +17,14 @@ public partial class MainPage : ContentPage
     int StreakFrezes = 1;
     readonly List<Border> _calendarCells = [];
     readonly BookApiService _bookApiService;
+    readonly DeviceRegistrationService _deviceRegistrationService;
     private readonly IDispatcherTimer _fireTimer;
 
-    public MainPage(BookApiService bookApiService)
+    public MainPage(BookApiService bookApiService, DeviceRegistrationService deviceRegistrationService)
     {
         InitializeComponent();
         _bookApiService = bookApiService;
+        _deviceRegistrationService = deviceRegistrationService;
 
         // 1. STATICKÉ UI (Hrubá stavba)
         string[] dayNames = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
@@ -74,6 +76,12 @@ public partial class MainPage : ContentPage
     {
         base.OnAppearing();
         _fireTimer.Start();
+
+        // Safety net for the very first launch: if consent was granted mid-session,
+        // App.OnStart already returned early (AgreedToLegal wasn't set yet at that
+        // point) and FCM device registration never ran that session. This call is
+        // idempotent and cheap once already done — it's a no-op in every other case.
+        _ = _deviceRegistrationService.EnsureRegisteredAsync();
 
         if (await LocalNotificationCenter.Current.AreNotificationsEnabled() == false)
         {

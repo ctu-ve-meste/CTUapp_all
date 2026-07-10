@@ -8,8 +8,6 @@ namespace CtuApp;
 
 public static class MauiProgram
 {
-    // Centralized backend base URL — single source of truth used by BookApiService,
-    // FirebaseService and MapPage instead of three separate hardcoded #if DEBUG blocks.
 #if DEBUG
     public const string ApiBaseUrl = "https://cvm.vzdyonline.cz/api";
 #else
@@ -36,24 +34,18 @@ public static class MauiProgram
                     });
         builder.ConfigureEssentials();
 
-        // --- HttpClientFactory ---------------------------------------------------
-        // One named, pooled client shared by every consumer that talks to the CtuApp API.
-        // The factory owns the SocketsHttpHandler pool behind this — see explanation below.
         builder.Services.AddHttpClient("CtuApi", client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);
         });
-
-        // Bridge registration: lets any class — including Singletons like BookApiService
-        // and FirebaseService, and Pages like MapPage — take a plain "HttpClient httpClient"
-        // constructor parameter and still receive a factory-managed, pooled client instead
-        // of "new HttpClient()". Resolved once per consumer's own lifetime.
         builder.Services.AddTransient(sp =>
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("CtuApi"));
 
         builder.Services.AddSingleton<FirebaseService>();
         builder.Services.AddSingleton<BookApiService>();
+        builder.Services.AddSingleton<DeviceRegistrationService>();
         builder.Services.AddSingleton<App>();
+        builder.Services.AddTransient<ConsentPage>();
         builder.Services.AddTransient<BookDatingPage>();
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<MapPage>();
@@ -84,12 +76,14 @@ public static class MauiProgram
         {
             events.AddAndroid(android => android.OnCreate((activity, bundle) =>
             {
-                // Inicializace Firebase pro Android
-                Firebase.FirebaseApp.InitializeApp(activity);
+                // Spustit Firebase při startu aplikace POUZE pokud už uživatel souhlasil
+                if (Preferences.Get("AgreedToLegal", false))
+                {
+                    Firebase.FirebaseApp.InitializeApp(activity);
+                }
             }));
         });
 
-        // Registrace samotné služby notifikací
         builder.Services.AddSingleton(CrossFirebaseCloudMessaging.Current);
         return builder;
     }

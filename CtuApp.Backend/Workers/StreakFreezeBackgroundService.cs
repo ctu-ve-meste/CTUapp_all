@@ -57,7 +57,7 @@ public class StreakFreezeBackgroundService(
 
         // Změna: Bereme všechny, co včera nečetli (i ty bez mrazíků)
         var atRiskUsers = await db.UserStreaks
-            .Where(s => s.lastReadDay.Date == yesterday && s.CurrentFreezes >= 0)
+            .Where(s => s.lastReadDay.Date == yesterday && s.CurrentFreezes >= 0 && s.CurrentStreak > 0)
             .ToListAsync(ct);
 
         if (atRiskUsers.Count == 0)

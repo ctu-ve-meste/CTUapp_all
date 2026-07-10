@@ -1,18 +1,16 @@
 ﻿using CtuApp.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Maps.Handlers;
 
 namespace CtuApp;
 
 public partial class App : Application
 {
-    private readonly BookApiService _bookApiService;
-    private readonly FirebaseService _firebaseService;
-    private bool _isRegisteredInSession = false;
+    private readonly DeviceRegistrationService _deviceRegistrationService;
 
-    public App(BookApiService bookApiService, FirebaseService firebaseService)
+    public App(DeviceRegistrationService deviceRegistrationService, IServiceProvider serviceProvider)
     {
-        _bookApiService = bookApiService;
-        _firebaseService = firebaseService;
+        _deviceRegistrationService = deviceRegistrationService;
 
         InitializeComponent();
         ThemeService.InitializeTheme();
@@ -40,21 +38,14 @@ public partial class App : Application
 #endif
             }
         });
-
-        // ── Consent gate ────────────────────────────────────────────────
-        // Show the ToS / Privacy Policy screen on first launch.
-        // Once the user taps "Souhlasím", AgreedToLegal is persisted and
-        // they never see this screen again (unless app data is cleared).
         bool hasAgreed = Preferences.Get("AgreedToLegal", false);
-        MainPage = hasAgreed ? new AppShell() : new ConsentPage();
+        MainPage = hasAgreed ? new AppShell() : serviceProvider.GetRequiredService<ConsentPage>();
     }
 
     protected override async void OnStart()
     {
         base.OnStart();
 
-        // Skip network registration if the user hasn't consented yet —
-        // AppShell (and therefore the API calls) only exist after consent.
         if (!Preferences.Get("AgreedToLegal", false))
             return;
 
@@ -64,8 +55,6 @@ public partial class App : Application
             Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
             return;
         }
-
-        await TryRegisterDeviceAsync();
     }
 
     private void ShowNoInternetAlert()
@@ -84,25 +73,10 @@ public partial class App : Application
 
     private async void OnConnectivityChanged(object sender, ConnectivityChangedEventArgs e)
     {
-        if (e.NetworkAccess == NetworkAccess.Internet && !_isRegisteredInSession)
+        if (e.NetworkAccess == NetworkAccess.Internet && !_deviceRegistrationService.IsRegisteredInSession)
         {
             Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;
-            await TryRegisterDeviceAsync();
-        }
-    }
-
-    private async Task TryRegisterDeviceAsync()
-    {
-        try
-        {
-            await _bookApiService.EnsureAuthenticatedAsync();
-            await _firebaseService.RegisterDeviceAsync();
-            _isRegisteredInSession = true;
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[App Registration Chyba]: {ex.Message}");
-            Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
+            await _deviceRegistrationService.EnsureRegisteredAsync();
         }
     }
 }

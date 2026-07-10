@@ -3,7 +3,7 @@
 	<PropertyGroup>
 		<TargetFrameworks>net9.0-android35.0</TargetFrameworks>
 		<ErrorOnDuplicateJavaClasses>false</ErrorOnDuplicateJavaClasses>
-		<OutputType>Exe</OutputType>
+		<OutputType>exe</OutputType>
 		<RootNamespace>CtuApp</RootNamespace>
 		<UseMaui>true</UseMaui>
 		<SingleProject>true</SingleProject>
@@ -11,7 +11,7 @@
 		<Nullable>enable</Nullable>
 
 		<AndroidPackageFormat>aab</AndroidPackageFormat>
-		<ApplicationTitle>CtuApp</ApplicationTitle>
+		<ApplicationTitle>Knižní seznamka a deník</ApplicationTitle>
 
 		<FirebaseCrashlyticsEnabled>false</FirebaseCrashlyticsEnabled>
 		<ApplicationId>cz.ctuvemeste.app</ApplicationId>
@@ -39,6 +39,7 @@
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+		<ApplicationId>cz.ctuvemeste.app.dev</ApplicationId>
 		<ApplicationTitle>Čtu (DEV)</ApplicationTitle>
 	</PropertyGroup>
 
@@ -52,8 +53,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Remove="Platforms\Android\google-services.json" />
-	  <None Remove="Platforms\Android\Resources\xml\network_security_config.xml" />
+		<None Remove="Platforms\Android\google-services.json" />
+		<None Remove="Platforms\Android\Resources\xml\network_security_config.xml" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -75,50 +76,50 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Compile Update="BookDatingPage.xaml.cs">
-	    <DependentUpon>BookDatingPage.xaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="Controls\BottomNavBar.xaml.cs">
-	    <DependentUpon>BottomNavBar.xaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="MojeKnihyPage.xaml.cs">
-	    <DependentUpon>MojeKnihyPage.xaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="BookDetailPage.xaml.cs">
-	    <DependentUpon>BookDetailPage.xaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="ConstentPage.xaml.cs">
-	    <DependentUpon>ConstentPage.xaml</DependentUpon>
-	  </Compile>
-	  <Compile Update="SettingsPage.xaml.cs">
-	    <DependentUpon>SettingsPage.xaml</DependentUpon>
-	  </Compile>
+		<Compile Update="BookDatingPage.xaml.cs">
+			<DependentUpon>BookDatingPage.xaml</DependentUpon>
+		</Compile>
+		<Compile Update="Controls\BottomNavBar.xaml.cs">
+			<DependentUpon>BottomNavBar.xaml</DependentUpon>
+		</Compile>
+		<Compile Update="MojeKnihyPage.xaml.cs">
+			<DependentUpon>MojeKnihyPage.xaml</DependentUpon>
+		</Compile>
+		<Compile Update="BookDetailPage.xaml.cs">
+			<DependentUpon>BookDetailPage.xaml</DependentUpon>
+		</Compile>
+		<Compile Update="ConstentPage.xaml.cs">
+			<DependentUpon>ConstentPage.xaml</DependentUpon>
+		</Compile>
+		<Compile Update="SettingsPage.xaml.cs">
+			<DependentUpon>SettingsPage.xaml</DependentUpon>
+		</Compile>
 	</ItemGroup>
 
 	<ItemGroup>
-	  <MauiXaml Update="BookDatingPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="Controls\BottomNavBar.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="MojeKnihyPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="BookDetailPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="ConstentPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
+		<MauiXaml Update="BookDatingPage.xaml">
+			<Generator>MSBuild:Compile</Generator>
+		</MauiXaml>
+		<MauiXaml Update="Controls\BottomNavBar.xaml">
+			<Generator>MSBuild:Compile</Generator>
+		</MauiXaml>
+		<MauiXaml Update="MojeKnihyPage.xaml">
+			<Generator>MSBuild:Compile</Generator>
+		</MauiXaml>
+		<MauiXaml Update="BookDetailPage.xaml">
+			<Generator>MSBuild:Compile</Generator>
+		</MauiXaml>
+		<MauiXaml Update="ConstentPage.xaml">
+			<Generator>MSBuild:Compile</Generator>
+		</MauiXaml>
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Folder Include="Platforms\Android\Resources\drawable\" />
+		<Folder Include="Platforms\Android\Resources\drawable\" />
 	</ItemGroup>
 
 	<ItemGroup>
-	  <GoogleServicesJson Include="Platforms\Android\google-services.json" />
+		<GoogleServicesJson Include="Platforms\Android\google-services.json" />
 	</ItemGroup>
 
 </Project>

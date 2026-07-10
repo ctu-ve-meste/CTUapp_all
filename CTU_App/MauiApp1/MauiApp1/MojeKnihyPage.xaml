@@ -227,7 +227,7 @@
                                         <Border Padding="12,0"
                                             StrokeThickness="0"
                                             HorizontalOptions="Start"
-                                            HeightRequest="34"
+                                            MinimumHeightRequest="34"
                                             BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceSubtleDark}}">
                                             <Border.StrokeShape>
                                                 <RoundRectangle CornerRadius="17" />

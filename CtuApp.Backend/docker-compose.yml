@@ -19,6 +19,7 @@ services:
       - Kosmas__CustomerId=${KOSMAS_ID}
       - GoogleBooks__ApiKey=${GOOGLE_BOOKS_API_KEY}
       - Jwt__Key=${JWT_KEY}
+      - Admin__WebPassword=${ADMIN_WEB_PASSWORD}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro

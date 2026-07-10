@@ -10,6 +10,7 @@ public class BookApiService
     private readonly HttpClient _httpClient;
     private const string BaseUrl = CtuApp.MauiProgram.ApiBaseUrl;
     private readonly SemaphoreSlim _authLock = new(1, 1);
+    private readonly SemaphoreSlim _pushTokenLock = new(1, 1);
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
@@ -22,7 +23,13 @@ public class BookApiService
     }
     public async Task EnsureAuthenticatedAsync()
     {
-        // 1. Fast path
+        // 1. ZÁMEK: Nikdy neregistrovat uživatele, pokud ještě nesouhlasil s podmínkami
+        if (!Preferences.Get("AgreedToLegal", false))
+        {
+            return;
+        }
+
+        // 2. Fast path
         var token = Preferences.Get("DeviceJwtToken", string.Empty);
         if (!string.IsNullOrEmpty(token))
         {
@@ -30,11 +37,11 @@ public class BookApiService
             return;
         }
 
-        // 2. Zámek pro souběžná volání
+        // 3. Zámek pro souběžná volání
         await _authLock.WaitAsync();
         try
         {
-            // Double-check (vlákno před námi už mohlo token získat)
+            // Zbytek vaší původní logiky...
             token = Preferences.Get("DeviceJwtToken", string.Empty);
 
             if (string.IsNullOrEmpty(token))
@@ -44,7 +51,6 @@ public class BookApiService
 
                 if (response.IsSuccessStatusCode)
                 {
-                    // CHYBĚJÍCÍ LOGIKA: Přečtení a uložení nového tokenu
                     var result = await response.Content.ReadFromJsonAsync<TokenResponse>(_jsonOptions);
                     token = result?.Token;
 
@@ -60,7 +66,6 @@ public class BookApiService
             _authLock.Release();
         }
 
-        // 3. Nastavení hlavičky pro aktuální volání
         if (!string.IsNullOrEmpty(token))
         {
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -156,17 +161,44 @@ public class BookApiService
     }
     public async Task<bool> RegisterPushTokenAsync(string pushToken)
     {
+        // Ochrana před Firebase TokenChanged eventem během Consent Page
+        if (!Preferences.Get("AgreedToLegal", false))
+        {
+            return false;
+        }
+
+        await _pushTokenLock.WaitAsync();
         try
         {
+            var lastRegistered = Preferences.Get("LastRegisteredFcmToken", string.Empty);
+            if (!string.IsNullOrEmpty(lastRegistered) && lastRegistered == pushToken)
+            {
+                return true;
+            }
+
             await EnsureAuthenticatedAsync();
             var url = $"{BaseUrl}/device/register";
             var response = await _httpClient.PostAsJsonAsync(url, pushToken);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Preferences.Set("LastRegisteredFcmToken", pushToken);
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"[DEVICE REGISTER CHYBA]: {response.StatusCode}");
+            }
+
             return response.IsSuccessStatusCode;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Chyba při registraci push tokenu: {ex.Message}");
             return false;
+        }
+        finally
+        {
+            _pushTokenLock.Release();
         }
     }
     public class TokenResponse { public string? Token { get; set; } }

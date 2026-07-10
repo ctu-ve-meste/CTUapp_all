@@ -114,7 +114,7 @@
 
                 <Border Stroke="#FF6B6B"
                         StrokeThickness="2"
-                        BackgroundColor="Transparent"
+                        Padding="10,5" BackgroundColor="Transparent"
                         HorizontalOptions="Center">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="6" />
@@ -122,8 +122,7 @@
                     <Label Text="ZAHODIT"
                            FontFamily="BricolageBold"
                            FontSize="16"
-                           TextColor="#FF6B6B"
-                           Margin="10,5" />
+                           TextColor="#FF6B6B" />
                 </Border>
             </VerticalStackLayout>
 
@@ -143,7 +142,7 @@
 
                 <Border Stroke="#4CAF50"
                         StrokeThickness="2"
-                        BackgroundColor="Transparent"
+                        Padding="10,5" BackgroundColor="Transparent"
                         HorizontalOptions="Center">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="6" />
@@ -151,8 +150,7 @@
                     <Label Text="CHCI ČÍST"
                            FontFamily="BricolageBold"
                            FontSize="16"
-                           TextColor="#4CAF50"
-                           Margin="10,5" />
+                           TextColor="#4CAF50" />
                 </Border>
             </VerticalStackLayout>
 

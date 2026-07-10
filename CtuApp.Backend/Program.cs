@@ -143,6 +143,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseStaticFiles();
 app.MapControllers();
 
 // Automatické vytvoření/update schématu v Postgresu

@@ -1,20 +1,22 @@
-﻿using CtuApp;
+﻿using CtuApp.Services;
 using Plugin.Firebase.CloudMessaging;
 using Plugin.Firebase.CloudMessaging.EventArgs;
 using Plugin.LocalNotification;
 using Plugin.LocalNotification.AndroidOption;
-using System.Net.Http.Headers;
-using System.Text;
+
+namespace CtuApp;
+
 public class FirebaseService
 {
-    private readonly HttpClient _httpClient;
-    private const string BaseUrl = MauiProgram.ApiBaseUrl;
+    private readonly BookApiService _bookApiService;
     private static int _notificationId = 1000;
 
-    public FirebaseService(HttpClient httpClient)
+    public FirebaseService(BookApiService bookApiService)
     {
-        _httpClient = httpClient;
+        _bookApiService = bookApiService;
         CrossFirebaseCloudMessaging.Current.NotificationReceived += OnNotificationReceived;
+
+        CrossFirebaseCloudMessaging.Current.TokenChanged += OnTokenChanged;
     }
 
     private void OnNotificationReceived(object? sender, FCMNotificationReceivedEventArgs e)
@@ -36,44 +38,52 @@ public class FirebaseService
         LocalNotificationCenter.Current.Show(request);
     }
 
-    public async Task RegisterDeviceAsync()
+    private async void OnTokenChanged(object? sender, FCMTokenChangedEventArgs e)
+    { 
+        if (!string.IsNullOrEmpty(e.Token))
+        {
+            System.Diagnostics.Debug.WriteLine("DEBUG: FCM TokenChanged, re-registering s backendem...");
+            await _bookApiService.RegisterPushTokenAsync(e.Token);
+        }
+    }
+    public async Task<bool> RegisterDeviceAsync()
     {
         try
         {
             System.Diagnostics.Debug.WriteLine("DEBUG: Startuji registraci Firebase...");
             await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
-            var token = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
-            System.Diagnostics.Debug.WriteLine($"DEBUG: Získaný token: {token}");
 
-            if (!string.IsNullOrEmpty(token))
+            string? token = null;
+            for (int attempt = 1; attempt <= 3 && string.IsNullOrEmpty(token); attempt++)
             {
-                // Získání JWT tokenu z úložiště zařízení
-                var jwtToken = Preferences.Get("DeviceJwtToken", string.Empty);
-
-                if (string.IsNullOrEmpty(jwtToken))
+                try
                 {
-                    System.Diagnostics.Debug.WriteLine("DEBUG: FATAL ERROR - Chybí JWT token, nelze registrovat FCM token na backendu.");
-                    return; // Backend by nás stejně vyrazil (401 Unauthorized)
+                    token = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"DEBUG: GetTokenAsync pokus {attempt} selhal: {ex.Message}");
                 }
 
-                // Přidání JWT tokenu do hlavičky požadavku (na factory-backed klientovi)
-                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwtToken);
-
-                var content = new StringContent(
-                    $"\"{token}\"",
-                    Encoding.UTF8,
-                    "application/json");
-
-                var url = $"{BaseUrl}/Device/register";
-
-                var response = await _httpClient.PostAsync(url, content);
-
-                System.Diagnostics.Debug.WriteLine($"DEBUG: Server odpověděl: {response.StatusCode}");
+                if (string.IsNullOrEmpty(token) && attempt < 3)
+                    await Task.Delay(TimeSpan.FromSeconds(attempt * 2));
             }
+
+            System.Diagnostics.Debug.WriteLine($"DEBUG: Získaný token: {token}");
+
+            if (string.IsNullOrEmpty(token))
+            {
+                System.Diagnostics.Debug.WriteLine("DEBUG: FCM token nedostupný ani po opakovaných pokusech.");
+                return false;
+            }
+            bool success = await _bookApiService.RegisterPushTokenAsync(token);
+            System.Diagnostics.Debug.WriteLine($"DEBUG: Registrace FCM tokenu na backendu: {(success ? "OK" : "SELHALA")}");
+            return success;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"DEBUG: FATAL ERROR: {ex.Message}");
+            return false;
         }
     }
 }

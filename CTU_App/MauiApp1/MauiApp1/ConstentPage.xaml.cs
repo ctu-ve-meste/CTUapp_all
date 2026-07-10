@@ -2,9 +2,12 @@ namespace CtuApp;
 
 public partial class ConsentPage : ContentPage
 {
-    public ConsentPage()
+    private readonly Services.DeviceRegistrationService _deviceRegistrationService;
+
+    public ConsentPage(Services.DeviceRegistrationService deviceRegistrationService)
     {
         InitializeComponent();
+        _deviceRegistrationService = deviceRegistrationService;
     }
 
     private async void OnPrivacyTapped(object sender, TappedEventArgs e)
@@ -15,12 +18,18 @@ public partial class ConsentPage : ContentPage
 
     private void OnAgreeClicked(object sender, EventArgs e)
     {
-        // Persist consent — checked on every subsequent launch
         Preferences.Set("AgreedToLegal", true);
 
-        // Replace this page with the full app shell
-        // Using Application.Current.MainPage avoids pushing ConsentPage
-        // onto a navigation stack the user could pop back to
+        // Manuální inicializace Firebase těsně po udělení souhlasu (pro platformu Android)
+#if ANDROID
+        var activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;
+        if (activity != null)
+        {
+            Firebase.FirebaseApp.InitializeApp(activity);
+        }
+#endif
+
         Application.Current.MainPage = new AppShell();
+        _ = _deviceRegistrationService.EnsureRegisteredAsync();
     }
 }
