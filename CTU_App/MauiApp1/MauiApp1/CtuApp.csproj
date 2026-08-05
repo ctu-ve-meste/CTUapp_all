@@ -16,8 +16,8 @@
 		<FirebaseCrashlyticsEnabled>false</FirebaseCrashlyticsEnabled>
 		<ApplicationId>cz.ctuvemeste.app</ApplicationId>
 
-		<ApplicationDisplayVersion>1.8</ApplicationDisplayVersion>
-		<ApplicationVersion>8</ApplicationVersion>
+		<ApplicationDisplayVersion>1.10</ApplicationDisplayVersion>
+		<ApplicationVersion>10</ApplicationVersion>
 
 		<WindowsPackageType>None</WindowsPackageType>
 
@@ -32,6 +32,7 @@
 		<PublishTrimmed>true</PublishTrimmed>
 		<RunAOTCompilation>true</RunAOTCompilation>
 		<AndroidEnableProfiledAot>true</AndroidEnableProfiledAot>
+		<RuntimeIdentifiers>android-arm;android-arm64</RuntimeIdentifiers>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net9.0-android|AnyCPU'">

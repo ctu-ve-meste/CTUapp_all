@@ -16,26 +16,26 @@
              ROW 0 — Accent header band + search bar + filter chips
              ══════════════════════════════════════════════════════════════ -->
         <Grid Grid.Row="0"
-              RowDefinitions="Auto, Auto, Auto"
+              RowDefinitions="Auto, Auto"
               BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
               ZIndex="2">
 
             <!-- Page title inside the accent band -->
             <Label Grid.Row="0"
-                   Text="Moje knihy"
+                   Text="Databáze knih"
                    Style="{StaticResource HeadlineLabel}"
                    FontSize="22"
                    TextColor="{StaticResource BrandBlack}"
-                   Margin="20,14,20,10" />
+                   Margin="20,10, 0,-20" />
 
             <!-- Search bar — overlaps into content area via TranslationY -->
             <Border Grid.Row="1"
-                    Margin="15,0,15,0"
+                    Margin="15,0,15,40"
                     StrokeThickness="0"
                     BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}"
                     HeightRequest="50"
                     Padding="15,0"
-                    TranslationY="25">
+                    TranslationY="0">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="25" />
                 </Border.StrokeShape>
@@ -78,109 +78,107 @@
                      HeightRequest="25"
                      BackgroundColor="Transparent" />
 
-            <!-- Filter chips row — sits flush below the search pill overlap -->
-            <ScrollView Grid.Row="2"
-                        Orientation="Horizontal"
-                        HorizontalScrollBarVisibility="Never"
-                        Padding="15,33,15,12">
-                <HorizontalStackLayout Spacing="8">
-
-                    <!-- "Vše" chip -->
-                    <Border x:Name="ChipAll"
-                            Padding="16,8"
-                            StrokeThickness="0"
-                            BackgroundColor="{StaticResource BrandBlack}">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="20" />
-                        </Border.StrokeShape>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="-1" />
-                        </Border.GestureRecognizers>
-                        <Label Text="Vše"
-                               FontFamily="BricolageBold"
-                               FontSize="13"
-                               TextColor="{StaticResource AccentYear3}"
-                               VerticalOptions="Center" />
-                    </Border>
-
-                    <!-- "Chci si přečíst" chip (StatusIndex = 0) -->
-                    <Border x:Name="ChipWantToRead"
-                            Padding="16,8"
-                            StrokeThickness="0"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="20" />
-                        </Border.StrokeShape>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="0" />
-                        </Border.GestureRecognizers>
-                        <Label x:Name="ChipWantToReadLabel"
-                               Text="Chci číst"
-                               FontFamily="BricolageBold"
-                               FontSize="13"
-                               TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                               VerticalOptions="Center" />
-                    </Border>
-
-                    <!-- "Právě čtu" chip (StatusIndex = 1) -->
-                    <Border x:Name="ChipReading"
-                            Padding="16,8"
-                            StrokeThickness="0"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="20" />
-                        </Border.StrokeShape>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="1" />
-                        </Border.GestureRecognizers>
-                        <Label x:Name="ChipReadingLabel"
-                               Text="Čtu"
-                               FontFamily="BricolageBold"
-                               FontSize="13"
-                               TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                               VerticalOptions="Center" />
-                    </Border>
-
-                    <!-- "Přečteno" chip (StatusIndex = 2) -->
-                    <Border x:Name="ChipRead"
-                            Padding="16,8"
-                            StrokeThickness="0"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="20" />
-                        </Border.StrokeShape>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="2" />
-                        </Border.GestureRecognizers>
-                        <Label x:Name="ChipReadLabel"
-                               Text="Přečteno"
-                               FontFamily="BricolageBold"
-                               FontSize="13"
-                               TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                               VerticalOptions="Center" />
-                    </Border>
-
-                </HorizontalStackLayout>
-            </ScrollView>
-
         </Grid>
         <ScrollView Grid.Row="1">
             <Grid x:Name="ContentGrid"
                   Margin="15,16,15,20"
-                  RowDefinitions="Auto, Auto, Auto, *"
+                  RowDefinitions="Auto, Auto, Auto, Auto, *"
                   RowSpacing="0">
 
                 <!-- ── Section heading: my shelf ────────────────────────── -->
                 <Label x:Name="LocalBooksLabel"
                        Grid.Row="0"
-                       Text="Moje knihy"
+                       Text="Uložené knihy"
                        Style="{StaticResource HeadlineLabel}"
                        FontSize="24"
                        Margin="4,0,0,16" />
+                <!-- Filter chips row — sits flush below the search pill overlap -->
+                <ScrollView Grid.Row="1"
+                            Orientation="Horizontal"
+                            HorizontalScrollBarVisibility="Never"
+                            Padding="15,33,15,12">
+                    <HorizontalStackLayout Spacing="8">
 
+                        <!-- "Vše" chip -->
+                        <Border x:Name="ChipAll"
+                                Padding="16,8"
+                                StrokeThickness="0"
+                                BackgroundColor="{StaticResource BrandBlack}">      
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="20" />
+                                </Border.StrokeShape>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="-1" />
+                                </Border.GestureRecognizers>
+                            <Label Text="Vše"
+                                   FontFamily="BricolageBold"
+                                   FontSize="13"
+                                   TextColor="{StaticResource AccentYear3}"
+                                   VerticalOptions="Center" />      
+                        </Border>
+
+                        <!-- "Chci si přečíst" chip (StatusIndex = 0) -->
+                        <Border x:Name="ChipWantToRead"
+                                Padding="16,8"
+                                StrokeThickness="0"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="20" />
+                            </Border.StrokeShape>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="0" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="ChipWantToReadLabel"
+                                   Text="Chci číst"
+                                   FontFamily="BricolageBold"
+                                   FontSize="13"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                   VerticalOptions="Center" />      
+                        </Border>
+
+                        <!-- "Právě čtu" chip (StatusIndex = 1) -->
+                        <Border x:Name="ChipReading"
+                                Padding="16,8"
+                                StrokeThickness="0"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="20" />
+                            </Border.StrokeShape>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="1" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="ChipReadingLabel"
+                                   Text="Čtu"
+                                   FontFamily="BricolageBold"
+                                   FontSize="13"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                   VerticalOptions="Center" />
+                        </Border>
+
+                        <!-- "Přečteno" chip (StatusIndex = 2) -->
+                        <Border x:Name="ChipRead"
+                                Padding="16,8"
+                                StrokeThickness="0"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="20" />
+                            </Border.StrokeShape>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="2" />
+                            </Border.GestureRecognizers>
+                            <Label x:Name="ChipReadLabel"
+                                   Text="Přečteno"
+                                   FontFamily="BricolageBold"
+                                   FontSize="13"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                   VerticalOptions="Center" />
+                        </Border>
+
+                    </HorizontalStackLayout>
+                </ScrollView>
                 <!-- ── My books collection ───────────────────────────────── -->
                 <CollectionView x:Name="MyBooksCollection"
-                                Grid.Row="1"
+                                Grid.Row="2"
                                 VerticalOptions="Start">
                     <CollectionView.ItemTemplate>
                         <DataTemplate>
@@ -266,7 +264,7 @@
 
                 <!-- ── Section heading: global results ──────────────────── -->
                 <Label x:Name="GlobalResultsLabel"
-                       Grid.Row="2"
+                       Grid.Row="3"
                        Text="Výsledky z databáze"
                        Style="{StaticResource HeadlineLabel}"
                        FontSize="20"
@@ -275,7 +273,7 @@
 
                 <!-- ── Global search results collection ──────────────────── -->
                 <CollectionView x:Name="GlobalSearchCollection"
-                                Grid.Row="3"
+                                Grid.Row="4"
                                 IsVisible="False">
                     <CollectionView.ItemTemplate>
                         <DataTemplate>

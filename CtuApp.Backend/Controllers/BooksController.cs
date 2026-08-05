@@ -28,9 +28,11 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         var books = await db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
+            // 1. ZMĚNA: Tady říkáš Postgresu, ať vyhledává i v tabulce autorů
             .Where(b => EF.Functions.ILike(b.Title, $"%{query}%")
                      || EF.Functions.ILike(b.Series, $"%{query}%")
-                     || b.Ean == query)
+                     || b.Ean == query
+                     || b.BookAuthors.Any(ba => EF.Functions.ILike(ba.Author.Name, $"%{query}%")))
             .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
             .ToListAsync(ct);
 
@@ -58,6 +60,10 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 if (titleLower == queryLower) score += 1000;
                 if (seriesLower != "" && seriesLower.Contains(queryLower)) score += 80;
                 if (titleLower.StartsWith(queryLower + " ") || titleLower.StartsWith(queryLower + ":")) score += 50;
+
+                // 2. ZMĚNA: Přidání bodů za shodu ve jméně autora (hodnota 70 ji dá vysoko, ale nepřebije přesnou shodu názvu)
+                if (b.BookAuthors.Any(ba => ba.Author.Name != null && ba.Author.Name.ToLower().Contains(queryLower)))
+                    score += 70;
 
                 int tbrCount = tbrCounts.GetValueOrDefault(b.Id, 0);
                 score += (tbrCount * 10);
