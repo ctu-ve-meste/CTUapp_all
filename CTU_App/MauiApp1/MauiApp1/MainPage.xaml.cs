@@ -2,6 +2,7 @@
 using Plugin.LocalNotification.AndroidOption;
 using System.Text.Json;
 using CtuApp.Services;
+using Sentry;
 namespace CtuApp;
 
 public partial class MainPage : ContentPage
@@ -128,7 +129,6 @@ public partial class MainPage : ContentPage
             ReadButton.IsEnabled = true;
             ReadButton.Opacity = 1.0;
         }
-
         CalendarMonth = DateTime.Today.Month;
         CalendarYear = DateTime.Today.Year;
         Month_Year.Text = $"{monthNames[CalendarMonth - 1]} {CalendarYear}";
@@ -159,7 +159,7 @@ public partial class MainPage : ContentPage
 
         if (dayStreak <= 9)
         {
-            BookImage.Source = "closed_book.svg";
+            BookImage.Source = "closed_book.png";
             BookImage.ScaleX = -1;
             DayStreakTextSingle.IsVisible = true;
             DayStreakDoubleContainer.IsVisible = false;
@@ -167,7 +167,7 @@ public partial class MainPage : ContentPage
         }
         else if (dayStreak >= 10)
         {
-            BookImage.Source = "opened_book.svg";
+            BookImage.Source = "opened_book.png";
             BookImage.ScaleX = 1;
             DayStreakTextSingle.IsVisible = false;
             DayStreakDoubleContainer.IsVisible = true;

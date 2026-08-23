@@ -2,6 +2,8 @@
 using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Maps;
 using System.Diagnostics;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Devices.Sensors;
 
 namespace CtuApp;
 
@@ -15,6 +17,8 @@ public partial class MapPage : ContentPage
     private double _lastTotalY;
     private DateTime _panStartTime;
     private List<Pin> VsechnyPiny = new List<Pin>();
+    private double _eventLatitude = 0;
+    private double _eventLongitude = 0;
 
     public MapPage(HttpClient httpClient)
     {
@@ -252,7 +256,64 @@ public partial class MapPage : ContentPage
             SheetDescription.Text = akce.Popis;
             SheetImage.Source = akce.ObrazekUrl;
             _currentWebUrl = akce.WebUrl;
+            _eventLatitude = akce.Lat;
+            _eventLongitude = akce.Lng;
             SheetDate.Text = akce.Datum.ToString("dddd, d. MMMM");
+            // --- LOGIKA STAVU AKCE V BOTTOM SHEETU ---
+            DateTime now = DateTime.Now;
+
+            // 1. Zajištění správného časového pásma (ošetření UTC -> Local)
+            DateTime eventStart = akce.Datum;
+            if (eventStart.Kind == DateTimeKind.Unspecified)
+            {
+                eventStart = DateTime.SpecifyKind(eventStart, DateTimeKind.Utc);
+            }
+            eventStart = eventStart.ToLocalTime();
+
+            // Odhad trvání akce (protože nemáme konec z DB)
+            TimeSpan assumedDuration = TimeSpan.FromHours(1.5);
+            DateTime assumedEnd = eventStart.Add(assumedDuration);
+
+            if (now > assumedEnd)
+            {
+                SheetStatusBadge.BackgroundColor = Color.FromArgb("#808080");
+                SheetStatusLabel.Text = "PROBĚHLO";
+                SheetStatusBadge.IsVisible = true;
+            }
+            else if (now >= eventStart && now <= assumedEnd)
+            {
+                SheetStatusBadge.BackgroundColor = Color.FromArgb("#4CAF50");
+                SheetStatusLabel.Text = "PRÁVĚ PROBÍHÁ";
+                SheetStatusBadge.IsVisible = true;
+            }
+            else if (eventStart.Date == now.Date)
+            {
+                SheetStatusBadge.BackgroundColor = Color.FromArgb("#FFC107");
+
+                var timeToStart = eventStart - now;
+
+                // Upraveno zobrazování textu pro lepší UX
+                if (timeToStart.TotalHours < 1)
+                {
+                    SheetStatusLabel.Text = $"ZA {timeToStart.Minutes} MIN";
+                }
+                else
+                {
+                    SheetStatusLabel.Text = $"ZA {(int)timeToStart.TotalHours} H {timeToStart.Minutes} M";
+                }
+
+                SheetStatusBadge.IsVisible = true;
+            }
+            else if (eventStart.Date == now.Date.AddDays(1))
+            {
+                SheetStatusBadge.BackgroundColor = Color.FromArgb("#Dac1ff");
+                SheetStatusLabel.Text = "ZÍTRA";
+                SheetStatusBadge.IsVisible = true;
+            }
+            else
+            {
+                SheetStatusBadge.IsVisible = false;
+            }
             Sheet.IsVisible = true;
             // Animace vysunutí
             await Sheet.TranslateTo(0, this.Height * 0.818, 250, Easing.SpringOut);
@@ -264,6 +325,27 @@ public partial class MapPage : ContentPage
         {
             // Otevøe systémový prohlížeè s danou adresou
             await Launcher.OpenAsync(_currentWebUrl);
+        }
+    }
+    public async void OnNavigateButtonClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            var location = new Location(_eventLatitude, _eventLongitude);
+            var options = new MapLaunchOptions
+            {
+                Name = SheetTitle.Text,
+                NavigationMode = NavigationMode.Walking
+            };
+
+            await Microsoft.Maui.ApplicationModel.Map.OpenAsync(location, options);
+        }
+        catch (Exception ex)
+        {
+            // Fallback pro případ, že systém nemá mapovou aplikaci, 
+            // nebo se to na nějakém zařízení rozbije. Otevře to v prohlížeči.
+            var fallbackUrl = $"https://www.google.com/maps/dir/?api=1&destination={_eventLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)},{_eventLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+            await Browser.OpenAsync(fallbackUrl, BrowserLaunchMode.SystemPreferred);
         }
     }
 }

@@ -143,6 +143,7 @@
 
                         <!-- Title + date row -->
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+
                             <Label x:Name="SheetTitle"
                                    Grid.Column="0"
                                    Style="{StaticResource HeadlineLabel}"
@@ -150,13 +151,33 @@
                                    LineBreakMode="WordWrap"
                                    VerticalOptions="Start" />
 
-                            <Label x:Name="SheetDate"
-                                   Grid.Column="1"
-                                   FontFamily="MerriweatherItalic"
-                                   FontSize="14"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                                   VerticalOptions="Start"
-                                   HorizontalTextAlignment="End" />
+                            <!-- Obaleno do StackLayoutu, aby byly pod sebou -->
+                            <VerticalStackLayout Grid.Column="1" 
+                                                 Spacing="6" 
+                                                 VerticalOptions="Start" 
+                                                 HorizontalOptions="End">
+
+                                <Label x:Name="SheetDate"
+                                       FontFamily="MerriweatherItalic"
+                                       FontSize="14"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                                       HorizontalTextAlignment="End" />
+
+                                <Border x:Name="SheetStatusBadge"
+                                        Padding="8,4"
+                                        StrokeThickness="0"
+                                        IsVisible="False">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="8" />
+                                    </Border.StrokeShape>
+                                    <Label x:Name="SheetStatusLabel"
+                                           FontFamily="BricolageBold"
+                                           FontSize="11"
+                                           HorizontalTextAlignment="Center"
+                                           TextColor="{StaticResource BrandWhite}" />
+                                </Border>
+
+                            </VerticalStackLayout>
                         </Grid>
 
                         <!-- Description -->
@@ -176,16 +197,31 @@
                                    Source="placeholder.png" />
                         </Border>
 
-                        <!-- CTA button — accent pill, matches app-wide primary button -->
-                        <Button Text="Více informací"
-                                Clicked="OnWebButtonClicked"
+                        <!-- Primární akce: Navigace (Plná barva) -->
+                        <Button Text="Navigovat k akci"
+                                Clicked="OnNavigateButtonClicked"
                                 BackgroundColor="{StaticResource AccentYear3}"
                                 TextColor="{StaticResource BrandBlack}"
                                 FontFamily="BricolageBold"
                                 FontSize="16"
                                 CornerRadius="24"
                                 HeightRequest="50"
+                                Margin="0,8,0,0" />
+                        
+                        <!-- Sekundární akce: Odkaz na web (Outline styl) -->
+                        <Button Text="Více informací"
+                                Clicked="OnWebButtonClicked"
+                                BackgroundColor="Transparent"
+                                BorderColor="{StaticResource AccentYear3}"
+                                BorderWidth="2"
+                                TextColor="{AppThemeBinding Light={StaticResource BrandBlack}, Dark={StaticResource PageBgLight}}"
+                                FontFamily="BricolageBold"
+                                FontSize="16"
+                                CornerRadius="24"
+                                HeightRequest="50"
                                 Margin="0,4,0,0" />
+
+                        
 
                     </VerticalStackLayout>
                 </ScrollView>
@@ -214,6 +250,7 @@
         <Grid x:Name="TutorialOverlay"
               IsVisible="False"
               ZIndex="99"
+              Grid.RowSpan="1"
               BackgroundColor="#CC000000"
               RowDefinitions="*, Auto, *">
 
@@ -254,7 +291,7 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTutorialDismissed" />
                 </Border.GestureRecognizers>
-                <Label Text="Jdeme na to"
+                <Label Text="Rozumím"
                        FontFamily="BricolageBold"
                        FontSize="16"
                        TextColor="{StaticResource BrandBlack}"

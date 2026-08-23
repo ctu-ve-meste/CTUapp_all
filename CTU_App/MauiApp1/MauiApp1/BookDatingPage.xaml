@@ -95,6 +95,7 @@
         <Grid x:Name="TutorialOverlay"
               IsVisible="False"
               ZIndex="99"
+              Grid.RowSpan="3"
               BackgroundColor="#CC000000"
               RowDefinitions="*,*,*">
 
@@ -195,7 +196,7 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTutorialDismissed" />
                 </Border.GestureRecognizers>
-                <Label Text="Rozumím!"
+                <Label Text="Rozumím"
                        FontFamily="BricolageBold"
                        FontSize="16"
                        TextColor="{StaticResource BrandBlack}"

@@ -22,6 +22,24 @@ public static class MauiProgram
             .UseMauiCommunityToolkit()
             .UseMauiMaps()
             .UseLocalNotification()
+            .UseSentry(options =>
+            {
+                options.Dsn = "https://7ecd6943c9ec908001ac22ff76be4e7d@o4511953800331264.ingest.de.sentry.io/4511953833164880";
+                options.Debug = false;
+                options.CaptureFailedRequests = true;
+                options.TracesSampleRate = 1.0;
+#if DEBUG
+                options.Debug = true;
+                options.Release = "cz.ctuvemeste.app.dev@1.10.0";
+#else
+                options.Debug = false;
+                options.Release = "cz.ctuvemeste.app@1.10.0";
+#endif
+
+                // Sentry se spustí pouze tehdy, pokud uživatel dříve souhlasil
+                bool hasConsent = Preferences.Get("AgreedToLegal", false);
+                options.InitializeSdk = hasConsent;
+            })
             .RegisterFirebaseServices()
                     .ConfigureFonts(fonts =>
                     {

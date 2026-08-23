@@ -24,9 +24,9 @@
             <Label Grid.Row="0"
                    Text="Databáze knih"
                    Style="{StaticResource HeadlineLabel}"
-                   FontSize="22"
+                   FontSize="25"
                    TextColor="{StaticResource BrandBlack}"
-                   Margin="20,10, 0,-20" />
+                   Margin="20,10, 0,10" />
 
             <!-- Search bar — overlaps into content area via TranslationY -->
             <Border Grid.Row="1"
@@ -96,7 +96,7 @@
                 <ScrollView Grid.Row="1"
                             Orientation="Horizontal"
                             HorizontalScrollBarVisibility="Never"
-                            Padding="15,33,15,12">
+                            Padding="15,0,15,12">
                     <HorizontalStackLayout Spacing="8">
 
                         <!-- "Vše" chip -->
@@ -386,7 +386,7 @@
               ZIndex="99"
               BackgroundColor="#CC000000"
               RowDefinitions="*, Auto, *"
-              Grid.RowSpan="3">
+              Grid.RowSpan="2">
 
             <VerticalStackLayout VerticalOptions="End"
                          HorizontalOptions="Center"

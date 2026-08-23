@@ -40,7 +40,7 @@
 
                         <Image
                             x:Name="BookImage"
-                            Source="closed_book.svg"
+                            Source="closed_book.png"
                             Aspect="AspectFit"
                             ScaleX="-1">
                             <Image.Behaviors>
@@ -92,7 +92,7 @@
                     </Grid>
                     <Image
                         x:Name="FireImage"
-                        Source="fire.svg"
+                        Source="fire.png"
                         WidthRequest="60"
                         HeightRequest="60"
                         Aspect="AspectFit"
@@ -194,6 +194,7 @@
         <Grid x:Name="TutorialOverlay"
               IsVisible="False"
               ZIndex="99"
+              Grid.RowSpan="1"
               BackgroundColor="#CC000000"
               RowDefinitions="*, Auto, *">
 
@@ -241,7 +242,7 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnTutorialDismissed" />
                 </Border.GestureRecognizers>
-                <Label Text="Jasně, chápu!"
+                <Label Text="Rozumím"
                        FontFamily="BricolageBold"
                        FontSize="16"
                        TextColor="{StaticResource BrandBlack}"
