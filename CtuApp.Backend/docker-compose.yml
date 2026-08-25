@@ -20,6 +20,7 @@ services:
       - GoogleBooks__ApiKey=${GOOGLE_BOOKS_API_KEY}
       - Jwt__Key=${JWT_KEY}
       - Admin__WebPassword=${ADMIN_WEB_PASSWORD}
+      - SENTRY_DSN=${SENTRY_DSN}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro

@@ -122,6 +122,7 @@ public partial class MainPage : ContentPage
             ReadButton.Text = "Přečteno!";
             ReadButton.IsEnabled = false;
             ReadButton.Opacity = 0.6;
+            FireImage.IsVisible = false;
         }
         else
         {
@@ -178,7 +179,7 @@ public partial class MainPage : ContentPage
 
     private void UpdateFireProgress()
     {
-        if (lastReadingDay == DateTime.Today)
+        if (lastReadingDay.Date == DateTime.Today)
         {
             FireImage.IsVisible = false;
             FireLine.IsVisible = false;
@@ -323,6 +324,7 @@ public partial class MainPage : ContentPage
 
         ReadButton.Text = "Přečteno!";
         ReadButton.Opacity = 0.6;
+        FireImage.IsVisible = false;
 
         ScheduleDailyReminder();
 

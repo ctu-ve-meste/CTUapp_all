@@ -124,7 +124,9 @@ public partial class MojeKnihyPage : ContentPage
             : _allMyBooks.Where(b => b.StatusIndex == filterIndex);
 
         if (!string.IsNullOrWhiteSpace(searchText))
-            filtered = filtered.Where(b => b.Title.ToLower().Contains(searchText));
+            filtered = filtered.Where(b =>
+                b.Title.ToLower().Contains(searchText) ||
+                (b.AuthorNames != null && b.AuthorNames.ToLower().Contains(searchText)));
 
         _displayedBooks.Clear();
         foreach (var book in filtered)
@@ -221,12 +223,25 @@ public partial class MojeKnihyPage : ContentPage
 
         if (!token.IsCancellationRequested)
         {
-            var myBookIds = _allMyBooks.Select(b => b.Id).ToHashSet();
-            var newBooks = result.Where(b => !myBookIds.Contains(b.Id)).ToList();
-            foreach (var b in newBooks) b.StatusIndex = -1;
-
             MainThread.BeginInvokeOnMainThread(() =>
             {
+                // ZMĚNA: Kontrola výpadku
+                if (result == null)
+                {
+                    GlobalResultsLabel.IsVisible = false;
+                    GlobalSearchCollection.IsVisible = false;
+                    NotFoundLabel.Text = "Nelze se spojit se serverem. Zkontroluj připojení k internetu, nebo to zkus za chvíli (možná právě probíhá údržba).";
+                    NotFoundSection.IsVisible = true;
+                    ReportButton.IsVisible = false; // Schováme nahlašovací tlačítko
+                    ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
+                    return; // Dál už nepokračujeme
+                }
+
+                // Původní logika pro zpracování správného výsledku pokračuje...
+                var myBookIds = _allMyBooks.Select(b => b.Id).ToHashSet();
+                var newBooks = result.Where(b => !myBookIds.Contains(b.Id)).ToList();
+                foreach (var b in newBooks) b.StatusIndex = -1;
+
                 bool existsInDb = result.Any();
                 bool hasNewBooks = newBooks.Any();
 
@@ -241,7 +256,7 @@ public partial class MojeKnihyPage : ContentPage
                         : "Tato kniha není v databázi.";
 
                     NotFoundSection.IsVisible = true;
-                    ReportButton.IsVisible = true;
+                    ReportButton.IsVisible = true; // Tady nahlášení vrátíme
                     ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
                 }
                 else if (existsInDb && !hasNewBooks)
@@ -277,6 +292,7 @@ public partial class MojeKnihyPage : ContentPage
 
         if (success)
         {
+            selectedBook.StatusIndex = 0; // 0 = Chci číst
             _allMyBooks.Add(selectedBook);
 
             // Re-apply current filter so the new book appears only if it matches

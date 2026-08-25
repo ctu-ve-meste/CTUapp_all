@@ -127,6 +127,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
         };
     });
+builder.WebHost.UseSentry(o =>
+{
+    o.Dsn = Environment.GetEnvironmentVariable("SENTRY_DSN");
+    o.Environment = builder.Environment.EnvironmentName.ToLower();
+    o.TracesSampleRate = 1.0; 
+});
 
 var app = builder.Build();
 

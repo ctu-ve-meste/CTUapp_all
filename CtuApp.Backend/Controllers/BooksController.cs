@@ -26,13 +26,20 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         var queryLower = query.ToLower().Trim();
 
+        // 1. Samostatný dotaz na autory - zafunguje GIN index IX_authors_Name
+        var authorBookIds = await db.BookAuthors
+            .Where(ba => EF.Functions.ILike(ba.Author.Name, $"%{query}%"))
+            .Select(ba => ba.BookId)
+            .Distinct()
+            .ToListAsync(ct);
+
+        // 2. Hlavní dotaz - zafunguje GIN index na Title, Series a B-Tree na Ean a Id
         var books = await db.Books
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            // 1. ZMĚNA: Tady říkáš Postgresu, ať vyhledává i v tabulce autorů
             .Where(b => EF.Functions.ILike(b.Title, $"%{query}%")
                      || EF.Functions.ILike(b.Series, $"%{query}%")
                      || b.Ean == query
-                     || b.BookAuthors.Any(ba => EF.Functions.ILike(ba.Author.Name, $"%{query}%")))
+                     || authorBookIds.Contains(b.Id)) // Tady se spojí ten výsledek z autorů
             .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
             .ToListAsync(ct);
 

@@ -20,6 +20,7 @@ namespace CtuApp.Backend.Migrations
                 .HasAnnotation("ProductVersion", "8.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Book", b =>
@@ -59,6 +60,16 @@ namespace CtuApp.Backend.Migrations
 
                     b.HasIndex("Ean")
                         .IsUnique();
+
+                    b.HasIndex("Series");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Series"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Series"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("Title");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("books", (string)null);
                 });
@@ -121,6 +132,11 @@ namespace CtuApp.Backend.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("authors", (string)null);
                 });

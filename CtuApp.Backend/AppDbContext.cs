@@ -18,6 +18,8 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        // Povolení Postgres extenze pro textové vyhledávání
+        modelBuilder.HasPostgresExtension("pg_trgm");
         // Explicitní názvy tabulek (Postgres preferuje malá písmena nebo přesné názvy)
         modelBuilder.Entity<Book>().ToTable("books");
         modelBuilder.Entity<Author>().ToTable("authors");
@@ -45,5 +47,21 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<DeviceToken>().HasIndex(d => d.DeviceId);
         modelBuilder.Entity<User_Book>().HasIndex(u => u.DeviceId);
         modelBuilder.Entity<UserStreak>().HasIndex(s => s.DeviceId);
+        // GIN index na název knihy
+        modelBuilder.Entity<Book>()
+            .HasIndex(b => b.Title)
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
+        // GIN index pro vyhledávání v názvu série
+        modelBuilder.Entity<Book>()
+            .HasIndex(b => b.Series)
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
+
+        // GIN index pro vyhledávání ve jméně autora
+        modelBuilder.Entity<Author>()
+            .HasIndex(a => a.Name)
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops");
     }
 }

@@ -122,7 +122,7 @@ public partial class BookDatingPage : ContentPage
 
             if (books == null || !books.Any())
             {
-                ShowEmptyState("Backend neposlal žádné knihy.");
+                ShowEmptyState("Nelze se spojit se serverem. Zkontroluj připojení k internetu, nebo to zkus za chvíli (možná právě probíhá údržba).");
                 return;
             }
 

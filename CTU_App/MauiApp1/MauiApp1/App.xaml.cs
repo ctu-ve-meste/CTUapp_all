@@ -15,11 +15,11 @@ public partial class App : Application
         InitializeComponent();
         ThemeService.InitializeTheme();
 
-        MapPinHandler.Mapper.AppendToMapping("CustomPinImage", (handler, view) =>
+#if ANDROID
+        Microsoft.Maui.Maps.Handlers.MapPinHandler.Mapper.AppendToMapping("CustomPinImage", (handler, view) =>
         {
             if (view is CustomPinModel customPin)
             {
-#if ANDROID
                 var markerOptions = handler.PlatformView as Android.Gms.Maps.Model.MarkerOptions;
                 if (markerOptions != null)
                 {
@@ -30,14 +30,24 @@ public partial class App : Application
                         int resourceId = context.Resources.GetIdentifier(imageName, "drawable", context.PackageName);
                         if (resourceId != 0)
                         {
-                            markerOptions.SetIcon(Android.Gms.Maps.Model.BitmapDescriptorFactory.FromResource(resourceId));
-                            markerOptions.Anchor(0.5f, 1.0f);
+                            var originalBitmap = Android.Graphics.BitmapFactory.DecodeResource(context.Resources, resourceId);
+                            if (originalBitmap != null)
+                            {
+                                // Tady si případně uprav to dělení /3, kdyby to bylo pořád moc velké nebo naopak malé
+                                int targetWidth = originalBitmap.Width / 3;
+                                int targetHeight = originalBitmap.Height / 3;
+
+                                var scaledBitmap = Android.Graphics.Bitmap.CreateScaledBitmap(originalBitmap, targetWidth, targetHeight, true);
+
+                                markerOptions.SetIcon(Android.Gms.Maps.Model.BitmapDescriptorFactory.FromBitmap(scaledBitmap));
+                                markerOptions.Anchor(0.5f, 1.0f);
+                            }
                         }
                     }
                 }
-#endif
             }
         });
+#endif
         bool hasAgreed = Preferences.Get("AgreedToLegal", false);
         MainPage = hasAgreed ? new AppShell() : serviceProvider.GetRequiredService<ConsentPage>();
     }
