@@ -10,8 +10,8 @@ public class EuromediaDownloadService(HttpClient httpClient, IConfiguration conf
 
     public async Task<string?> DownloadFeedAsync(string syncType, string targetDirectory)
     {
-        //string tokenUrl = $"b2bGate/v2?login={_login}&password={_password}&synctype={syncType}";
-        string tokenUrl = $"https://test-vo.knizniweb.cz/b2bGate/v2?login={_login}&password={_password}&synctype={syncType}";
+        string tokenUrl = $"b2bGate/v2?login={_login}&password={_password}&synctype={syncType}";
+        //string tokenUrl = $"https://test-vo.knizniweb.cz/b2bGate/v2?login={_login}&password={_password}&synctype={syncType}"; // testovací URL pro token
         logger.LogInformation("Zahajuji komunikaci s Euromedií pro typ: {syncType}", syncType);
 
         // --- FÁZE 1: BEZPEČNÉ ZÍSKÁNÍ TOKENU ---
@@ -45,11 +45,11 @@ public class EuromediaDownloadService(HttpClient httpClient, IConfiguration conf
         logger.LogInformation("Získán token: {token} (Status: {status}). Čekám na vygenerování feedu...", token, tokenResponse.Status);
 
         // --- FÁZE 2: BEZPEČNÝ POLLING (KONTROLA STATUSU) ---
-        //string statusUrl = $"b2bGate/v2?login={_login}&password={_password}&token={token}";
-        string statusUrl = $"https://test-vo.knizniweb.cz/b2bGate/v2?login={_login}&password={_password}&token={token}";
+        string statusUrl = $"b2bGate/v2?login={_login}&password={_password}&token={token}";
+        //string statusUrl = $"https://test-vo.knizniweb.cz/b2bGate/v2?login={_login}&password={_password}&token={token}"; testovací URL pro status
         EuromediaStatusResponse? statusResponse = null;
 
-        int maxAttempts = 30; // Max 15 minut čekání (30 * 30 sekund)
+        int maxAttempts = 120; // Max 1 hodinu čekání (120 * 30 sekund)
         for (int i = 0; i < maxAttempts; i++)
         {
             await Task.Delay(30000);
@@ -57,26 +57,39 @@ public class EuromediaDownloadService(HttpClient httpClient, IConfiguration conf
             using var statusResponseHttp = await httpClient.GetAsync(statusUrl);
             string statusRawContent = await statusResponseHttp.Content.ReadAsStringAsync();
 
-            if (string.IsNullOrWhiteSpace(statusRawContent))
+            // 1. Zpracování podle HTTP kódů (jak káže dokumentace)
+            if (statusResponseHttp.StatusCode == System.Net.HttpStatusCode.Forbidden) // 403
             {
-                logger.LogWarning("Prázdná odpověď při kontrole statusu (HTTP {status}). Zkouším znovu...", statusResponseHttp.StatusCode);
-                continue;
+                logger.LogError("Euromedia 403: Překročen limit nebo špatné heslo. Vzdávám to.");
+                return null; // Zde máš pravdu, nemá smysl pokračovat
+            }
+            if (statusResponseHttp.StatusCode == System.Net.HttpStatusCode.BadRequest || // 400
+                statusResponseHttp.StatusCode == System.Net.HttpStatusCode.Gone)         // 410
+            {
+                logger.LogError("Euromedia {status}: Kritická chyba ({body}). Vzdávám to.", statusResponseHttp.StatusCode, statusRawContent);
+                return null;
+            }
+            if (statusResponseHttp.StatusCode == System.Net.HttpStatusCode.InternalServerError || // 500
+                statusResponseHttp.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)    // 503
+            {
+                logger.LogWarning("Euromedia má výpadek serveru ({status}). Zkusím to znovu v dalším cyklu.", statusResponseHttp.StatusCode);
+                continue; // Pouze tady má smysl počkat a zkusit to znovu
             }
 
+            // 2. Teprve teď, když víme, že je to 200 nebo 204, parsujeme JSON
             try
             {
                 statusResponse = JsonSerializer.Deserialize<EuromediaStatusResponse>(statusRawContent);
             }
             catch (JsonException)
             {
-                logger.LogError("Neplatný JSON při kontrole statusu. Odpověď: {body}", statusRawContent);
+                logger.LogError("Očekával se JSON, ale přišel nesmysl: {body}", statusRawContent);
                 return null;
             }
-
             if (statusResponse?.Status == 200 && !string.IsNullOrEmpty(statusResponse.Url))
             {
                 logger.LogInformation("Feed úspěšně připraven. Stahuji z URL: {url}", statusResponse.Url);
-                break;
+                break; // Ukončí čekání a jde stahovat ZIP
             }
 
             if (statusResponse?.Status == 204)
