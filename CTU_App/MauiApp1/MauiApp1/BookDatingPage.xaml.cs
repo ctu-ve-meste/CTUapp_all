@@ -173,6 +173,8 @@ public partial class BookDatingPage : ContentPage
         });
     }
 
+    private const int LookaheadCount = 2;
+
     private async Task RenderCards()
     {
         MainThread.BeginInvokeOnMainThread(() =>
@@ -180,16 +182,16 @@ public partial class BookDatingPage : ContentPage
             CardStackGrid.IsVisible = false;
             CardStackGrid.Children.Clear();
 
-            for (int i = 0; i < _activeBooks.Count; i++)
+            int toMaterialize = Math.Min(LookaheadCount, _activeBooks.Count);
+            for (int i = 0; i < toMaterialize; i++)
             {
                 var card = CreateCard(_activeBooks[i]);
-                card.ZIndex = _activeBooks.Count - i;
+                card.ZIndex = toMaterialize - i;
                 CardStackGrid.Children.Add(card);
             }
         });
 
-        await Task.Delay(200); 
-
+        await Task.Delay(200);
         MainThread.BeginInvokeOnMainThread(() =>
         {
             LoadingIndicator.IsRunning = false;
@@ -224,6 +226,13 @@ public partial class BookDatingPage : ContentPage
         );
 
         CardStackGrid.Children.Remove(hitTarget);
+        int stacked = CardStackGrid.Children.Count;
+        if (stacked < LookaheadCount && stacked < _activeBooks.Count)
+        {
+            var nextCard = CreateCard(_activeBooks[stacked]);
+            nextCard.ZIndex = 0;
+            CardStackGrid.Children.Insert(0, nextCard);
+        }
         _isAnimatingSwipe = false;
 
         if (CardStackGrid.Children.Count == 0)

@@ -111,6 +111,8 @@ builder.Services.AddScoped<EuromediaParserService>();
 builder.Services.AddHttpClient<KosmasDownloadService>();
 builder.Services.AddScoped<KosmasParserService>();
 builder.Services.AddScoped<DatingCacheService>();
+builder.Services.AddHttpClient<NkpDownloadService>();
+builder.Services.AddScoped<NkpParserService>();
 
 builder.Services.AddHttpClient();
 

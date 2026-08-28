@@ -14,7 +14,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         {
             var now = DateTime.Now;
             var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
-            //var targetTime = DateTime.Now.AddSeconds(15); // Pro testování: spustí import za 15 sekund od startu workeru
+            //var targetTime = DateTime.Now.AddSeconds(15); // Pro testování, spustí se za 1 minutu
 
             if (now > targetTime)
             {
@@ -42,7 +42,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         if (!Directory.Exists(tempDir)) Directory.CreateDirectory(tempDir);
 
         // --- EUROMEDIA ---
-        try
+        /*try
         {
             var euromediaDownloader = scope.ServiceProvider.GetRequiredService<EuromediaDownloadService>();
             var euromediaParser = scope.ServiceProvider.GetRequiredService<EuromediaParserService>();
@@ -71,7 +71,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         }
 
         // --- KOSMAS ---
-        /*try
+        try
         {
             logger.LogInformation("Worker: Zahajuji import z Kosmasu...");
             var kosmasDownloader = scope.ServiceProvider.GetRequiredService<KosmasDownloadService>();
@@ -90,6 +90,28 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         {
             logger.LogError(ex, "Kritická chyba při importu Kosmasu.");
         }*/
+
+        // --- NKP ---
+        try
+        {
+            logger.LogInformation("Worker: Zahajuji import z NKP (OAI-PMH/MARC21)...");
+            var nkpDownloader = scope.ServiceProvider.GetRequiredService<NkpDownloadService>();
+            var nkpParser = scope.ServiceProvider.GetRequiredService<NkpParserService>();
+
+            var nkpPagesDirectory = await nkpDownloader.DownloadFeedAsync(tempDir);
+            if (nkpPagesDirectory != null)
+            {
+                await nkpParser.ProcessDirectoryAsync(nkpPagesDirectory);
+                System.IO.Directory.Delete(nkpPagesDirectory, recursive: true);
+            }
+
+            logger.LogInformation("Worker: Import NKP úspěšně dokončen.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Kritická chyba při importu NKP. Pipeline pokračuje dál.");
+        }
+
         // --- FÁZE 4: AUTOMATICKÝ ÚKLID DATABÁZE (GARBAGE COLLECTION) ---
         try
         {
@@ -113,7 +135,8 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
             logger.LogError(ex, "Chyba při nočním úklidu databáze.");
         }
 
-        logger.LogInformation("Worker: Celá importní pipeline byla dokončena.");
+        logger.LogInformation("Worker: Celá importní pipeline byla dokončena. Volám DatingCacheService.cs");
+
         // --- FÁZE 5: PŘEDGENEROVÁNÍ CACHE PRO SEZNAMKU ---
         try
         {
@@ -124,5 +147,6 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         {
             logger.LogError(ex, "Chyba při přípravě cache pro seznamku.");
         }
+
     }
 }
