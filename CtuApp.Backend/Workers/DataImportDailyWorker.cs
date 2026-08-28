@@ -13,8 +13,8 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         while (!stoppingToken.IsCancellationRequested)
         {
             var now = DateTime.Now;
-            var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
-            //var targetTime = DateTime.Now.AddSeconds(15); // Pro testování, spustí se za 1 minutu
+            //var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
+            var targetTime = DateTime.Now.AddSeconds(30); // Pro testování, spustí se za 30 sekund
 
             if (now > targetTime)
             {

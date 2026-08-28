@@ -22,9 +22,9 @@ public class NkpParserService(AppDbContext db, ILogger<NkpParserService> logger)
             return 0;
         }
 
-        var bookBatch = new List<Book>();
-        // Kniha -> jméno autora. V tuto chvíli ještě neznáme ani Book.Id, ani Author.Id.
-        var pendingAuthorLinks = new List<(Book Book, string AuthorName)>();
+        // ZMĚNA: Použití Dictionary pro deduplikaci EANů v rámci dávky
+        var bookBatch = new Dictionary<string, Book>();
+        var bookAuthorsMap = new Dictionary<string, HashSet<string>>();
         int count = 0;
 
         foreach (var pageFile in pageFiles)
@@ -36,14 +36,10 @@ public class NkpParserService(AppDbContext db, ILogger<NkpParserService> logger)
             while (await reader.ReadAsync())
             {
                 if (reader.NodeType != XmlNodeType.Element || reader.LocalName != "record" || reader.NamespaceURI != Oai.NamespaceName)
-                {
                     continue;
-                }
 
                 if (XNode.ReadFrom(reader) is not XElement recordElement) continue;
 
-                // OAI-PMH signalizuje smazané záznamy atributem status="deleted" na hlavičce.
-                // Book model zatím nemá koncept soft-delete, takže tyto záznamy zatím jen přeskakujeme.
                 string? status = (string?)recordElement.Element(Oai + "header")?.Attribute("status");
                 if (string.Equals(status, "deleted", StringComparison.OrdinalIgnoreCase)) continue;
 
@@ -51,34 +47,55 @@ public class NkpParserService(AppDbContext db, ILogger<NkpParserService> logger)
                 if (marcRecord == null) continue;
 
                 var (book, authorNames) = MapMarcRecordToBook(marcRecord);
-                if (book == null) continue; // bez platného ISBN/EAN nelze bezpečně upsertovat
+                if (book == null) continue;
 
-                bookBatch.Add(book);
+                // ZMĚNA: Deduplikace a slučování autorů ke stejnému EANu
+                if (!bookBatch.ContainsKey(book.Ean))
+                {
+                    bookBatch[book.Ean] = book;
+                    bookAuthorsMap[book.Ean] = new HashSet<string>();
+                }
+
                 foreach (var authorName in authorNames)
                 {
-                    pendingAuthorLinks.Add((book, authorName));
+                    bookAuthorsMap[book.Ean].Add(authorName);
                 }
 
                 if (bookBatch.Count >= 5000)
                 {
-                    await SaveBatchAsync(bookBatch, pendingAuthorLinks);
+                    await PrepareAndSaveBatchAsync(bookBatch, bookAuthorsMap);
                     count += bookBatch.Count;
                     logger.LogInformation("NKP: Zpracováno a uloženo {count} titulů...", count);
 
                     bookBatch.Clear();
-                    pendingAuthorLinks.Clear();
+                    bookAuthorsMap.Clear();
                 }
             }
         }
 
         if (bookBatch.Count > 0)
         {
-            await SaveBatchAsync(bookBatch, pendingAuthorLinks);
+            await PrepareAndSaveBatchAsync(bookBatch, bookAuthorsMap);
             count += bookBatch.Count;
         }
 
         logger.LogInformation("NKP: Zpracování dokončeno, celkem {count} titulů.", count);
         return count;
+    }
+    private async Task PrepareAndSaveBatchAsync(Dictionary<string, Book> bookBatch, Dictionary<string, HashSet<string>> bookAuthorsMap)
+    {
+        var booksToSave = bookBatch.Values.ToList();
+        var authorLinksToSave = new List<(Book Book, string AuthorName)>();
+
+        foreach (var b in booksToSave)
+        {
+            foreach (var authorName in bookAuthorsMap[b.Ean])
+            {
+                authorLinksToSave.Add((b, authorName));
+            }
+        }
+
+        await SaveBatchAsync(booksToSave, authorLinksToSave);
     }
 
     private async Task SaveBatchAsync(List<Book> books, List<(Book Book, string AuthorName)> authorLinks)
