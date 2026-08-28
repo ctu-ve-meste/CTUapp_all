@@ -13,7 +13,8 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         while (!stoppingToken.IsCancellationRequested)
         {
             var now = DateTime.Now;
-            var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
+            //var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
+            var targetTime = DateTime.Now.AddSeconds(15);
 
             if (now > targetTime)
             {
@@ -70,7 +71,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         }
 
         // --- KOSMAS ---
-        try
+        /*try
         {
             logger.LogInformation("Worker: Zahajuji import z Kosmasu...");
             var kosmasDownloader = scope.ServiceProvider.GetRequiredService<KosmasDownloadService>();
@@ -88,7 +89,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         catch (Exception ex)
         {
             logger.LogError(ex, "Kritická chyba při importu Kosmasu.");
-        }
+        }*/
         // --- FÁZE 4: AUTOMATICKÝ ÚKLID DATABÁZE (GARBAGE COLLECTION) ---
         try
         {
