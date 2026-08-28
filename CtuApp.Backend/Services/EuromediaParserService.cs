@@ -65,13 +65,13 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
 
                     bookBatch.Add(book);
 
-                    var autoriElement = titulElement.Element("autori");
+                    var autoriElement = titulElement.Element("autori_v2");
                     if (autoriElement != null)
                     {
                         foreach (var autorNode in autoriElement.Elements("autor"))
                         {
-                            string euroId = autorNode.Value.Trim();
-                            if (!string.IsNullOrEmpty(euroId))
+                            string euroId = autorNode.Attribute("id")?.Value.Trim() ?? "";
+                            if (!string.IsNullOrEmpty(euroId) && euroId.StartsWith("AU"))
                             {
                                 pendingAuthorLinks.Add((book, euroId));
                             }
@@ -181,13 +181,15 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
             {
                 if (XNode.ReadFrom(reader) is XElement autorElement)
                 {
-                    string finalName = autorElement.Value.Trim();
-                    if (!string.IsNullOrWhiteSpace(finalName))
+                    string euroId = autorElement.Attribute("id")?.Value.Trim() ?? "";
+                    string jmeno = autorElement.Attribute("jmeno")?.Value.Trim() ?? autorElement.Value.Trim();
+
+                    if (!string.IsNullOrWhiteSpace(euroId) && euroId.StartsWith("AU"))
                     {
                         var author = new Author
                         {
-                            EuromediaId = finalName,
-                            Name = finalName
+                            EuromediaId = euroId,
+                            Name = jmeno
                         };
                         authorBatch.Add(author);
                     }

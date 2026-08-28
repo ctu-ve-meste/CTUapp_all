@@ -10,7 +10,8 @@ public class EuromediaDownloadService(HttpClient httpClient, IConfiguration conf
 
     public async Task<string?> DownloadFeedAsync(string syncType, string targetDirectory)
     {
-        string tokenUrl = $"b2bGate/v2?login={_login}&password={_password}&synctype={syncType}";
+        //string tokenUrl = $"b2bGate/v2?login={_login}&password={_password}&synctype={syncType}";
+        string tokenUrl = $"https://test-vo.knizniweb.cz/b2bGate/v2?login={_login}&password={_password}&synctype={syncType}";
         logger.LogInformation("Zahajuji komunikaci s Euromedií pro typ: {syncType}", syncType);
 
         // --- FÁZE 1: BEZPEČNÉ ZÍSKÁNÍ TOKENU ---
@@ -44,13 +45,14 @@ public class EuromediaDownloadService(HttpClient httpClient, IConfiguration conf
         logger.LogInformation("Získán token: {token} (Status: {status}). Čekám na vygenerování feedu...", token, tokenResponse.Status);
 
         // --- FÁZE 2: BEZPEČNÝ POLLING (KONTROLA STATUSU) ---
-        string statusUrl = $"b2bGate/v2?login={_login}&password={_password}&token={token}";
+        //string statusUrl = $"b2bGate/v2?login={_login}&password={_password}&token={token}";
+        string statusUrl = $"https://test-vo.knizniweb.cz/b2bGate/v2?login={_login}&password={_password}&token={token}";
         EuromediaStatusResponse? statusResponse = null;
 
-        int maxAttempts = 30; // Max 5 minut čekání (30 * 10 sekund)
+        int maxAttempts = 30; // Max 15 minut čekání (30 * 30 sekund)
         for (int i = 0; i < maxAttempts; i++)
         {
-            await Task.Delay(10000);
+            await Task.Delay(30000);
 
             using var statusResponseHttp = await httpClient.GetAsync(statusUrl);
             string statusRawContent = await statusResponseHttp.Content.ReadAsStringAsync();

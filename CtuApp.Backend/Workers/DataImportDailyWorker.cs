@@ -13,8 +13,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         while (!stoppingToken.IsCancellationRequested)
         {
             var now = DateTime.Now;
-            //var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
-            var targetTime = DateTime.Now.AddSeconds(15);
+            var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
 
             if (now > targetTime)
             {
