@@ -63,5 +63,10 @@ public class AppDbContext : DbContext
             .HasIndex(a => a.Name)
             .HasMethod("gin")
             .HasOperators("gin_trgm_ops");
+
+        // PŘIDEJ TENTO NOVÝ pro unikátnost:
+        modelBuilder.Entity<Author>()
+            .HasIndex(a => a.Name, "IX_authors_Name_Unique")
+            .IsUnique();
     }
 }

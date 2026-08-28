@@ -67,6 +67,9 @@ public static class MauiProgram
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<MapPage>();
         builder.Services.AddTransient<MainPage>();
+        builder.Services.AddTransient<SentryHttpMessageHandler>();
+        builder.Services.AddHttpClient("MyClient")
+            .AddHttpMessageHandler<SentryHttpMessageHandler>();
 
 #if DEBUG
         builder.Logging.AddDebug();

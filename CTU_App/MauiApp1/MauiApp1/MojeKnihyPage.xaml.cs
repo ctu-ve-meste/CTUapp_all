@@ -188,7 +188,6 @@ public partial class MojeKnihyPage : ContentPage
 
     private async Task PerformGlobalSearch(string query, CancellationToken token)
     {
-        // 1. Length check
         if (query.Length > 100)
         {
             MainThread.BeginInvokeOnMainThread(() =>
@@ -203,7 +202,6 @@ public partial class MojeKnihyPage : ContentPage
             return;
         }
 
-        // 2. Wildcard-only guard
         var cleanQuery = query.Replace("%", "").Replace("_", "").Trim();
         if (string.IsNullOrWhiteSpace(cleanQuery) && !string.IsNullOrWhiteSpace(query))
         {
@@ -219,25 +217,23 @@ public partial class MojeKnihyPage : ContentPage
             return;
         }
 
-        var result = await _bookApiService.SearchBooksAsync(query);
+        var result = await _bookApiService.SearchBooksAsync(query, token);
 
         if (!token.IsCancellationRequested)
         {
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                // ZMĚNA: Kontrola výpadku
                 if (result == null)
                 {
                     GlobalResultsLabel.IsVisible = false;
                     GlobalSearchCollection.IsVisible = false;
                     NotFoundLabel.Text = "Nelze se spojit se serverem. Zkontroluj připojení k internetu, nebo to zkus za chvíli (možná právě probíhá údržba).";
                     NotFoundSection.IsVisible = true;
-                    ReportButton.IsVisible = false; // Schováme nahlašovací tlačítko
+                    ReportButton.IsVisible = false;
                     ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
-                    return; // Dál už nepokračujeme
+                    return;
                 }
 
-                // Původní logika pro zpracování správného výsledku pokračuje...
                 var myBookIds = _allMyBooks.Select(b => b.Id).ToHashSet();
                 var newBooks = result.Where(b => !myBookIds.Contains(b.Id)).ToList();
                 foreach (var b in newBooks) b.StatusIndex = -1;
@@ -256,7 +252,7 @@ public partial class MojeKnihyPage : ContentPage
                         : "Tato kniha není v databázi.";
 
                     NotFoundSection.IsVisible = true;
-                    ReportButton.IsVisible = true; // Tady nahlášení vrátíme
+                    ReportButton.IsVisible = true;
                     ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
                 }
                 else if (existsInDb && !hasNewBooks)

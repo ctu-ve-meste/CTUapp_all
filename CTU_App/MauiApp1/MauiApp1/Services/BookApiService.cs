@@ -262,27 +262,29 @@ public class BookApiService
             return false;
         }
     }
-    public async Task<List<Book>?> SearchBooksAsync(string query) // Přidán otazník u List<Book>?
+    public async Task<List<Book>?> SearchBooksAsync(string query, CancellationToken ct = default)
     {
         try
         {
-            var response = await _httpClient.GetAsync($"{BaseUrl}/books/search?query={Uri.EscapeDataString(query)}");
+            var response = await _httpClient.GetAsync($"{BaseUrl}/books/search?query={Uri.EscapeDataString(query)}", ct);
             if (response.IsSuccessStatusCode)
             {
-                return await response.Content.ReadFromJsonAsync<List<Book>>(_jsonOptions) ?? new List<Book>();
+                return await response.Content.ReadFromJsonAsync<List<Book>>(_jsonOptions, cancellationToken: ct) ?? new List<Book>();
             }
             else
             {
-                // Server odpověděl, ale chybou (např. 502 Bad Gateway při restartu Dockeru)
                 System.Diagnostics.Debug.WriteLine($"[API ERROR] Search vrátil status: {response.StatusCode}");
                 return null;
             }
         }
+        catch (TaskCanceledException)
+        {
+            throw; // Záměrné přerušení z UI
+        }
         catch (Exception ex)
         {
-            // Výpadek sítě, timeout, atd.
             System.Diagnostics.Debug.WriteLine($"Chyba při hledání: {ex.Message}");
-            return null; // Dřív tu bylo new List<Book>()
+            return null;
         }
     }
     public async Task<Book?> GetBookDetailAsync(int id)

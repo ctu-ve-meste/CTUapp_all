@@ -113,5 +113,15 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         }
 
         logger.LogInformation("Worker: Celá importní pipeline byla dokončena.");
+        // --- FÁZE 5: PŘEDGENEROVÁNÍ CACHE PRO SEZNAMKU ---
+        try
+        {
+            var datingCache = scope.ServiceProvider.GetRequiredService<DatingCacheService>();
+            await datingCache.RefreshCacheAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Chyba při přípravě cache pro seznamku.");
+        }
     }
 }

@@ -127,8 +127,7 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
 
         await db.BulkInsertOrUpdateAsync(uniqueAuthorStubs, new BulkConfig
         {
-            UpdateByProperties = [nameof(Author.EuromediaId)],
-            PropertiesToExcludeOnUpdate = [nameof(Author.Name)],
+            UpdateByProperties = [nameof(Author.Name)],
             SetOutputIdentity = true
         });
 
@@ -218,7 +217,7 @@ public class EuromediaParserService(AppDbContext db, ILogger<EuromediaParserServ
     {
         await db.BulkInsertOrUpdateAsync(authors, new BulkConfig
         {
-            UpdateByProperties = [nameof(Author.EuromediaId)],
+            UpdateByProperties = [nameof(Author.Name)], 
             PropertiesToExcludeOnUpdate = ["Id"]
         });
         db.ChangeTracker.Clear();

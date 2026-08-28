@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Claims;
@@ -13,7 +14,7 @@ namespace CtuApp.Backend.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class BooksController(AppDbContext db, IConfiguration config, ILogger<BooksController> logger, IHttpClientFactory httpClientFactory) : ControllerBase
+public class BooksController(AppDbContext db, IConfiguration config, ILogger<BooksController> logger, IHttpClientFactory httpClientFactory, IMemoryCache cache) : ControllerBase
 {
     private readonly string _apiKey = config["GoogleBooks:ApiKey"]
         ?? throw new InvalidOperationException("Chybí Google API klíč v konfiguraci!");
@@ -124,41 +125,87 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         return Ok(book);
     }
 
+    // Přidej tento zámek někam nahoru do třídy BooksController:
+    private static readonly SemaphoreSlim _cacheLock = new SemaphoreSlim(1, 1);
+
     [HttpGet("dating")]
     public async Task<IActionResult> GetDatingBooks(CancellationToken ct)
     {
-        var popularBookIds = await db.user_books
-            .GroupBy(ub => ub.BookId)
-            .OrderByDescending(g => g.Count())
-            .Select(g => g.Key)
-            .Take(100)
-            .ToListAsync(ct);
+        var deviceId = User.FindFirstValue("DeviceId");
+        var userBookIds = new HashSet<int>();
 
-        var selectedPopularIds = popularBookIds.OrderBy(x => Guid.NewGuid()).Take(15).ToList();
+        if (!string.IsNullOrEmpty(deviceId))
+        {
+            var ids = await db.user_books
+                .Where(ub => ub.DeviceId == deviceId)
+                .Select(ub => ub.BookId)
+                .ToListAsync(ct);
+            userBookIds = ids.ToHashSet();
+        }
 
-        var popularBooks = await db.Books
-            .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            .Where(b => selectedPopularIds.Contains(b.Id))
-            .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl)
-                     && !string.IsNullOrWhiteSpace(b.Description)
-                     && !b.ImageUrl.Contains(".gif")
-                     && !b.ImageUrl.Contains("ArticleCoversOld"))
-            .ToListAsync(ct);
+        // 1. ZÁMEK: Prevence Cache Stampede (Stáda slonů)
+        if (!cache.TryGetValue("DatingValidBookIds", out List<int>? validBookIds) || validBookIds == null ||
+            !cache.TryGetValue("DatingRecentBookIds", out List<int>? recentBookIds) || recentBookIds == null)
+        {
+            await _cacheLock.WaitAsync(ct);
+            try
+            {
+                if (!cache.TryGetValue("DatingValidBookIds", out validBookIds) || validBookIds == null ||
+                    !cache.TryGetValue("DatingRecentBookIds", out recentBookIds) || recentBookIds == null)
+                {
+                    var baseQuery = db.Books
+                        .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
+                        .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl)
+                                 && !string.IsNullOrWhiteSpace(b.Description)
+                                 && !b.ImageUrl.Contains(".gif")
+                                 && !b.ImageUrl.Contains("ArticleCoversOld"));
 
-        var randomBooks = await db.Books
-            .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
-            .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl)
-                     && !string.IsNullOrWhiteSpace(b.Description)
-                     && !b.ImageUrl.Contains(".gif")
-                     && !b.ImageUrl.Contains("ArticleCoversOld"))
-            .Where(b => !selectedPopularIds.Contains(b.Id))
-            .OrderBy(b => Guid.NewGuid())
-            .Take(35)
-            .ToListAsync(ct);
+                    validBookIds = await baseQuery.Select(b => b.Id).ToListAsync(ct);
+                    recentBookIds = await baseQuery.OrderByDescending(b => b.CreatedAt).Select(b => b.Id).Take(100).ToListAsync(ct);
 
-        var finalMix = popularBooks.Concat(randomBooks)
+                    cache.Set("DatingValidBookIds", validBookIds, TimeSpan.FromHours(12));
+                    cache.Set("DatingRecentBookIds", recentBookIds, TimeSpan.FromHours(12));
+                }
+            }
+            finally
+            {
+                _cacheLock.Release();
+            }
+        }
+
+        // 2. FÁZE 0: Výběr 15 novinek (100 prvků Guid.NewGuid() utáhne)
+        var selectedRecentIds = recentBookIds
+            .Where(id => !userBookIds.Contains(id))
             .OrderBy(x => Guid.NewGuid())
+            .Take(15)
+            .ToList();
+
+        // 3. O(1) VÝBĚR: Ochrana procesoru (nahrazuje OrderBy nad 179k položkami)
+        var rnd = new Random();
+        var randomIdsToFetch = new HashSet<int>();
+
+        var excludedIds = new HashSet<int>(userBookIds);
+        excludedIds.UnionWith(selectedRecentIds);
+
+        int maxAttempts = 200;
+        int attempts = 0;
+        while (randomIdsToFetch.Count < 35 && attempts < maxAttempts && validBookIds.Count > 0)
+        {
+            attempts++;
+            int randomIndex = rnd.Next(validBookIds.Count);
+            int pickedId = validBookIds[randomIndex];
+
+            if (!excludedIds.Contains(pickedId))
+            {
+                randomIdsToFetch.Add(pickedId);
+            }
+        }
+
+        var finalIdsToFetch = selectedRecentIds.Concat(randomIdsToFetch).ToList();
+
+        // 4. CLAUDŮV FIX: Čistá SQL projekce bez zničujícího JOINu (Odstraněno .Include)
+        var finalBooks = await db.Books
+            .Where(b => finalIdsToFetch.Contains(b.Id))
             .Select(b => new BookDto
             {
                 Id = b.Id,
@@ -170,11 +217,11 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 Series = b.Series,
                 Authors = b.BookAuthors.Select(ba => new AuthorDto { Id = ba.Author.Id, Name = ba.Author.Name }).ToList()
             })
-            .ToList();
+            .ToListAsync(ct);
 
-        return Ok(finalMix);
+        // Bleskové zamíchání finálních 50 prvků v RAM
+        return Ok(finalBooks.OrderBy(x => Guid.NewGuid()).ToList());
     }
-
     [AllowAnonymous]
     [HttpGet("cover/{ean}")]
     public async Task<IActionResult> GetCover(string ean, CancellationToken ct)

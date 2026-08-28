@@ -138,6 +138,9 @@ namespace CtuApp.Backend.Migrations
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
 
+                    b.HasIndex(new[] { "Name" }, "IX_authors_Name_Unique")
+                        .IsUnique();
+
                     b.ToTable("authors", (string)null);
                 });
 
