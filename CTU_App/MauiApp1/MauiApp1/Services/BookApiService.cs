@@ -2,6 +2,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Net.Http.Headers;
+using Sentry;
 
 namespace CtuApp.Services;
 
@@ -311,6 +312,12 @@ public class BookApiService
             id = Guid.NewGuid().ToString();
             Preferences.Set("AnonymousUserId", id);
         }
+
+        SentrySdk.ConfigureScope(scope =>
+        {
+            scope.User = new Sentry.SentryUser { Id = id };
+        });
+
         return id;
     }
 

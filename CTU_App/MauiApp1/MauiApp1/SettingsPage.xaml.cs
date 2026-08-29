@@ -219,9 +219,7 @@ public partial class SettingsPage : ContentPage
 
             if (success)
             {
-                Preferences.Remove("DeviceJwtToken");
-                Preferences.Remove("SwipedBooksToday");
-
+                Preferences.Clear();
                 await DisplayAlert("Smazáno", "Vaše data byla úspěšně smazána ze serveru. Aplikace se nyní restartuje/ukončí.", "OK");
                 Application.Current!.Quit();
             }

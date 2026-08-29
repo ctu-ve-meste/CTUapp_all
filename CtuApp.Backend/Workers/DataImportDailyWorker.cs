@@ -13,8 +13,8 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         while (!stoppingToken.IsCancellationRequested)
         {
             var now = DateTime.Now;
-            //var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
-            var targetTime = DateTime.Now.AddSeconds(30); // Pro testování, spustí se za 30 sekund
+            var targetTime = new DateTime(now.Year, now.Month, now.Day, 1, 0, 0);
+            //var targetTime = DateTime.Now.AddSeconds(30); // Pro testování, spustí se za 30 sekund
 
             if (now > targetTime)
             {
@@ -42,7 +42,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         if (!Directory.Exists(tempDir)) Directory.CreateDirectory(tempDir);
 
         // --- EUROMEDIA ---
-        /*try
+        try
         {
             var euromediaDownloader = scope.ServiceProvider.GetRequiredService<EuromediaDownloadService>();
             var euromediaParser = scope.ServiceProvider.GetRequiredService<EuromediaParserService>();
@@ -89,7 +89,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         catch (Exception ex)
         {
             logger.LogError(ex, "Kritická chyba při importu Kosmasu.");
-        }*/
+        }
 
         // --- NKP ---
         try

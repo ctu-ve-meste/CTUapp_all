@@ -136,13 +136,13 @@ builder.WebHost.UseSentry(o =>
 {
     o.Dsn = Environment.GetEnvironmentVariable("SENTRY_DSN");
     o.Environment = builder.Environment.EnvironmentName.ToLower();
-    o.TracesSampleRate = 1.0; 
+    o.TracesSampleRate = 1.0;
 });
 
 var app = builder.Build();
 
 app.UseForwardedHeaders();
-app.UseCors("StrictCors"); 
+app.UseCors("StrictCors");
 app.UseRateLimiter(); // Middleware nyní fyzicky vynucuje globální limit
 
 // ZMĚNA: Swagger se spustí pouze ve vývojovém prostředí (lokálně)
@@ -154,6 +154,24 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.Use(async (context, next) =>
+{
+    // Zkusíme najít "DeviceId" claim z právě ověřeného JWT tokenu
+    var deviceId = context.User.FindFirst("DeviceId")?.Value;
+
+    if (!string.IsNullOrEmpty(deviceId))
+    {
+        // Spárujeme tento serverový request se stejným DeviceId, jaké má mobil
+        SentrySdk.ConfigureScope(scope =>
+        {
+            scope.User = new Sentry.SentryUser { Id = deviceId };
+        });
+    }
+
+    await next(); // Pošleme požadavek dál ke zpracování do Controlleru
+});
+
 app.UseStaticFiles();
 app.MapControllers();
 
