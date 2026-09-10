@@ -125,8 +125,7 @@
                 IsVisible="False"
                 TranslationY="1000"
                 VerticalOptions="End"
-                Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
-                StrokeThickness="1"
+                HorizontalOptions="Fill"
                 BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}"
                 ZIndex="2">
             <Border.StrokeShape>

@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<linker>
+	<assembly fullname="Microsoft.Maui.Controls" preserve="all" />
+	<assembly fullname="Microsoft.Maui.Controls.Compatibility" preserve="all" />
+	<assembly fullname="Xamarin.AndroidX.AppCompat" preserve="all" />
+	<assembly fullname="Xamarin.AndroidX.Fragment" preserve="all" />
+</linker>
