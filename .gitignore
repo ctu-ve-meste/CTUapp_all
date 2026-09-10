@@ -8,8 +8,9 @@
 **/service-account.json
 
 # Tajnosti v kódu
-**/Secrets.cs
+**/secrets.xml
 **/init.sql
+**/google-services.json
 
 # Ignorování obálek (**/ zajistí, že se najdou kdekoliv v podadresářích)
 **/covers/
