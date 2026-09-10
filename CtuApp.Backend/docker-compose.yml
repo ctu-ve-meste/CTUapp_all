@@ -28,7 +28,6 @@ services:
       - ./db_data:/app/db_data
       - ./covers:/app/wwwroot/covers
       - ./akce_fotky:/app/wwwroot/akce_fotky
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     depends_on:
       - ctu-db
     networks:

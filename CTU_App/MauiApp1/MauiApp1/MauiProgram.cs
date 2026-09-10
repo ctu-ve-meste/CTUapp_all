@@ -9,7 +9,7 @@ namespace CtuApp;
 public static class MauiProgram
 {
 #if DEBUG
-    public const string ApiBaseUrl = "https://cvm.vzdyonline.cz/api";
+    public const string ApiBaseUrl = "http://192.168.0.57:5000/api";
 #else
     public const string ApiBaseUrl = "https://cvm.vzdyonline.cz/api";
 #endif
