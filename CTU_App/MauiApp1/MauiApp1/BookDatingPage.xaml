@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:controls="clr-namespace:CtuApp.Controls"
+             xmlns:maui="clr-namespace:Microsoft.Maui.Controls;assembly=Microsoft.Maui.Controls"
              x:Class="CtuApp.BookDatingPage"
              Title="Seznamka"
              Shell.NavBarIsVisible="False"
@@ -81,7 +82,7 @@
                 </VerticalStackLayout>
 
                 <!-- ── Swipe card stack ─────────────────────────────────── -->
-                <Grid x:Name="CardStackGrid" ZIndex="2" />
+                <Grid x:Name="CardStackGrid" ZIndex="2" maui:HandlerProperties.DisconnectPolicy="Automatic" />
 
             </Grid>
 

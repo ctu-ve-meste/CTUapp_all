@@ -15,6 +15,10 @@ public class NkpDownloadService(HttpClient httpClient, ILogger<NkpDownloadServic
     // Pojistka proti nekonečné smyčce, kdyby OAI server vracel resumptionToken stále dokola.
     private const int MaxPages = 1000;
 
+    // aleph.nkp.cz umí občas zahodit spojení (RST/timeout) uprostřed velké stránky.
+    private const int MaxDownloadAttempts = 3;
+    private static readonly TimeSpan RetryBaseDelay = TimeSpan.FromSeconds(3);
+
     public async Task<string?> DownloadFeedAsync(string targetDirectory, DateTime? fromDate = null)
     {
         string from = (fromDate ?? DateTime.UtcNow.AddDays(-LookbackDays)).ToString("yyyy-MM-dd");
@@ -82,13 +86,26 @@ public class NkpDownloadService(HttpClient httpClient, ILogger<NkpDownloadServic
 
     private async Task DownloadFileSafelyAsync(string url, string destinationPath)
     {
-        using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
-        response.EnsureSuccessStatusCode();
+        for (int attempt = 1; attempt <= MaxDownloadAttempts; attempt++)
+        {
+            try
+            {
+                using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+                response.EnsureSuccessStatusCode();
 
-        using var fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true);
-        using var downloadStream = await response.Content.ReadAsStreamAsync();
+                using var fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true);
+                using var downloadStream = await response.Content.ReadAsStreamAsync();
 
-        await downloadStream.CopyToAsync(fileStream);
+                await downloadStream.CopyToAsync(fileStream);
+                return;
+            }
+            catch (Exception ex) when (attempt < MaxDownloadAttempts && (ex is HttpRequestException || ex is TaskCanceledException || ex is IOException))
+            {
+                logger.LogWarning(ex, "NKP: pokus {attempt}/{max} o stažení {url} selhal, zkouším znovu za {delay}s.",
+                    attempt, MaxDownloadAttempts, url, RetryBaseDelay.TotalSeconds * attempt);
+                await Task.Delay(RetryBaseDelay * attempt);
+            }
+        }
     }
 
     private async Task<string?> ExtractResumptionTokenAsync(string xmlFilePath)

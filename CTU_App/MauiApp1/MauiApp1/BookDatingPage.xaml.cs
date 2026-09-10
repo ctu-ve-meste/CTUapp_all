@@ -217,7 +217,7 @@ public partial class BookDatingPage : ContentPage
 
         if (liked)
         {
-            _ = _apiService.AddToTbrAsync(book.Id);
+            _ = SafeAddToTbrAsync(book.Id);
         }
 
         await Task.WhenAll(
@@ -238,6 +238,18 @@ public partial class BookDatingPage : ContentPage
         if (CardStackGrid.Children.Count == 0)
         {
             MainThread.BeginInvokeOnMainThread(() => EmptyStateView.IsVisible = true);
+        }
+    }
+
+    private async Task SafeAddToTbrAsync(int bookId)
+    {
+        try
+        {
+            await _apiService.AddToTbrAsync(bookId);
+        }
+        catch (Exception ex)
+        {
+            SentrySdk.CaptureException(ex);
         }
     }
 

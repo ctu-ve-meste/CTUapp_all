@@ -111,7 +111,10 @@ builder.Services.AddScoped<EuromediaParserService>();
 builder.Services.AddHttpClient<KosmasDownloadService>();
 builder.Services.AddScoped<KosmasParserService>();
 builder.Services.AddScoped<DatingCacheService>();
-builder.Services.AddHttpClient<NkpDownloadService>();
+builder.Services.AddHttpClient<NkpDownloadService>(client =>
+{
+    client.Timeout = TimeSpan.FromMinutes(3); // aleph.nkp.cz umí na velké MARC21 stránce viset i přes minutu
+});
 builder.Services.AddScoped<NkpParserService>();
 
 builder.Services.AddHttpClient();

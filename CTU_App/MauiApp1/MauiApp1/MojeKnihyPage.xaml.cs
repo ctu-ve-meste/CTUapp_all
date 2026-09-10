@@ -140,6 +140,7 @@ public partial class MojeKnihyPage : ContentPage
     private async void OnSearchTextChanged(object sender, TextChangedEventArgs e)
     {
         _searchCancellationTokenSource?.Cancel();
+        _searchCancellationTokenSource?.Dispose();
         _searchCancellationTokenSource = new CancellationTokenSource();
         var token = _searchCancellationTokenSource.Token;
 

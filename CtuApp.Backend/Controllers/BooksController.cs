@@ -29,6 +29,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         // 1. Samostatný dotaz na autory - zafunguje GIN index IX_authors_Name
         var authorBookIds = await db.BookAuthors
+            .AsNoTracking()
             .Where(ba => EF.Functions.ILike(ba.Author.Name, $"%{query}%"))
             .Select(ba => ba.BookId)
             .Distinct()
@@ -36,6 +37,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         // 2. Hlavní dotaz - zafunguje GIN index na Title, Series a B-Tree na Ean a Id
         var books = await db.Books
+            .AsNoTracking()
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
             .Where(b => EF.Functions.ILike(b.Title, $"%{query}%")
                      || EF.Functions.ILike(b.Series, $"%{query}%")
@@ -49,6 +51,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         var bookIds = books.Select(b => b.Id).ToList();
         var tbrCounts = await db.user_books
+            .AsNoTracking()
             .Where(ub => bookIds.Contains(ub.BookId))
             .GroupBy(ub => ub.BookId)
             .Select(g => new { BookId = g.Key, Count = g.Count() })
@@ -102,6 +105,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     public async Task<IActionResult> GetBookDetail(int id, CancellationToken ct)
     {
         var book = await db.Books
+            .AsNoTracking()
             .Include(b => b.BookAuthors)
             .ThenInclude(ba => ba.Author)
             .Where(b => b.Id == id)
@@ -137,6 +141,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         if (!string.IsNullOrEmpty(deviceId))
         {
             var ids = await db.user_books
+                .AsNoTracking()
                 .Where(ub => ub.DeviceId == deviceId)
                 .Select(ub => ub.BookId)
                 .ToListAsync(ct);
@@ -154,6 +159,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                     !cache.TryGetValue("DatingRecentBookIds", out recentBookIds) || recentBookIds == null)
                 {
                     var baseQuery = db.Books
+                        .AsNoTracking()
                         .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
                         .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl)
                                  && !string.IsNullOrWhiteSpace(b.Description)
@@ -205,6 +211,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         // 4. CLAUDŮV FIX: Čistá SQL projekce bez zničujícího JOINu (Odstraněno .Include)
         var finalBooks = await db.Books
+            .AsNoTracking()
             .Where(b => finalIdsToFetch.Contains(b.Id))
             .Select(b => new BookDto
             {
@@ -262,7 +269,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var tasks = new List<Task<(byte[]? Bytes, string Source)>>();
 
-        var dbBook = await db.Books.FirstOrDefaultAsync(b => b.Ean == ean, ct);
+        var dbBook = await db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.Ean == ean, ct);
         if (dbBook != null && !string.IsNullOrEmpty(dbBook.ImageUrl))
         {
             tasks.Add(FetchFromDatabaseUrlAsync(client, dbBook.ImageUrl, cts.Token));
@@ -283,6 +290,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 if (result.Bytes != null && result.Bytes.Length > 0)
                 {
                     cts.Cancel(); // Okamžité zaříznutí ostatních stahování
+                    ObserveAbandonedTasks(tasks); // Zamezí neodchyceným HttpRequestException z pořád běžících tasků
                     Response.Headers.Append("X-Image-Source", result.Source);
 
                     // Zapisujeme s nadřazeným ct, protože cts je už zrušené
@@ -302,6 +310,14 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         System.IO.File.Create(notFoundPath).Dispose();
         Response.Headers.Append("X-Image-Source", "None-Found-In-Chain");
         return NotFound();
+    }
+
+    private static void ObserveAbandonedTasks(IEnumerable<Task<(byte[]? Bytes, string Source)>> tasks)
+    {
+        foreach (var task in tasks)
+        {
+            _ = task.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
+        }
     }
 
     private async Task<IActionResult> SaveAndReturnImage(byte[] content, string path, CancellationToken ct)
