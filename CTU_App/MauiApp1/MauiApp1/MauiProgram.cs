@@ -51,10 +51,12 @@ public static class MauiProgram
                     });
         builder.ConfigureEssentials();
 
+        builder.Services.AddTransient<SentryHttpMessageHandler>();
         builder.Services.AddHttpClient("CtuApi", client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);
-        });
+        })
+            .AddHttpMessageHandler<SentryHttpMessageHandler>();
         builder.Services.AddTransient(sp =>
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("CtuApi"));
 
@@ -67,9 +69,6 @@ public static class MauiProgram
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<MapPage>();
         builder.Services.AddTransient<MainPage>();
-        builder.Services.AddTransient<SentryHttpMessageHandler>();
-        builder.Services.AddHttpClient("MyClient")
-            .AddHttpMessageHandler<SentryHttpMessageHandler>();
 
 #if DEBUG
         builder.Logging.AddDebug();

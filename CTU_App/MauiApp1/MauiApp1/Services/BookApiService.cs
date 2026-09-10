@@ -74,6 +74,8 @@ public class BookApiService
     }
     public async Task<bool> PullUserStreakAsync()
     {
+        var transaction = SentrySdk.StartTransaction("BookApiService.PullUserStreakAsync", "http.client");
+        SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
             await EnsureAuthenticatedAsync();
@@ -99,10 +101,16 @@ public class BookApiService
             System.Diagnostics.Debug.WriteLine($"[STREAK PULL VÝJIMKA]: {ex.Message}");
             return false;
         }
+        finally
+        {
+            transaction.Finish();
+        }
     }
 
     public async Task<UserStreakDto?> MarkReadTodayAsync()
     {
+        var transaction = SentrySdk.StartTransaction("BookApiService.MarkReadTodayAsync", "http.client");
+        SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
             await EnsureAuthenticatedAsync();
@@ -128,6 +136,10 @@ public class BookApiService
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[MARK READ VÝJIMKA]: {ex.Message}");
+        }
+        finally
+        {
+            transaction.Finish();
         }
 
         return null;
@@ -205,6 +217,8 @@ public class BookApiService
     public class TokenResponse { public string? Token { get; set; } }
     public async Task<List<Book>> GetDatingBooksAsync()
     {
+        var transaction = SentrySdk.StartTransaction("BookApiService.GetDatingBooksAsync", "http.client");
+        SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/books/dating");
@@ -223,6 +237,10 @@ public class BookApiService
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[DATING API VÝJIMKA]: {ex.Message}");
+        }
+        finally
+        {
+            transaction.Finish();
         }
 
         return new List<Book>();
@@ -265,6 +283,8 @@ public class BookApiService
     }
     public async Task<List<Book>?> SearchBooksAsync(string query, CancellationToken ct = default)
     {
+        var transaction = SentrySdk.StartTransaction("BookApiService.SearchBooksAsync", "http.client");
+        SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
             var response = await _httpClient.GetAsync($"{BaseUrl}/books/search?query={Uri.EscapeDataString(query)}", ct);
@@ -287,9 +307,15 @@ public class BookApiService
             System.Diagnostics.Debug.WriteLine($"Chyba při hledání: {ex.Message}");
             return null;
         }
+        finally
+        {
+            transaction.Finish();
+        }
     }
     public async Task<Book?> GetBookDetailAsync(int id)
     {
+        var transaction = SentrySdk.StartTransaction("BookApiService.GetBookDetailAsync", "http.client");
+        SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
             var response = await _httpClient.GetAsync($"{BaseUrl}/books/{id}");
@@ -301,6 +327,10 @@ public class BookApiService
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Chyba při detailu: {ex.Message}");
+        }
+        finally
+        {
+            transaction.Finish();
         }
         return null;
     }
@@ -330,6 +360,8 @@ public class BookApiService
 
     public async Task<List<Book>> GetTbrListAsync()
     {
+        var transaction = SentrySdk.StartTransaction("BookApiService.GetTbrListAsync", "http.client");
+        SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
             var url = $"{BaseUrl}/userbooks/list";
@@ -339,6 +371,10 @@ public class BookApiService
         {
             System.Diagnostics.Debug.WriteLine($"Chyba při stahování TBR listu: {ex.Message}");
             return new List<Book>();
+        }
+        finally
+        {
+            transaction.Finish();
         }
     }
     public async Task<bool> RemoveFromTbrAsync(int bookId)
