@@ -1,13 +1,15 @@
 ﻿using CtuApp.Backend.Models;
 using CtuApp.Backend.Services;
 using CtuApp.Backend.Workers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Threading.RateLimiting;
+using Polly;
+using Polly.Extensions.Http;
 
 var builder = WebApplication.CreateBuilder(args);
 // Povolení starých Windows kódování (pro Kosmas XML feed windows-1250)
@@ -137,7 +139,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.WebHost.UseSentry(o =>
 {
-    o.Dsn = Environment.GetEnvironmentVariable("SENTRY_DSN");
+    o.Dsn = Environment.GetEnvironmentVariable("SENTRY_DSN") ?? "";
     o.Environment = builder.Environment.EnvironmentName.ToLower();
     o.TracesSampleRate = 1.0;
 });

@@ -292,7 +292,12 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                     cts.Cancel(); // Okamžité zaříznutí ostatních stahování
                     ObserveAbandonedTasks(tasks); // Zamezí neodchyceným HttpRequestException z pořád běžících tasků
                     Response.Headers.Append("X-Image-Source", result.Source);
-
+                    if (result.Source == "GoogleBooks")
+                    {
+                        await db.Books
+                        .Where(b => b.Ean == ean)
+                        .ExecuteUpdateAsync(s => s.SetProperty(x => x.CoverSource, "GoogleBooks"), ct);
+                    }
                     // Zapisujeme s nadřazeným ct, protože cts je už zrušené
                     return await SaveAndReturnImage(result.Bytes, cachePath, ct);
                 }

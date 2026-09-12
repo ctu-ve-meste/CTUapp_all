@@ -7,6 +7,7 @@ public class Book
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? ImageUrl { get; set; }
+    public string? CoverSource { get; set; }
     public string? Publisher { get; set; }
     public string? Series { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
