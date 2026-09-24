@@ -15,10 +15,10 @@ using Polly.Extensions.Http;
 var builder = WebApplication.CreateBuilder(args);
 
 var jwtKeyValue = builder.Configuration["Jwt:Key"];
-/*if (string.IsNullOrEmpty(jwtKeyValue) || jwtKeyValue.Length < 32)
+if (string.IsNullOrEmpty(jwtKeyValue) || jwtKeyValue.Length < 32)
 {
     throw new InvalidOperationException("Jwt:Key musí být nastaven a mít alespoň 32 znaků.");
-}*/
+}
 // Povolení starých Windows kódování (pro Kosmas XML feed windows-1250)
 System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 

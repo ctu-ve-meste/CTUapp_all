@@ -1,4 +1,5 @@
 using CtuApp.Backend.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,7 @@ namespace CtuApp.Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[AllowAnonymous]
 public class AuthController(AppDbContext db, IConfiguration config) : ControllerBase
 {
     [HttpPost("register")]
