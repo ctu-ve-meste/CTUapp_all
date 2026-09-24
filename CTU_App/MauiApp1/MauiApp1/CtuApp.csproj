@@ -16,8 +16,8 @@
 		<FirebaseCrashlyticsEnabled>false</FirebaseCrashlyticsEnabled>
 		<ApplicationId>cz.ctuvemeste.app</ApplicationId>
 
-		<ApplicationDisplayVersion>1.11</ApplicationDisplayVersion>
-		<ApplicationVersion>12</ApplicationVersion>
+		<ApplicationDisplayVersion>1.12</ApplicationDisplayVersion>
+		<ApplicationVersion>13</ApplicationVersion>
 
 		<WindowsPackageType>None</WindowsPackageType>
 

@@ -27,7 +27,8 @@ public class DeviceController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<DeviceToken>>> GetDevices(CancellationToken ct)
     {
-        return await _context.DeviceTokens.ToListAsync(ct);
+        var deviceId = GetDeviceId();
+        return await _context.DeviceTokens.Where(t => t.DeviceId == deviceId).ToListAsync(ct);
     }
 
     [HttpPost("register")]

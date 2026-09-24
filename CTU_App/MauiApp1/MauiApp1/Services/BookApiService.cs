@@ -31,7 +31,7 @@ public class BookApiService
         }
 
         // 2. Fast path
-        var token = Preferences.Get("DeviceJwtToken", string.Empty);
+        var token = await SecureStorage.Default.GetAsync("DeviceJwtToken");
         if (!string.IsNullOrEmpty(token))
         {
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -43,12 +43,13 @@ public class BookApiService
         try
         {
             // Zbytek vaší původní logiky...
-            token = Preferences.Get("DeviceJwtToken", string.Empty);
+            token = await SecureStorage.Default.GetAsync("DeviceJwtToken");
 
             if (string.IsNullOrEmpty(token))
             {
-                var deviceId = GetDeviceId();
-                var response = await _httpClient.PostAsJsonAsync($"{BaseUrl}/auth/register", new { DeviceId = deviceId });
+                var deviceId = await GetDeviceIdAsync();
+                var deviceSecret = await SecureStorage.Default.GetAsync("DeviceSecret");
+                var response = await _httpClient.PostAsJsonAsync($"{BaseUrl}/auth/register", new { DeviceId = deviceId, DeviceSecret = deviceSecret });
 
                 if (response.IsSuccessStatusCode)
                 {
@@ -57,7 +58,12 @@ public class BookApiService
 
                     if (!string.IsNullOrEmpty(token))
                     {
-                        Preferences.Set("DeviceJwtToken", token);
+                        await SecureStorage.Default.SetAsync("DeviceJwtToken", token);
+                    }
+
+                    if (!string.IsNullOrEmpty(result?.DeviceSecret))
+                    {
+                        await SecureStorage.Default.SetAsync("DeviceSecret", result.DeviceSecret);
                     }
                 }
             }
@@ -149,10 +155,10 @@ public class BookApiService
     {
         try
         {
-            var token = Preferences.Get("DeviceJwtToken", string.Empty);
+            var token = await SecureStorage.Default.GetAsync("DeviceJwtToken");
             if (string.IsNullOrEmpty(token)) return false;
 
-            var deviceId = GetDeviceId();
+            var deviceId = await GetDeviceIdAsync();
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             var response = await _httpClient.DeleteAsync($"{BaseUrl}/Security/delete-data");
@@ -214,7 +220,7 @@ public class BookApiService
             _pushTokenLock.Release();
         }
     }
-    public class TokenResponse { public string? Token { get; set; } }
+    public class TokenResponse { public string? Token { get; set; } public string? DeviceSecret { get; set; } }
     public async Task<List<Book>> GetDatingBooksAsync()
     {
         var transaction = SentrySdk.StartTransaction("BookApiService.GetDatingBooksAsync", "http.client");
@@ -334,21 +340,27 @@ public class BookApiService
         }
         return null;
     }
-    public string GetDeviceId()
+    public async Task<string> GetDeviceIdAsync()
     {
-        var id = Preferences.Get("AnonymousUserId", string.Empty);
+        var id = await SecureStorage.Default.GetAsync("AnonymousUserId");
         if (string.IsNullOrEmpty(id))
         {
             id = Guid.NewGuid().ToString();
-            Preferences.Set("AnonymousUserId", id);
+            await SecureStorage.Default.SetAsync("AnonymousUserId", id);
         }
 
         SentrySdk.ConfigureScope(scope =>
         {
-            scope.User = new Sentry.SentryUser { Id = id };
+            scope.User = new Sentry.SentryUser { Id = HashId(id) };
         });
 
         return id;
+    }
+
+    private static string HashId(string value)
+    {
+        var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value));
+        return Convert.ToHexString(bytes);
     }
 
     public async Task<bool> AddToTbrAsync(int bookId)
@@ -405,6 +417,20 @@ public class BookApiService
         }
         return false;
     }
-}
 
+    public async Task<List<Filter>> getFiltersFromDB()
+    {
+        try
+        {
+            // [Route("api/[controller]")] + [HttpGet] => GET api/filter (název akce v URL není)
+            var url = $"{BaseUrl}/filter";
+            return await _httpClient.GetFromJsonAsync<List<Filter>>(url, _jsonOptions) ?? new List<Filter>();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Chyba při stahování filtrů: {ex.Message}");
+            return new List<Filter>();
+        }
+    }
+}
 public record UserStreakDto(int CurrentStreak, int CurrentFreezes, DateTime LastReadDay);

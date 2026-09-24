@@ -94,6 +94,9 @@ public class UserBooksController(AppDbContext db) : ControllerBase
 
         if (userBook == null) return NotFound();
 
+        if (!Enum.IsDefined(typeof(BookStatus), dto.StatusIndex))
+            return BadRequest("Invalid status.");
+
         userBook.Status = ((BookStatus)dto.StatusIndex).ToString();
         await db.SaveChangesAsync();
 

@@ -30,11 +30,11 @@ public partial class SettingsPage : ContentPage
 
     // ── Lifecycle ────────────────────────────────────────────────────────
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
 
-        string token = Preferences.Get("DeviceJwtToken", "Neznámé ID");
+        string token = await SecureStorage.Default.GetAsync("DeviceJwtToken") ?? "Neznámé ID";
         DeviceIdLabel.Text = token;
         DeviceIdRawLabel.Text = JwtHelper.GetDeviceIdFromJwt(token) ?? "Neznámé";
 

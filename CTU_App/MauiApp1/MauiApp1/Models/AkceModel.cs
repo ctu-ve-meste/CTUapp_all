@@ -20,4 +20,5 @@ public class AkceModel
     public Location Pozice => new Location(Lat, Lng);
     public DateTime Datum { get; set; }
     public string Rocnik { get; set; } = string.Empty;
+    public string Identifikator { get; set; } = string.Empty;
 }

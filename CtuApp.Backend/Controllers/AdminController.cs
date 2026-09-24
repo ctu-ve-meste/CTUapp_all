@@ -1,55 +1,24 @@
-﻿using CtuApp.Backend.Models;
+using CtuApp.Backend.Models;
 using CtuApp.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace CtuApp.Backend.Controllers;
 
 [ApiController]
 [Route("api/admin")]
 [EnableRateLimiting("strict")]
-[AllowAnonymous]
+[Authorize(Policy = "AdminOnly")]
 public class AdminController(
     AppDbContext db,
     NotificationService notificationService,
-    ILogger<AdminController> logger,
-    IConfiguration config) : ControllerBase
+    ILogger<AdminController> logger) : ControllerBase
 {
-    private bool IsAdmin()
-    {
-        // 1. Zkusíme ověřit tvůj mobil přes Device ID
-        var currentDeviceId = User.FindFirst("DeviceId")?.Value;
-        var allowedAdminId = config["Admin:DeviceId"];
-
-        if (!string.IsNullOrEmpty(currentDeviceId) && currentDeviceId == allowedAdminId)
-            return true;
-
-        // 2. Zkusíme ověřit vedoucího přes statické heslo z webu
-        var authHeader = Request.Headers["Authorization"].FirstOrDefault();
-        var allowedPassword = config["Admin:WebPassword"]; // Tohle si přidej do appsettings.json!
-
-        if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
-        {
-            var token = authHeader.Substring("Bearer ".Length).Trim();
-            var tokenBytes = Encoding.UTF8.GetBytes(token);
-            var expectedBytes = Encoding.UTF8.GetBytes(allowedPassword ?? "");
-            if (tokenBytes.Length == expectedBytes.Length &&
-                CryptographicOperations.FixedTimeEquals(tokenBytes, expectedBytes))
-                return true;
-        }
-
-        return false;
-    }
     [HttpPut("books/reported/{id}/resolve")]
     public async Task<IActionResult> ResolveReportedBook(int id)
     {
-        if (!IsAdmin())
-            return Forbid();
-
         var reportedBook = await db.ReportedBooks.FindAsync(id);
         if (reportedBook == null)
             return NotFound("Nahlášená kniha nebyla nalezena.");
@@ -88,9 +57,6 @@ public class AdminController(
     [HttpPost("notifications/send-to-device")]
     public async Task<IActionResult> NotifyUserByDeviceId([FromQuery] string targetDeviceId, [FromQuery] string title, [FromQuery] string message)
     {
-        if (!IsAdmin())
-            return Forbid();
-
         if (string.IsNullOrWhiteSpace(targetDeviceId))
             return BadRequest("Target DeviceId nesmí být prázdné.");
 
@@ -118,9 +84,6 @@ public class AdminController(
     [HttpPost("notifications/send-to-all-devices")]
     public async Task<IActionResult> NotifyAllUsers([FromBody] BroadcastRequest request)
     {
-        if (!IsAdmin())
-            return Forbid();
-
         if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
             return BadRequest("Titulek a zpráva nesmí být prázdné.");
 

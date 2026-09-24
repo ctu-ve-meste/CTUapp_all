@@ -57,15 +57,15 @@
                         Opacity="0.18" />
             </Border.Shadow>
 
-            <!-- Three rows: one per year — icon + label side by side -->
-            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="2">
+            <!-- Rows 0–2: napevno dané ročníky (ikona + popisek). Row 3: filtry z DB doplněné z kódu -->
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
 
                 <!-- Year 1 -->
                 <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
                     <ImageButton x:Name="Filtr_1_rocnik"
                                  Grid.Column="0"
                                  Source="filter_unselected.png"
-                                 Clicked="OnYearFilterClicked"
+                                 Clicked="OnFilterClicked"
                                  StyleId="1"
                                  Style="{StaticResource FilterButtonStyle}" />
                     <Label Grid.Column="1"
@@ -80,7 +80,7 @@
                     <ImageButton x:Name="Filtr_2_rocnik"
                                  Grid.Column="0"
                                  Source="filter_unselected.png"
-                                 Clicked="OnYearFilterClicked"
+                                 Clicked="OnFilterClicked"
                                  StyleId="2"
                                  Style="{StaticResource FilterButtonStyle}" />
                     <Label Grid.Column="1"
@@ -95,7 +95,7 @@
                     <ImageButton x:Name="Filtr_3_rocnik"
                                  Grid.Column="0"
                                  Source="filter_selected.png"
-                                 Clicked="OnYearFilterClicked"
+                                 Clicked="OnFilterClicked"
                                  StyleId="3"
                                  Style="{StaticResource FilterButtonStyle}" />
                     <Label Grid.Column="1"
@@ -104,6 +104,11 @@
                            FontSize="13"
                            VerticalOptions="Center" />
                 </Grid>
+
+                <!-- Filtry z DB — řádky se přidávají z code-behind (RenderDbFilters) -->
+                <VerticalStackLayout x:Name="DbFiltersContainer"
+                                     Grid.Row="3"
+                                     Spacing="2" />
 
             </Grid>
         </Border>
@@ -206,7 +211,7 @@
                                 CornerRadius="24"
                                 HeightRequest="50"
                                 Margin="0,8,0,0" />
-                        
+
                         <!-- Sekundární akce: Odkaz na web (Outline styl) -->
                         <Button Text="Více informací"
                                 Clicked="OnWebButtonClicked"
@@ -220,7 +225,7 @@
                                 HeightRequest="50"
                                 Margin="0,4,0,0" />
 
-                        
+
 
                     </VerticalStackLayout>
                 </ScrollView>

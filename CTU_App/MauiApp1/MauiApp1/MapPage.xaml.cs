@@ -1,14 +1,16 @@
 ﻿using CtuApp.Models;
+using CtuApp.Services;
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls.Maps;
+using Microsoft.Maui.Devices.Sensors;
 using Microsoft.Maui.Maps;
 using System.Diagnostics;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Devices.Sensors;
 
 namespace CtuApp;
 
 public partial class MapPage : ContentPage
 {
+    private readonly BookApiService _apiService;
     private readonly HttpClient _httpClient;
     private const string BaseUrl = MauiProgram.ApiBaseUrl;
 
@@ -20,11 +22,30 @@ public partial class MapPage : ContentPage
     private double _eventLatitude = 0;
     private double _eventLongitude = 0;
 
-    public MapPage(HttpClient httpClient)
+    private const string IconSelected = "filter_selected.png";
+    private const string IconUnselected = "filter_unselected.png";
+
+    // Napevno dané filtry v XAMLu (StyleId tlačítek = identifikátor akce)
+    private static readonly string[] YearFilterIds = { "1", "2", "3" };
+
+    // Identifikátory právě zapnutých filtrů (ročníky i filtry z DB) – jediný zdroj pravdy
+    private readonly HashSet<string> _activeFilters = new(StringComparer.OrdinalIgnoreCase);
+
+    public MapPage(HttpClient httpClient, BookApiService apiService)
     {
         InitializeComponent();
         _httpClient = httpClient;
+        _apiService = apiService;
         CTUMap.HandlerChanged += OnMapHandlerChanged;
+
+        // Výchozí stav napevno daných ročníků se bere z ikon v XAMLu
+        foreach (var btn in new[] { Filtr_1_rocnik, Filtr_2_rocnik, Filtr_3_rocnik })
+        {
+            if (btn.Source?.ToString()?.Contains("filter_selected") == true)
+            {
+                _activeFilters.Add(btn.StyleId);
+            }
+        }
     }
 
     private void OnMapHandlerChanged(object sender, EventArgs e)
@@ -85,15 +106,16 @@ public partial class MapPage : ContentPage
             return;
         }
         // 1. Kontrola oprávnìní
-        var vsechnyAkce = await NactiAkceZBackendu();
+        // Akce a filtry stahujeme souběžně
+        var akceTask = NactiAkceZBackendu();
+        var filtryTask = _apiService.getFiltersFromDB();
+        await Task.WhenAll(akceTask, filtryTask);
+
+        var vsechnyAkce = await akceTask;
+        RenderDbFilters(await filtryTask);
 
         CTUMap.Pins.Clear();
         VsechnyPiny.Clear();
-
-        // Zjistíme reálný stav tlačítek podle jejich aktuálního obrázku
-        bool showRok1 = Filtr_1_rocnik.Source?.ToString().Contains("filter_selected") == true;
-        bool showRok2 = Filtr_2_rocnik.Source?.ToString().Contains("filter_selected") == true;
-        bool showRok3 = Filtr_3_rocnik.Source?.ToString().Contains("filter_selected") == true;
 
         foreach (var akce in vsechnyAkce)
         {
@@ -108,10 +130,11 @@ public partial class MapPage : ContentPage
 
             VsechnyPiny.Add(pin);
 
-            // Přidáme na mapu jen ty piny, jejichž ročník má aktuálně zakliknutý filtr
-            if (akce.Rocnik == "1" && showRok1) CTUMap.Pins.Add(pin);
-            else if (akce.Rocnik == "2" && showRok2) CTUMap.Pins.Add(pin);
-            else if (akce.Rocnik == "3" && showRok3) CTUMap.Pins.Add(pin);
+            // Na mapu jdou jen piny, jejichž identifikátor má aktuálně zapnutý filtr
+            if (!string.IsNullOrEmpty(akce.Identifikator) && _activeFilters.Contains(akce.Identifikator))
+            {
+                CTUMap.Pins.Add(pin);
+            }
         }
         // 3. Zamìøení mapy na naètená data (Ostrava/ÈR)
         if (vsechnyAkce.Any())
@@ -175,20 +198,35 @@ public partial class MapPage : ContentPage
             new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<AkceModel>();
     }
 
-    private void OnYearFilterClicked(object sender, EventArgs e)
+    // Společný handler pro napevno dané ročníky i filtry z DB
+    private void OnFilterClicked(object sender, EventArgs e)
     {
-        if (sender is ImageButton btn)
+        if (sender is not ImageButton btn || string.IsNullOrEmpty(btn.StyleId))
         {
-            bool wasSelected = btn.Source.ToString().Contains("filter_selected.png");
-            btn.Source = wasSelected ? "filter_unselected.png" : "filter_selected.png";
-
-            PinFilter(btn.StyleId, !wasSelected);
+            return;
         }
+
+        bool show = !_activeFilters.Contains(btn.StyleId);
+        if (show)
+        {
+            _activeFilters.Add(btn.StyleId);
+        }
+        else
+        {
+            _activeFilters.Remove(btn.StyleId);
+        }
+
+        btn.Source = show ? IconSelected : IconUnselected;
+        PinFilter(btn.StyleId, show);
     }
 
-    private void PinFilter(string rocnik, bool show)
+    private void PinFilter(string identifikator, bool show)
     {
-        foreach (var pin in VsechnyPiny.Where(p => ((AkceModel)p.BindingContext).Rocnik == rocnik))
+        var matching = VsechnyPiny.Where(p =>
+            p.BindingContext is AkceModel a &&
+            string.Equals(a.Identifikator, identifikator, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var pin in matching)
         {
             if (show)
             {
@@ -202,6 +240,69 @@ public partial class MapPage : ContentPage
                 CTUMap.Pins.Remove(pin);
             }
         }
+    }
+
+    // Filtry z DB se přidají pod napevno dané ročníky (výchozí stav: vypnuté)
+    private void RenderDbFilters(IEnumerable<Filter> filters)
+    {
+        DbFiltersContainer.Children.Clear();
+
+        var known = new HashSet<string>(YearFilterIds, StringComparer.OrdinalIgnoreCase);
+        foreach (var filter in filters)
+        {
+            if (string.IsNullOrWhiteSpace(filter.FilterValue) || string.IsNullOrWhiteSpace(filter.FilterName))
+            {
+                continue;
+            }
+
+            // Přeskočí duplicity i případné "1"/"2"/"3" z DB, ty už v panelu jsou
+            if (!known.Add(filter.FilterValue))
+            {
+                continue;
+            }
+
+            DbFiltersContainer.Children.Add(BuildFilterRow(filter));
+        }
+
+        // Filtr, který už neexistuje (např. offline), nesmí zůstat zapnutý bez tlačítka pro vypnutí
+        _activeFilters.RemoveWhere(id => !known.Contains(id));
+    }
+
+    // Stejný vzhled jako řádky v XAMLu: ikona + popisek
+    private View BuildFilterRow(Filter filter)
+    {
+        var button = new ImageButton
+        {
+            StyleId = filter.FilterValue,
+            Source = _activeFilters.Contains(filter.FilterValue) ? IconSelected : IconUnselected
+        };
+        if (Resources.TryGetValue("FilterButtonStyle", out var btnStyle) && btnStyle is Style buttonStyle)
+        {
+            button.Style = buttonStyle;
+        }
+        SemanticProperties.SetDescription(button, filter.FilterName);
+        button.Clicked += OnFilterClicked;
+
+        var label = new Label
+        {
+            Text = filter.FilterName,
+            FontSize = 13,
+            VerticalOptions = LayoutOptions.Center
+        };
+        if (Application.Current?.Resources.TryGetValue("HeadlineLabel", out var lblStyle) == true && lblStyle is Style labelStyle)
+        {
+            label.Style = labelStyle;
+        }
+
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 6,
+            VerticalOptions = LayoutOptions.Center
+        };
+        row.Add(button, 0, 0);
+        row.Add(label, 1, 0);
+        return row;
     }
     private async void OnPanUpdated(object sender, PanUpdatedEventArgs e)
     {
@@ -321,10 +422,12 @@ public partial class MapPage : ContentPage
     }
     private async void OnWebButtonClicked(object sender, EventArgs e)
     {
-        if (!string.IsNullOrEmpty(_currentWebUrl))
+        if (!string.IsNullOrEmpty(_currentWebUrl)
+            && Uri.TryCreate(_currentWebUrl, UriKind.Absolute, out var uri)
+            && uri.Scheme == Uri.UriSchemeHttps)
         {
             // Otevøe systémový prohlížeè s danou adresou
-            await Launcher.OpenAsync(_currentWebUrl);
+            await Launcher.OpenAsync(uri);
         }
     }
     public async void OnNavigateButtonClicked(object sender, EventArgs e)

@@ -88,6 +88,10 @@ namespace CtuApp.Backend.Migrations
                     b.Property<DateTime>("Datum")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Identifikator")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<double>("Lat")
                         .HasColumnType("double precision");
 
@@ -162,6 +166,34 @@ namespace CtuApp.Backend.Migrations
                     b.ToTable("BookAuthors");
                 });
 
+            modelBuilder.Entity("CtuApp.Backend.Models.DeviceCredential", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId")
+                        .IsUnique();
+
+                    b.ToTable("DeviceCredentials");
+                });
+
             modelBuilder.Entity("CtuApp.Backend.Models.DeviceToken", b =>
                 {
                     b.Property<int>("Id")
@@ -186,6 +218,36 @@ namespace CtuApp.Backend.Migrations
                     b.HasIndex("DeviceId");
 
                     b.ToTable("DeviceTokens");
+                });
+
+            modelBuilder.Entity("CtuApp.Backend.Models.Filter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("From")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Tag")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("To")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Filters");
                 });
 
             modelBuilder.Entity("CtuApp.Backend.Models.ReportedBook", b =>

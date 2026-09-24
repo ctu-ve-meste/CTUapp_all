@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Maui;
 using CtuApp.Services;
+using System.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.LifecycleEvents;
 using Plugin.Firebase.CloudMessaging;
@@ -38,6 +39,25 @@ public static class MauiProgram
                 // Sentry se spustí pouze tehdy, pokud uživatel dříve souhlasil
                 bool hasConsent = Preferences.Get("AgreedToLegal", false);
                 options.InitializeSdk = hasConsent;
+
+                options.SetBeforeSend((sentryEvent, hint) =>
+                {
+                    if (sentryEvent.Request?.Headers is IDictionary<string, string> headers)
+                    {
+                        headers.Remove("Authorization");
+                        headers.Remove("Cookie");
+                    }
+                    return sentryEvent;
+                });
+
+                options.SetBeforeBreadcrumb(crumb =>
+                {
+                    if (crumb.Data is IDictionary<string, string> data)
+                    {
+                        data.Remove("Authorization");
+                    }
+                    return crumb;
+                });
             })
             .RegisterFirebaseServices()
                     .ConfigureFonts(fonts =>

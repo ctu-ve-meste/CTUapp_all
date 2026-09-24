@@ -22,8 +22,8 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     [HttpGet("search")]
     public async Task<IActionResult> SearchBooks([FromQuery] string query, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(query))
-            return Ok(new List<BookDto>());
+        if (string.IsNullOrEmpty(query) || query.Length > 100)
+            return BadRequest("Invalid query.");
 
         var queryLower = query.ToLower().Trim();
 

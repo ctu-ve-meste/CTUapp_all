@@ -23,7 +23,7 @@ public partial class App : Application
                 var markerOptions = handler.PlatformView as Android.Gms.Maps.Model.MarkerOptions;
                 if (markerOptions != null)
                 {
-                    string imageName = string.IsNullOrWhiteSpace(customPin.RocnikAkce) ? "pin_1" : $"pin_{customPin.RocnikAkce}";
+                    string imageName = string.IsNullOrWhiteSpace(customPin.RocnikAkce) ? "pin_0" : $"pin_{customPin.RocnikAkce}";
                     var context = handler.MauiContext?.Context;
                     if (context != null)
                     {

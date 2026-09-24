@@ -14,7 +14,8 @@ public class AppDbContext : DbContext
     public DbSet<BookAuthor> BookAuthors { get; set; }
     public DbSet<ReportedBook> ReportedBooks { get; set; }
     public DbSet<UserStreak> UserStreaks { get; set; }
-
+    public DbSet<DeviceCredential> DeviceCredentials { get; set; }
+    public DbSet<Filter> Filters { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -67,6 +68,13 @@ public class AppDbContext : DbContext
         // PŘIDEJ TENTO NOVÝ pro unikátnost:
         modelBuilder.Entity<Author>()
             .HasIndex(a => a.Name, "IX_authors_Name_Unique")
+            .IsUnique();
+
+        modelBuilder.Entity<DeviceCredential>()
+            .Property(d => d.DeviceId)
+            .HasMaxLength(50);
+        modelBuilder.Entity<DeviceCredential>()
+            .HasIndex(d => d.DeviceId)
             .IsUnique();
     }
 }

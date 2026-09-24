@@ -7,7 +7,7 @@ public class Akce
 #else
     private const string BaseApiUrl = "https://cvm.vzdyonline.cz";
 #endif
-    public int Id { get; set; } 
+    public int Id { get; set; }
     public string Nazev { get; set; } = string.Empty;
     public string Popis { get; set; } = string.Empty;
     public string Obrazek { get; set; } = string.Empty;
@@ -19,4 +19,5 @@ public class Akce
     public double Lng { get; set; }
     public DateTime Datum { get; set; }
     public string Rocnik { get; set; } = string.Empty;
+    public string Identifikator { get; set; } = string.Empty;
 }
