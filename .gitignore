@@ -11,6 +11,7 @@
 **/secrets.xml
 **/init.sql
 **/google-services.json
+CTU_App/MauiApp1/MauiApp1/Secrets.cs
 
 # Ignorování obálek (**/ zajistí, že se najdou kdekoliv v podadresářích)
 **/covers/

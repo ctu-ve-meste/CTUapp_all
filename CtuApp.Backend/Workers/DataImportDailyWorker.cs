@@ -92,6 +92,14 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         }
 
         // --- NKP ---
+        // TODO: [TOS BLOKER] Hromadný denní harvest MARC21 záznamů z aleph.nkp.cz (celý SetSpec "NKC")
+        // přesahuje rámec technicky otevřeného OAI-PMH rozhraní. NK ČR u opakovaného/komerčního
+        // strojového stahování bibliografických dat obvykle vyžaduje smluvní ujednání o přebírání dat.
+        // Kontaktovat: Národní knihovna ČR, oddělení souborů národních autorit / referátu bibliografie
+        // (kontakty na https://www.nkp.cz), s popisem: denní inkrementální harvest setu NKC přes
+        // OAI-PMH pro potřeby mobilní appky "Čtu ve městě", a vyžádat si potvrzení, že je to v souladu
+        // s podmínkami užití, případně podmínky smlouvy. Import je do vyjasnění vypnutý.
+        /*
         try
         {
             logger.LogInformation("Worker: Zahajuji import z NKP (OAI-PMH/MARC21)...");
@@ -111,6 +119,7 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
         {
             logger.LogError(ex, "Kritická chyba při importu NKP. Pipeline pokračuje dál.");
         }
+        */
 
         // --- FÁZE 4: AUTOMATICKÝ ÚKLID DATABÁZE (GARBAGE COLLECTION) ---
         try
