@@ -28,7 +28,7 @@ public static class MauiProgram
             .UseLocalNotification()
             .UseSentry(options =>
             {
-                options.Dsn = "https://7ecd6943c9ec908001ac22ff76be4e7d@o4511953800331264.ingest.de.sentry.io/4511953833164880";
+                options.Dsn = Secrets.SentryDsn;
                 options.CaptureFailedRequests = true;
                 options.TracesSampleRate = 1.0;
 #if DEBUG

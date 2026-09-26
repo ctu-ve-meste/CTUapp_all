@@ -257,24 +257,13 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             Response.Headers.Append("X-Image-Source", "Local-Cache");
             return File(await System.IO.File.ReadAllBytesAsync(cachePath, ct), "image/jpeg");
         }
-<<<<<<< Updated upstream
-=======
-
->>>>>>> Stashed changes
         var client = httpClientFactory.CreateClient("SafeImageFetch");
         client.Timeout = TimeSpan.FromSeconds(5);
 
         client.DefaultRequestHeaders.Remove("Referer");
         client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
-<<<<<<< Updated upstream
         client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0");
     
-=======
-
-        client.DefaultRequestHeaders.Remove("User-Agent");
-        client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0 (+https://www.ctuvemeste.cz; kontakt: ctuvemeste.cz@gmail.com)");
-
->>>>>>> Stashed changes
         // Propojení tokenů - pokud ct zruší uživatel (odpojení), nebo cts zrušíme my po nalezení obálky
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var tasks = new List<Task<(byte[]? Bytes, string Source)>>();
@@ -282,11 +271,21 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         var dbBook = await db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.Ean == ean, ct);
         if (dbBook != null && !string.IsNullOrEmpty(dbBook.ImageUrl))
         {
+            // TODO: [TOS BLOKER] Obálky stažené z libovolné URL v DB (Euromedia/Kosmas feedy) nemají
+            // ověřenou licenci k reprodukci. Před produkčním nasazením ověřit u distributorů
+            // (Euromedia, Kosmas), zda smlouva o feedu zahrnuje i právo obálky takto zobrazovat/cachovat.
             tasks.Add(FetchFromDatabaseUrlAsync(client, dbBook.ImageUrl, cts.Token));
         }
 
         tasks.Add(FetchFromOpenLibraryAsync(client, ean, cts.Token));
-        tasks.Add(FetchFromObalkyKnihAsync(client, ean, cts.Token));
+
+        // TODO: [TOS BLOKER] ObalkyKnih.cz vyžaduje pro produkční/komerční nasazení licenční
+        // ujednání s Národní knihovnou ČR (provozovatel), viz https://cache.obalkyknih.cz/licence.
+        // Než bude smlouva uzavřena, zdroj je vypnutý. Kontaktovat: Národní knihovna ČR / Knihovny.cz,
+        // e-mail dle https://obalkyknih.cz (sekce Kontakt), a popsat rozsah použití (mobilní appka,
+        // odhadovaný počet requestů/den) pro přidělení API klíče a podmínek užití.
+        // tasks.Add(FetchFromObalkyKnihAsync(client, ean, cts.Token));
+
         tasks.Add(FetchFromGoogleBooksAsync(client, ean, _apiKey, cts.Token));
 
         while (tasks.Count > 0)

@@ -91,25 +91,32 @@ public class DataImportDailyWorker(IServiceProvider services, ILogger<DataImport
             logger.LogError(ex, "Kritická chyba při importu Kosmasu.");
         }
 
-        // --- NKP ---
-        try
+        //NKP// - stahujeme pouze jednou týdně, v úterý v noci
+        if (DateTime.Now.DayOfWeek == DayOfWeek.Tuesday)
         {
-            logger.LogInformation("Worker: Zahajuji import z NKP (OAI-PMH/MARC21)...");
-            var nkpDownloader = scope.ServiceProvider.GetRequiredService<NkpDownloadService>();
-            var nkpParser = scope.ServiceProvider.GetRequiredService<NkpParserService>();
-
-            var nkpPagesDirectory = await nkpDownloader.DownloadFeedAsync(tempDir);
-            if (nkpPagesDirectory != null)
+            try
             {
-                await nkpParser.ProcessDirectoryAsync(nkpPagesDirectory);
-                System.IO.Directory.Delete(nkpPagesDirectory, recursive: true);
-            }
+                logger.LogInformation("Worker: Zahajuji import z NKP (OAI-PMH/MARC21)...");
+                var nkpDownloader = scope.ServiceProvider.GetRequiredService<NkpDownloadService>();
+                var nkpParser = scope.ServiceProvider.GetRequiredService<NkpParserService>();
 
-            logger.LogInformation("Worker: Import NKP úspěšně dokončen.");
+                var nkpPagesDirectory = await nkpDownloader.DownloadFeedAsync(tempDir);
+                if (nkpPagesDirectory != null)
+                {
+                    await nkpParser.ProcessDirectoryAsync(nkpPagesDirectory);
+                    System.IO.Directory.Delete(nkpPagesDirectory, recursive: true);
+                }
+
+                logger.LogInformation("Worker: Import NKP úspěšně dokončen.");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Kritická chyba při importu NKP. Pipeline pokračuje dál.");
+            }
         }
-        catch (Exception ex)
+        else
         {
-            logger.LogError(ex, "Kritická chyba při importu NKP. Pipeline pokračuje dál.");
+            logger.LogInformation("Worker: Import NKP se dnes neprovádí (probíhá pouze v úterý).");
         }
 
         // --- FÁZE 4: AUTOMATICKÝ ÚKLID DATABÁZE (GARBAGE COLLECTION) ---
