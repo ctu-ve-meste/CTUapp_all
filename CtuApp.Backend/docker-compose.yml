@@ -7,7 +7,7 @@ services:
       dockerfile: Dockerfile
     container_name: ctu-app-backend
     ports:
-      - "5000:8080"
+      - "0.0.0.0:5000:8080"
     env_file:
       - .env
     environment:  
