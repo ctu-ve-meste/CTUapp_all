@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:352682814235:android:bb13f39175685f7ce001be",
+        "mobilesdk_app_id": "1:352682814235:android:e333eee22bf812ace001be",
         "android_client_info": {
-          "package_name": "com.companyname.CtuApp"
+          "package_name": "cz.ctuvemeste.app"
         }
       },
       "oauth_client": [],
@@ -26,9 +26,9 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:352682814235:android:f79490763ff8ab57e001be",
+        "mobilesdk_app_id": "1:352682814235:android:b67cae0ffc281391e001be",
         "android_client_info": {
-          "package_name": "cz.ctuvemeste.app"
+          "package_name": "cz.ctuvemeste.app.dev"
         }
       },
       "oauth_client": [],
