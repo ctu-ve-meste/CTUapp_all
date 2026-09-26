@@ -23,10 +23,10 @@ services:
       - Jwt__Key=${JWT_KEY}
       - Admin__WebPassword=${ADMIN_WEB_PASSWORD}
       - SENTRY_DSN=${SENTRY_DSN}
+      - FIREBASE_SERVICE_ACCOUNT_JSON=${FIREBASE_SERVICE_ACCOUNT_JSON}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
-      - ./service-account.json:/app/service-account.json:ro
       - ./db_data:/app/db_data
       - ./covers:/app/wwwroot/covers
       - ./akce_fotky:/app/wwwroot/akce_fotky

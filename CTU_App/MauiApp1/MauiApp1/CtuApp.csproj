@@ -10,7 +10,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 
-		<AndroidPackageFormat>aab</AndroidPackageFormat>
+		<AndroidPackageFormat>apk</AndroidPackageFormat>
 		<ApplicationTitle>Knižní seznamka a deník</ApplicationTitle>
 
 		<FirebaseCrashlyticsEnabled>false</FirebaseCrashlyticsEnabled>

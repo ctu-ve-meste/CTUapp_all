@@ -183,7 +183,14 @@ public partial class MojeKnihyPage : ContentPage
         string query = BookSearchEntry.Text?.Trim() ?? string.Empty;
         if (!string.IsNullOrWhiteSpace(query))
         {
-            await PerformGlobalSearch(query, CancellationToken.None);
+            try
+            {
+                await PerformGlobalSearch(query, CancellationToken.None);
+            }
+            catch (TaskCanceledException)
+            {
+                // Požadavek vypršel (HttpClient.Timeout) nebo byl zrušen - chyba už byla nahlášena v SearchBooksAsync.
+            }
         }
     }
 

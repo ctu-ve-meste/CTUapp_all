@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using System.Net;
-using System.Net.Sockets;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -259,12 +257,24 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             Response.Headers.Append("X-Image-Source", "Local-Cache");
             return File(await System.IO.File.ReadAllBytesAsync(cachePath, ct), "image/jpeg");
         }
+<<<<<<< Updated upstream
+=======
 
-        var client = httpClientFactory.CreateClient();
+>>>>>>> Stashed changes
+        var client = httpClientFactory.CreateClient("SafeImageFetch");
         client.Timeout = TimeSpan.FromSeconds(5);
-        client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
-        client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0");
 
+        client.DefaultRequestHeaders.Remove("Referer");
+        client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
+<<<<<<< Updated upstream
+        client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0");
+    
+=======
+
+        client.DefaultRequestHeaders.Remove("User-Agent");
+        client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0 (+https://www.ctuvemeste.cz; kontakt: ctuvemeste.cz@gmail.com)");
+
+>>>>>>> Stashed changes
         // Propojení tokenů - pokud ct zruší uživatel (odpojení), nebo cts zrušíme my po nalezení obálky
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var tasks = new List<Task<(byte[]? Bytes, string Source)>>();
@@ -332,14 +342,23 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         return File(content, "image/jpeg");
     }
 
+    private static bool IsFetchableExternalUrl(string? url, out Uri? uri)
+    {
+        uri = null;
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return false;
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
+        if (uri.IsLoopback) return false;
+        return true;
+    }
+
     private async Task<(byte[]? Bytes, string Source)> FetchFromDatabaseUrlAsync(HttpClient client, string imageUrl, CancellationToken ct)
     {
-        var safeIp = await GetSafeIpAddressAsync(imageUrl, ct);
-        if (safeIp != null && Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri))
+        // Skutečná SSRF ochrana (validace cílové IP těsně před připojením) zajišťuje
+        // ConnectCallback nastavený na klientu "SafeImageFetch" - viz SsrfProtection.ConnectAsync.
+        if (IsFetchableExternalUrl(imageUrl, out var uri))
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, $"https://{safeIp}{uri.PathAndQuery}");
-            request.Headers.Host = uri.Host;
-            var response = await client.SendAsync(request, ct);
+            var response = await client.GetAsync(uri, ct);
             if (response.IsSuccessStatusCode)
             {
                 return (await response.Content.ReadAsByteArrayAsync(ct), "Database-Url");
@@ -381,67 +400,18 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 if (volumeInfo.TryGetProperty("imageLinks", out var links) && links.TryGetProperty("thumbnail", out var thumb))
                 {
                     var imgUrl = thumb.GetString()?.Replace("http://", "https://");
-                    if (!string.IsNullOrEmpty(imgUrl))
+                    if (IsFetchableExternalUrl(imgUrl, out var gUri))
                     {
-                        var safeGoogleIp = await GetSafeIpAddressAsync(imgUrl, ct);
-                        if (safeGoogleIp != null && Uri.TryCreate(imgUrl, UriKind.Absolute, out var gUri))
+                        var imgResponse = await client.GetAsync(gUri, ct);
+                        if (imgResponse.IsSuccessStatusCode)
                         {
-                            var request = new HttpRequestMessage(HttpMethod.Get, $"https://{safeGoogleIp}{gUri.PathAndQuery}");
-                            request.Headers.Host = gUri.Host;
-                            var imgResponse = await client.SendAsync(request, ct);
-                            if (imgResponse.IsSuccessStatusCode)
-                            {
-                                return (await imgResponse.Content.ReadAsByteArrayAsync(ct), "GoogleBooks");
-                            }
+                            return (await imgResponse.Content.ReadAsByteArrayAsync(ct), "GoogleBooks");
                         }
                     }
                 }
             }
         }
         return (null, string.Empty);
-    }
-
-    private async Task<string?> GetSafeIpAddressAsync(string url, CancellationToken ct)
-    {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
-        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return null;
-        if (uri.IsLoopback) return null;
-
-        try
-        {
-            var addresses = await Dns.GetHostAddressesAsync(uri.Host, ct);
-            foreach (var ip in addresses)
-            {
-                byte[] bytes = ip.GetAddressBytes();
-
-                if (ip.AddressFamily == AddressFamily.InterNetwork)
-                {
-                    if (bytes[0] == 10 ||
-                       (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
-                       (bytes[0] == 192 && bytes[1] == 168) ||
-                       bytes[0] == 127 ||
-                       (bytes[0] == 169 && bytes[1] == 254))
-                    {
-                        return null;
-                    }
-                }
-                else if (ip.AddressFamily == AddressFamily.InterNetworkV6)
-                {
-                    if (ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.Equals(IPAddress.IPv6Loopback))
-                    {
-                        return null;
-                    }
-                }
-
-                return ip.ToString();
-            }
-        }
-        catch
-        {
-            return null;
-        }
-
-        return null;
     }
 
     public class ReportBookDto

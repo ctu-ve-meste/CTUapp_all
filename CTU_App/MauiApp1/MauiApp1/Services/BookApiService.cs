@@ -32,7 +32,7 @@ public class BookApiService
 
         // 2. Fast path
         var token = await SecureStorage.Default.GetAsync("DeviceJwtToken");
-        if (!string.IsNullOrEmpty(token))
+        if (!string.IsNullOrEmpty(token) && !IsTokenExpiredOrExpiringSoon(token))
         {
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             return;
@@ -45,7 +45,9 @@ public class BookApiService
             // Zbytek vaší původní logiky...
             token = await SecureStorage.Default.GetAsync("DeviceJwtToken");
 
-            if (string.IsNullOrEmpty(token))
+            // Token (nyní s krátkou expirací na backendu) je potřeba tiše obnovit dřív, než vyprší -
+            // /auth/register s uloženým DeviceSecret funguje i pro existující zařízení jako refresh.
+            if (string.IsNullOrEmpty(token) || IsTokenExpiredOrExpiringSoon(token))
             {
                 var deviceId = await GetDeviceIdAsync();
                 var deviceSecret = await SecureStorage.Default.GetAsync("DeviceSecret");
@@ -78,6 +80,36 @@ public class BookApiService
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
     }
+
+    // Dekóduje JWT payload lokálně (bez ověření podpisu - to dělá server) jen pro zjištění expirace,
+    // aby appka obnovila token dřív, než jí server začne vracet 401.
+    private static bool IsTokenExpiredOrExpiringSoon(string jwt)
+    {
+        try
+        {
+            var parts = jwt.Split('.');
+            if (parts.Length < 2) return true;
+
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            switch (payload.Length % 4)
+            {
+                case 2: payload += "=="; break;
+                case 3: payload += "="; break;
+            }
+
+            var json = JsonDocument.Parse(Convert.FromBase64String(payload));
+            if (!json.RootElement.TryGetProperty("exp", out var expElement))
+                return true;
+
+            var expiresAt = DateTimeOffset.FromUnixTimeSeconds(expElement.GetInt64());
+            return DateTimeOffset.UtcNow >= expiresAt - TimeSpan.FromDays(1);
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
     public async Task<bool> PullUserStreakAsync()
     {
         var transaction = SentrySdk.StartTransaction("BookApiService.PullUserStreakAsync", "http.client");
