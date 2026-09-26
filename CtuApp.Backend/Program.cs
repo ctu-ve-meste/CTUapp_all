@@ -104,6 +104,25 @@ builder.Services.AddRateLimiter(options =>
         opt.PermitLimit = 10;
         opt.QueueLimit = 0;
     });
+
+    // Přísný limit specificky proti brute-force admin hesla (nezávislý na obecném "strict",
+    // který je sdílený s běžnými admin akcemi a je pro krátké heslo příliš benevolentní).
+    options.AddFixedWindowLimiter("adminLogin", opt =>
+    {
+        opt.Window = TimeSpan.FromMinutes(15);
+        opt.PermitLimit = 5;
+        opt.QueueLimit = 0;
+    });
+
+    // Registrace nového zařízení vytváří DB záznamy - omezit tvrději než obecné endpointy,
+    // aby šlo hůř zaplavit databázi libovolnými DeviceId z jedné IP. Limit je vyšší než u admin
+    // loginu, protože se za NAT/školní Wi-Fi může skrývat víc legitimních zařízení najednou.
+    options.AddFixedWindowLimiter("deviceRegister", opt =>
+    {
+        opt.Window = TimeSpan.FromMinutes(10);
+        opt.PermitLimit = 20;
+        opt.QueueLimit = 0;
+    });
 });
 // ------------------------------
 
@@ -127,6 +146,21 @@ builder.Services.AddHttpClient<NkpDownloadService>(client =>
 builder.Services.AddScoped<NkpParserService>();
 
 builder.Services.AddHttpClient();
+
+// Vyhrazený klient pro stahování obálek z URL pocházejících z externích zdrojů (DB feedy, Google Books).
+// ConnectCallback vynucuje, že se skutečně připojí jen na veřejnou IP ověřenou těsně před samotným
+// TCP handshake - viz CtuApp.Backend.Services.SsrfProtection.
+builder.Services.AddHttpClient("SafeImageFetch", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
+    client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0 (+https://www.ctuvemeste.cz; kontakt: tobiasotta09@gmail.com)");
+})
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    ConnectCallback = CtuApp.Backend.Services.SsrfProtection.ConnectAsync,
+    ConnectTimeout = TimeSpan.FromSeconds(5)
+});
 
 builder.Services.AddMemoryCache();
 

@@ -4,19 +4,75 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace CtuApp.Backend.Controllers;
 
 [ApiController]
 [Route("api/admin")]
 [EnableRateLimiting("strict")]
-[Authorize(Policy = "AdminOnly")]
 public class AdminController(
     AppDbContext db,
     NotificationService notificationService,
+    IConfiguration config,
     ILogger<AdminController> logger) : ControllerBase
 {
+    // Přihlášení admin webu heslem. Nahrazuje dřívější statické sdílené heslo posílané jako
+    // Bearer token na KAŽDÝ admin request (trvalý master key bez expirace a auditní stopy).
+    // Místo toho se heslo použije jen jednou k vydání krátce platného podepsaného JWT.
+    [HttpPost("login")]
+    [AllowAnonymous]
+    [EnableRateLimiting("adminLogin")]
+    public IActionResult Login([FromBody] AdminLoginDto dto)
+    {
+        var allowedPassword = config["Admin:WebPassword"];
+        var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        if (string.IsNullOrEmpty(allowedPassword) || string.IsNullOrEmpty(dto.Password))
+        {
+            logger.LogWarning("Neúspěšný pokus o admin přihlášení z IP {ip}.", clientIp);
+            return Unauthorized();
+        }
+
+        var providedBytes = Encoding.UTF8.GetBytes(dto.Password);
+        var expectedBytes = Encoding.UTF8.GetBytes(allowedPassword);
+
+        if (providedBytes.Length != expectedBytes.Length ||
+            !CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes))
+        {
+            logger.LogWarning("Neúspěšný pokus o admin přihlášení z IP {ip}.", clientIp);
+            return Unauthorized();
+        }
+
+        var jwtKey = config["Jwt:Key"] ?? throw new InvalidOperationException("Chybí JWT klíč.");
+        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
+        var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
+
+        var claims = new[] { new Claim("AdminAccess", "true") };
+
+        var token = new JwtSecurityToken(
+            issuer: config["Jwt:Issuer"],
+            audience: config["Jwt:Audience"],
+            claims: claims,
+            expires: DateTime.UtcNow.AddHours(8),
+            signingCredentials: credentials);
+
+        logger.LogInformation("Úspěšné admin přihlášení z IP {ip}.", clientIp);
+
+        return Ok(new { Token = new JwtSecurityTokenHandler().WriteToken(token) });
+    }
+
+    public class AdminLoginDto
+    {
+        public string Password { get; set; } = string.Empty;
+    }
+
     [HttpPut("books/reported/{id}/resolve")]
+    [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> ResolveReportedBook(int id)
     {
         var reportedBook = await db.ReportedBooks.FindAsync(id);
@@ -55,25 +111,28 @@ public class AdminController(
     }
 
     [HttpPost("notifications/send-to-device")]
-    public async Task<IActionResult> NotifyUserByDeviceId([FromQuery] string targetDeviceId, [FromQuery] string title, [FromQuery] string message)
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> NotifyUserByDeviceId([FromBody] DeviceNotificationRequest request)
     {
-        if (string.IsNullOrWhiteSpace(targetDeviceId))
+        if (string.IsNullOrWhiteSpace(request.TargetDeviceId))
             return BadRequest("Target DeviceId nesmí být prázdné.");
+        if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
+            return BadRequest("Titulek a zpráva nesmí být prázdné.");
 
         var targetTokens = await db.DeviceTokens
-            .Where(t => t.DeviceId == targetDeviceId)
+            .Where(t => t.DeviceId == request.TargetDeviceId)
             .Select(t => t.Token)
             .ToListAsync();
 
         if (!targetTokens.Any())
         {
-            return NotFound($"Pro DeviceId '{targetDeviceId}' nebyly nalezeny žádné push tokeny.");
+            return NotFound($"Pro DeviceId '{request.TargetDeviceId}' nebyly nalezeny žádné push tokeny.");
         }
 
         try
         {
-            await notificationService.SendNotificationAsync(targetTokens, title, message);
-            return Ok(new { Message = $"Notifikace úspěšně odeslána na {targetTokens.Count} zařízení.", DeviceId = targetDeviceId });
+            await notificationService.SendNotificationAsync(targetTokens, request.Title, request.Message);
+            return Ok(new { Message = $"Notifikace úspěšně odeslána na {targetTokens.Count} zařízení.", DeviceId = request.TargetDeviceId });
         }
         catch (Exception ex)
         {
@@ -81,7 +140,15 @@ public class AdminController(
         }
     }
 
+    public class DeviceNotificationRequest
+    {
+        public string TargetDeviceId { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+    }
+
     [HttpPost("notifications/send-to-all-devices")]
+    [Authorize(Policy = "AdminOnly")]
     public async Task<IActionResult> NotifyAllUsers([FromBody] BroadcastRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))

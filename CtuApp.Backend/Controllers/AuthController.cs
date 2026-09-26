@@ -17,7 +17,7 @@ namespace CtuApp.Backend.Controllers;
 public class AuthController(AppDbContext db, IConfiguration config) : ControllerBase
 {
     [HttpPost("register")]
-    [EnableRateLimiting("strict")]
+    [EnableRateLimiting("deviceRegister")]
     public async Task<IActionResult> RegisterDevice([FromBody] DeviceRegistrationDto dto, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(dto.DeviceId) || dto.DeviceId.Length > 50)
@@ -65,11 +65,14 @@ public class AuthController(AppDbContext db, IConfiguration config) : Controller
 
         var claims = new[] { new Claim("DeviceId", dto.DeviceId) };
 
+        // Krátká životnost místo dřívějších 5 let: únik jednoho tokenu tak dává útočníkovi jen
+        // omezené časové okno. Klient si token tiše obnovuje pomocí DeviceId+DeviceSecret
+        // (viz EnsureAuthenticatedAsync v MAUI klientovi), takže to uživatele nijak neobtěžuje.
         var token = new JwtSecurityToken(
             issuer: config["Jwt:Issuer"],
             audience: config["Jwt:Audience"],
             claims: claims,
-            expires: DateTime.UtcNow.AddYears(5),
+            expires: DateTime.UtcNow.AddDays(30),
             signingCredentials: credentials);
 
         return Ok(new

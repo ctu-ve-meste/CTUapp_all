@@ -11,10 +11,29 @@ public class NotificationService
         {
             FirebaseApp.Create(new AppOptions()
             {
-                // Cesta k tvému tajnému JSON klíči z Firebase Console
-                Credential = GoogleCredential.FromFile("service-account.json")
+                Credential = LoadCredential()
             });
         }
+    }
+
+    private static GoogleCredential LoadCredential()
+    {
+        // Preferovaná cesta: JSON klíč z proměnné prostředí / secret manageru (nikdy commitovaný do repa).
+        var credentialJson = Environment.GetEnvironmentVariable("FIREBASE_SERVICE_ACCOUNT_JSON");
+        if (!string.IsNullOrWhiteSpace(credentialJson))
+        {
+            return GoogleCredential.FromJson(credentialJson);
+        }
+
+        // Záložní cesta pro lokální vývoj: soubor mimo git (viz .gitignore), např. mountnutý do kontejneru.
+        if (File.Exists("service-account.json"))
+        {
+            return GoogleCredential.FromFile("service-account.json");
+        }
+
+        throw new InvalidOperationException(
+            "Chybí Firebase service account credentials. Nastav proměnnou prostředí FIREBASE_SERVICE_ACCOUNT_JSON " +
+            "(obsah JSON klíče) nebo poskytni lokální service-account.json (nikdy jej necommituj do gitu).");
     }
 
     public async Task SendNotificationAsync(List<string> tokens, string title, string body)

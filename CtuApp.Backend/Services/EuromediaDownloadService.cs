@@ -42,7 +42,8 @@ public class EuromediaDownloadService(HttpClient httpClient, IConfiguration conf
         }
 
         string token = tokenResponse.Token;
-        logger.LogInformation("Získán token: {token} (Status: {status}). Čekám na vygenerování feedu...", token, tokenResponse.Status);
+        logger.LogInformation("Token získán (Status: {status}). Čekám na vygenerování feedu...", tokenResponse.Status);
+        logger.LogDebug("Euromedia token: {token}", token);
 
         // --- FÁZE 2: BEZPEČNÝ POLLING (KONTROLA STATUSU) ---
         string statusUrl = $"b2bGate/v2?login={_login}&password={_password}&token={token}";

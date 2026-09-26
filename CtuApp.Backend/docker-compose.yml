@@ -23,6 +23,9 @@ services:
       - Jwt__Key=${JWT_KEY}
       - Admin__WebPassword=${ADMIN_WEB_PASSWORD}
       - SENTRY_DSN=${SENTRY_DSN}
+      # Firebase service-account klíč: nastav obsah JSON přímo do .env (FIREBASE_SERVICE_ACCOUNT_JSON=...),
+      # NEcommituj a NEsdílej jako soubor. Volume mount níže je jen dočasný fallback, dokud migrace neproběhne.
+      - FIREBASE_SERVICE_ACCOUNT_JSON=${FIREBASE_SERVICE_ACCOUNT_JSON}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
