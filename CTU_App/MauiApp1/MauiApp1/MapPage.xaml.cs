@@ -4,7 +4,11 @@ using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Devices.Sensors;
 using Microsoft.Maui.Maps;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Net;
+using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace CtuApp;
 
@@ -22,6 +26,19 @@ public partial class MapPage : ContentPage
     private double _eventLatitude = 0;
     private double _eventLongitude = 0;
 
+    // Debounce pro virtuální renderování pinů dle VisibleRegion
+    private CancellationTokenSource? _pinsRenderCts;
+
+    // Viditelný region se dělí na mřížku ClusterGridSize x ClusterGridSize buněk.
+    // Velikost buňky je tak vždy konstantní podíl aktuálního výřezu -> hustota shluků
+    // se automaticky přizpůsobuje zoomu (při přiblížení buňky "zmenší" a shluky se rozpadnou na jednotlivé piny).
+    private const int ClusterGridSize = 14;
+
+    // Tvrdý práh přiblížení: jakmile je viditelný výřez užší než tento počet stupňů
+    // zeměpisné šířky (~5.5 km při 0.05°), shlukování se úplně vypne a vykreslí se
+    // vždy jednotlivé piny - i kdyby dvě akce byly prakticky na stejném místě.
+    private const double ClusterDisableRegionSpanDegrees = 0.05;
+
     private const string IconSelected = "filter_selected.png";
     private const string IconUnselected = "filter_unselected.png";
 
@@ -37,6 +54,7 @@ public partial class MapPage : ContentPage
         _httpClient = httpClient;
         _apiService = apiService;
         CTUMap.HandlerChanged += OnMapHandlerChanged;
+        CTUMap.PropertyChanged += OnMapPropertyChanged;
 
         // Výchozí stav napevno daných ročníků se bere z ikon v XAMLu
         foreach (var btn in new[] { Filtr_1_rocnik, Filtr_2_rocnik, Filtr_3_rocnik })
@@ -45,6 +63,191 @@ public partial class MapPage : ContentPage
             {
                 _activeFilters.Add(btn.StyleId);
             }
+        }
+    }
+
+    // VisibleRegion je bindable property - její změna (posun/zoom mapy) sem spadne jako PropertyChanged
+    private void OnMapPropertyChanged(object sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(Microsoft.Maui.Controls.Maps.Map.VisibleRegion))
+        {
+            return;
+        }
+
+        ScheduleVisiblePinsRender(debounce: true);
+    }
+
+    // Zruší předchozí čekající/rozpracovaný render a naplánuje nový (debounce 500 ms u posunu mapy)
+    private void ScheduleVisiblePinsRender(bool debounce)
+    {
+        _pinsRenderCts?.Cancel();
+        _pinsRenderCts?.Dispose();
+        _pinsRenderCts = new CancellationTokenSource();
+
+        _ = RenderVisiblePinsAsync(debounce, _pinsRenderCts.Token);
+    }
+
+    private async Task RenderVisiblePinsAsync(bool debounce, CancellationToken token)
+    {
+        if (debounce)
+        {
+            try
+            {
+                await Task.Delay(500, token);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+        }
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var region = CTUMap.VisibleRegion;
+        if (region == null)
+        {
+            return;
+        }
+
+        // Bounding box z VisibleRegion - jen rychlé Min/Max porovnání, žádný Haversine
+        double halfLat = region.LatitudeDegrees / 2;
+        double halfLng = region.LongitudeDegrees / 2;
+
+        double minLat = region.Center.Latitude - halfLat;
+        double maxLat = region.Center.Latitude + halfLat;
+        double minLng = region.Center.Longitude - halfLng;
+        double maxLng = region.Center.Longitude + halfLng;
+
+        var visiblePins = VsechnyPiny.Where(p =>
+                p.BindingContext is AkceModel a &&
+                !string.IsNullOrEmpty(a.Identifikator) &&
+                _activeFilters.Contains(a.Identifikator) &&
+                p.Location.Latitude >= minLat && p.Location.Latitude <= maxLat &&
+                p.Location.Longitude >= minLng && p.Location.Longitude <= maxLng)
+            .ToList();
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        // CPU práce (mřížkové shlukování) probíhá mimo UI vlákno, stejně jako filtrování výše.
+        var pinsToRender = BuildClusteredPins(visiblePins, region);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            CTUMap.Pins.Clear();
+            foreach (var pin in pinsToRender)
+            {
+                CTUMap.Pins.Add(pin);
+            }
+        });
+    }
+
+    // Pomocná třída pro akumulaci pinů spadajících do stejné buňky mřížky (bez opakovaného průchodu seznamem).
+    private sealed class ClusterBucket
+    {
+        public double LatSum;
+        public double LngSum;
+        public readonly List<Pin> Pins = new();
+    }
+
+    // Grid-based clustering: O(n) jeden průchod, žádné vnořené porovnávání vzdáleností mezi piny.
+    // Buňka mřížky = pevný zlomek aktuálně viditelného regionu, takže vizuální hustota shluků
+    // je napříč zoomy konzistentní (velký region -> velké buňky -> víc shlukování, malý region -> málo/žádné).
+    private List<Pin> BuildClusteredPins(List<Pin> visiblePins, MapSpan region)
+    {
+        if (visiblePins.Count <= 1)
+        {
+            return visiblePins;
+        }
+
+        // Pod tímto přiblížením se nikdy neshlukuje - i hustě nakupené piny se vykreslí zvlášť.
+        if (region.LatitudeDegrees <= ClusterDisableRegionSpanDegrees)
+        {
+            return visiblePins;
+        }
+
+        double cellHeight = region.LatitudeDegrees / ClusterGridSize;
+        double cellWidth = region.LongitudeDegrees / ClusterGridSize;
+
+        if (cellHeight <= 0 || cellWidth <= 0)
+        {
+            return visiblePins;
+        }
+
+        double minLat = region.Center.Latitude - region.LatitudeDegrees / 2;
+        double minLng = region.Center.Longitude - region.LongitudeDegrees / 2;
+
+        var buckets = new Dictionary<(long Row, long Col), ClusterBucket>(visiblePins.Count);
+
+        foreach (var pin in visiblePins)
+        {
+            long row = (long)Math.Floor((pin.Location.Latitude - minLat) / cellHeight);
+            long col = (long)Math.Floor((pin.Location.Longitude - minLng) / cellWidth);
+            var key = (row, col);
+
+            if (!buckets.TryGetValue(key, out var bucket))
+            {
+                bucket = new ClusterBucket();
+                buckets[key] = bucket;
+            }
+
+            bucket.LatSum += pin.Location.Latitude;
+            bucket.LngSum += pin.Location.Longitude;
+            bucket.Pins.Add(pin);
+        }
+
+        var result = new List<Pin>(buckets.Count);
+        foreach (var bucket in buckets.Values)
+        {
+            if (bucket.Pins.Count == 1)
+            {
+                // Osamocený bod v buňce - vykreslí se jako běžný pin akce, žádný obal navíc.
+                result.Add(bucket.Pins[0]);
+                continue;
+            }
+
+            int count = bucket.Pins.Count;
+            var clusterPin = new ClusterPin
+            {
+                Location = new Location(bucket.LatSum / count, bucket.LngSum / count),
+                Label = $"{count} akcí",
+                Count = count,
+                SourcePins = bucket.Pins
+            };
+            clusterPin.MarkerClicked += OnClusterPinClicked;
+
+            result.Add(clusterPin);
+        }
+
+        return result;
+    }
+
+    // Klik na shluk = přiblížení mapy na jeho oblast, dokud se nerozpadne na jednotlivé piny.
+    private void OnClusterPinClicked(object sender, PinClickedEventArgs e)
+    {
+        e.HideInfoWindow = true;
+
+        if (sender is ClusterPin clusterPin)
+        {
+            // Poloměr zvolen tak, aby výsledný výřez spolehlivě spadl pod ClusterDisableRegionSpanDegrees
+            // a shluk se po přiblížení skutečně rozpadl na jednotlivé piny (ne jen na menší shluk).
+            var span = MapSpan.FromCenterAndRadius(clusterPin.Location, Distance.FromKilometers(1.5));
+            CTUMap.MoveToRegion(span);
         }
     }
 
@@ -129,12 +332,6 @@ public partial class MapPage : ContentPage
             pin.MarkerClicked += OnPinMarkerClicked;
 
             VsechnyPiny.Add(pin);
-
-            // Na mapu jdou jen piny, jejichž identifikátor má aktuálně zapnutý filtr
-            if (!string.IsNullOrEmpty(akce.Identifikator) && _activeFilters.Contains(akce.Identifikator))
-            {
-                CTUMap.Pins.Add(pin);
-            }
         }
         // 3. Zamìøení mapy na naètená data (Ostrava/ÈR)
         if (vsechnyAkce.Any())
@@ -145,6 +342,10 @@ public partial class MapPage : ContentPage
             );
             CTUMap.MoveToRegion(span);
         }
+
+        // Piny se nevkládají hromadně - render doplní VisibleRegion.PropertyChanged po ustálení kamery.
+        // Okamžitý (nedebounced) render zde je pojistka, kdyby se region nezměnil (a event nepřišel).
+        ScheduleVisiblePinsRender(debounce: false);
         bool hasSeenTutorial = Preferences.Get("HasSeenMapTutorial", false);
         TutorialOverlay.IsVisible = !hasSeenTutorial;
     }
@@ -217,29 +418,9 @@ public partial class MapPage : ContentPage
         }
 
         btn.Source = show ? IconSelected : IconUnselected;
-        PinFilter(btn.StyleId, show);
-    }
 
-    private void PinFilter(string identifikator, bool show)
-    {
-        var matching = VsechnyPiny.Where(p =>
-            p.BindingContext is AkceModel a &&
-            string.Equals(a.Identifikator, identifikator, StringComparison.OrdinalIgnoreCase));
-
-        foreach (var pin in matching)
-        {
-            if (show)
-            {
-                if (!CTUMap.Pins.Contains(pin))
-                {
-                    CTUMap.Pins.Add(pin);
-                }
-            }
-            else
-            {
-                CTUMap.Pins.Remove(pin);
-            }
-        }
+        // Změna filtru mění výslednou množinu pinů - přerenderuje se jen to, co je ve VisibleRegion
+        ScheduleVisiblePinsRender(debounce: false);
     }
 
     // Filtry z DB se přidají pod napevno dané ročníky (výchozí stav: vypnuté)
@@ -354,7 +535,7 @@ public partial class MapPage : ContentPage
         if (sender is Pin pin && pin.BindingContext is AkceModel akce)
         {
             SheetTitle.Text = akce.Nazev;
-            SheetDescription.Text = akce.Popis;
+            SheetDescription.Text = HtmlToPlainText(akce.Popis);
             SheetImage.Source = akce.ObrazekUrl;
             _currentWebUrl = akce.WebUrl;
             _eventLatitude = akce.Lat;
@@ -450,5 +631,32 @@ public partial class MapPage : ContentPage
             var fallbackUrl = $"https://www.google.com/maps/dir/?api=1&destination={_eventLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)},{_eventLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
             await Browser.OpenAsync(fallbackUrl, BrowserLaunchMode.SystemPreferred);
         }
+    }
+
+    // Předkompilované regexy - metoda se volá pro každý pin/popis, nesmí rekompilovat vzor pokaždé
+    private static readonly Regex ListItemOpenTagRegex = new(@"<li[^>]*>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex LineBreakTagRegex = new(@"<(br|/p|p)[^>]*>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex RemainingTagsRegex = new(@"<[^>]+>", RegexOptions.Compiled);
+
+    // Převede HTML popisky akcí na čistý text pro UI prvky, které HTML nerenderují (např. SheetDescription)
+    private static string HtmlToPlainText(string? html)
+    {
+        if (string.IsNullOrEmpty(html) || html.IndexOf('<') < 0)
+        {
+            // Žádné HTML tagy - vrátíme beze změny, ať se zbytečně nespouští regexy
+            return html ?? string.Empty;
+        }
+
+        var text = ListItemOpenTagRegex.Replace(html, "\n• ");
+        text = LineBreakTagRegex.Replace(text, "\n");
+        text = RemainingTagsRegex.Replace(text, string.Empty);
+        text = WebUtility.HtmlDecode(text);
+
+        var lines = text
+            .Split('\n')
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0);
+
+        return string.Join(Environment.NewLine, lines);
     }
 }

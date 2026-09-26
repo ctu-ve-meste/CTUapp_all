@@ -18,32 +18,67 @@ public partial class App : Application
 #if ANDROID
         Microsoft.Maui.Maps.Handlers.MapPinHandler.Mapper.AppendToMapping("CustomPinImage", (handler, view) =>
         {
-            if (view is CustomPinModel customPin)
+            var markerOptions = handler.PlatformView as Android.Gms.Maps.Model.MarkerOptions;
+            var context = handler.MauiContext?.Context;
+            if (markerOptions == null || context == null)
             {
-                var markerOptions = handler.PlatformView as Android.Gms.Maps.Model.MarkerOptions;
-                if (markerOptions != null)
+                return;
+            }
+
+            if (view is ClusterPin clusterPin)
+            {
+                var bitmap = ClusterPinBitmapFactory.GetOrCreate(context, clusterPin.Count);
+                if (bitmap != null)
                 {
-                    string imageName = string.IsNullOrWhiteSpace(customPin.RocnikAkce) ? "pin_0" : $"pin_{customPin.RocnikAkce}";
-                    var context = handler.MauiContext?.Context;
-                    if (context != null)
+                    markerOptions.SetIcon(Android.Gms.Maps.Model.BitmapDescriptorFactory.FromBitmap(bitmap));
+                    markerOptions.Anchor(0.5f, 0.5f);
+                }
+            }
+            else if (view is CustomPinModel customPin)
+            {
+                string imageName = string.IsNullOrWhiteSpace(customPin.RocnikAkce) ? "pin_0" : $"pin_{customPin.RocnikAkce}";
+                int resourceId = context.Resources.GetIdentifier(imageName, "drawable", context.PackageName);
+                if (resourceId != 0)
+                {
+                    var originalBitmap = Android.Graphics.BitmapFactory.DecodeResource(context.Resources, resourceId);
+                    if (originalBitmap != null)
                     {
-                        int resourceId = context.Resources.GetIdentifier(imageName, "drawable", context.PackageName);
-                        if (resourceId != 0)
-                        {
-                            var originalBitmap = Android.Graphics.BitmapFactory.DecodeResource(context.Resources, resourceId);
-                            if (originalBitmap != null)
-                            {
-                                // Tady si případně uprav to dělení /3, kdyby to bylo pořád moc velké nebo naopak malé
-                                int targetWidth = originalBitmap.Width / 3;
-                                int targetHeight = originalBitmap.Height / 3;
+                        // Tady si případně uprav to dělení /3, kdyby to bylo pořád moc velké nebo naopak malé
+                        int targetWidth = originalBitmap.Width / 3;
+                        int targetHeight = originalBitmap.Height / 3;
 
-                                var scaledBitmap = Android.Graphics.Bitmap.CreateScaledBitmap(originalBitmap, targetWidth, targetHeight, true);
+                        var scaledBitmap = Android.Graphics.Bitmap.CreateScaledBitmap(originalBitmap, targetWidth, targetHeight, true);
 
-                                markerOptions.SetIcon(Android.Gms.Maps.Model.BitmapDescriptorFactory.FromBitmap(scaledBitmap));
-                                markerOptions.Anchor(0.5f, 1.0f);
-                            }
-                        }
+                        markerOptions.SetIcon(Android.Gms.Maps.Model.BitmapDescriptorFactory.FromBitmap(scaledBitmap));
+                        markerOptions.Anchor(0.5f, 1.0f);
                     }
+                }
+            }
+        });
+#endif
+#if IOS
+        // Šablona pro budoucí iOS podporu - neaktivní, dokud CtuApp.csproj necílí net9.0-ios.
+        // handler.PlatformView u MapPinHandler je na iOS typu MKAnnotationView.
+        Microsoft.Maui.Maps.Handlers.MapPinHandler.Mapper.AppendToMapping("CustomPinImage", (handler, view) =>
+        {
+            if (handler.PlatformView is not MapKit.MKAnnotationView annotationView)
+            {
+                return;
+            }
+
+            if (view is ClusterPin clusterPin)
+            {
+                annotationView.Image = ClusterPinBitmapFactory.GetOrCreate(clusterPin.Count);
+                annotationView.CenterOffset = new CoreGraphics.CGPoint(0, 0);
+            }
+            else if (view is CustomPinModel customPin)
+            {
+                string imageName = string.IsNullOrWhiteSpace(customPin.RocnikAkce) ? "pin_0" : $"pin_{customPin.RocnikAkce}";
+                var image = UIKit.UIImage.FromBundle(imageName);
+                if (image != null)
+                {
+                    annotationView.Image = image;
+                    annotationView.CenterOffset = new CoreGraphics.CGPoint(0, -image.Size.Height / 2);
                 }
             }
         });
