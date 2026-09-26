@@ -257,11 +257,24 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             Response.Headers.Append("X-Image-Source", "Local-Cache");
             return File(await System.IO.File.ReadAllBytesAsync(cachePath, ct), "image/jpeg");
         }
+<<<<<<< Updated upstream
+=======
+
+>>>>>>> Stashed changes
         var client = httpClientFactory.CreateClient("SafeImageFetch");
         client.Timeout = TimeSpan.FromSeconds(5);
+
+        client.DefaultRequestHeaders.Remove("Referer");
         client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
+<<<<<<< Updated upstream
         client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0");
     
+=======
+
+        client.DefaultRequestHeaders.Remove("User-Agent");
+        client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0 (+https://www.ctuvemeste.cz; kontakt: ctuvemeste.cz@gmail.com)");
+
+>>>>>>> Stashed changes
         // Propojení tokenů - pokud ct zruší uživatel (odpojení), nebo cts zrušíme my po nalezení obálky
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var tasks = new List<Task<(byte[]? Bytes, string Source)>>();
