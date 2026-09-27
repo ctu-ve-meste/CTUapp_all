@@ -271,9 +271,6 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         var dbBook = await db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.Ean == ean, ct);
         if (dbBook != null && !string.IsNullOrEmpty(dbBook.ImageUrl))
         {
-            // TODO: [TOS BLOKER] Obálky stažené z libovolné URL v DB (Euromedia/Kosmas feedy) nemají
-            // ověřenou licenci k reprodukci. Před produkčním nasazením ověřit u distributorů
-            // (Euromedia, Kosmas), zda smlouva o feedu zahrnuje i právo obálky takto zobrazovat/cachovat.
             tasks.Add(FetchFromDatabaseUrlAsync(client, dbBook.ImageUrl, cts.Token));
         }
 

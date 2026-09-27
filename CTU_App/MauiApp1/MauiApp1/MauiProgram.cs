@@ -10,8 +10,6 @@ namespace CtuApp;
 public static class MauiProgram
 {
 #if DEBUG
-    // TODO: Vlož sem lokální IPv4 adresu svého PC na Wi-Fi (viz `hostname -I` na Linuxu).
-    // Port 5000 odpovídá mapování v docker-compose.yml ("0.0.0.0:5000:8080").
     private const string LocalDevIp = "192.168.0.57";
     public const string ApiBaseUrl = $"http://{LocalDevIp}:5000/api";
 #else

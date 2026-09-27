@@ -298,7 +298,43 @@
                         CornerRadius="16"
                         HeightRequest="50"
                         Clicked="OnDeleteDataClicked" />
+                
+                <!-- ── SECTION: Data sources ───────────────────────────── -->
+                <Label Text="Zdroje dat a obálek"
+                       Style="{StaticResource HeadlineLabel}"
+                       FontFamily="BricolageBold"
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                       Margin="6,0,0,8"
+                       CharacterSpacing="0.8" />
 
+                <Label Text="Kosmas a Euromedia (primární data a obálky)"
+                       FontFamily="Merriweather"
+                       FontSize="12"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                       Margin="6,0,0,0"
+                       CharacterSpacing="0.5" />
+
+                <Label Text="Národní knihovna ČR (bibliografická data)"
+                       FontFamily="Merriweather"
+                       FontSize="12"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                       Margin="6,0,0,0"
+                       CharacterSpacing="0.5" />
+
+                <Label Text="ObalkyKnih.cz (náhledy obálek)"
+                       FontFamily="Merriweather"
+                       FontSize="12"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                       Margin="6,0,0,0"
+                       CharacterSpacing="0.5" />
+
+                <Label Text="Google Books API a OpenLibrary (doplňkové obálky)"
+                       FontFamily="Merriweather"
+                       FontSize="12"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
+                       Margin="6,0,0,0"
+                       CharacterSpacing="0.5" />
             </VerticalStackLayout>
         </ScrollView>
 
