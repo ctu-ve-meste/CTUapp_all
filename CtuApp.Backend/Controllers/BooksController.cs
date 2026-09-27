@@ -276,12 +276,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         tasks.Add(FetchFromOpenLibraryAsync(client, ean, cts.Token));
 
-        // TODO: [TOS BLOKER] ObalkyKnih.cz vyžaduje pro produkční/komerční nasazení licenční
-        // ujednání s Národní knihovnou ČR (provozovatel), viz https://cache.obalkyknih.cz/licence.
-        // Než bude smlouva uzavřena, zdroj je vypnutý. Kontaktovat: Národní knihovna ČR / Knihovny.cz,
-        // e-mail dle https://obalkyknih.cz (sekce Kontakt), a popsat rozsah použití (mobilní appka,
-        // odhadovaný počet requestů/den) pro přidělení API klíče a podmínek užití.
-        // tasks.Add(FetchFromObalkyKnihAsync(client, ean, cts.Token));
+        tasks.Add(FetchFromObalkyKnihAsync(client, ean, cts.Token));
 
         tasks.Add(FetchFromGoogleBooksAsync(client, ean, _apiKey, cts.Token));
 

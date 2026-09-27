@@ -207,6 +207,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Statické soubory (admin.html apod.) musí jít před auth middlewarem - jinak je
+// globální FallbackPolicy (RequireAuthenticatedUser) zablokuje, protože v době
+// UseAuthorization ještě není namatchovaný žádný endpoint pro static file request.
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -226,8 +231,6 @@ app.Use(async (context, next) =>
 
     await next(); // Pošleme požadavek dál ke zpracování do Controlleru
 });
-
-app.UseStaticFiles();
 app.MapControllers();
 
 // Automatické vytvoření/update schématu v Postgresu
