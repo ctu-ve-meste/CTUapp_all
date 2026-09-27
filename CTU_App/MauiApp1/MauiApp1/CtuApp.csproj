@@ -56,7 +56,6 @@
 	</ItemGroup>
 	
 	<ItemGroup>
-		<None Remove="Platforms\Android\google-services.json" />
 		<None Remove="Platforms\Android\proguard-rules-pro" />
 		<None Remove="Platforms\Android\Resources\xml\network_security_config.xml" />
 	</ItemGroup>
@@ -121,10 +120,6 @@
 
 	<ItemGroup>
 		<Folder Include="Platforms\Android\Resources\drawable\" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<GoogleServicesJson Include="Platforms\Android\google-services.json" />
 	</ItemGroup>
 
 	<ItemGroup>
