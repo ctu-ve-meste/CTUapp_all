@@ -1,0 +1,50 @@
+# Docker build context exclusions for CtuApp.Backend.
+# Secrets and local state must never enter the image or the build context.
+
+# Environment files / secrets
+.env
+.env.*
+!.env.example
+*.env
+**/service-account*.json
+**/*service-account*.json
+**/*firebase*adminsdk*.json
+secrets/
+**/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# VCS / IDE
+.git/
+.gitignore
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Build outputs
+bin/
+obj/
+
+# Local databases and persistent data (bind-mounted at runtime)
+db_data/
+moje_db_data/
+db_init/
+init.sql/
+*.db
+*.db-journal
+*.dump
+*.sql.gz
+
+# Runtime media (bind-mounted at runtime, not part of the image)
+covers/
+akce_fotky/
+wwwroot/covers/
+wwwroot/akce_fotky/
+
+# Compose / deployment files not needed for the .NET build
+docker-compose*.yml
+Dockerfile
+.dockerignore

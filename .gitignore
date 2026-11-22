@@ -501,7 +501,7 @@ $RECYCLE.BIN/
 *.db-journal
 
 # Ignoruj Docker artefakty
-.dockerignore
+# .dockerignore is tracked on purpose (it keeps secrets out of the Docker build context)
 obj/Docker/
 
 # Pojistka pro všechny bin/obj napříč složkami

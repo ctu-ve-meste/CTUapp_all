@@ -127,9 +127,6 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         return Ok(book);
     }
 
-    // Přidej tento zámek někam nahoru do třídy BooksController:
-    private static readonly SemaphoreSlim _cacheLock = new SemaphoreSlim(1, 1);
-
     [HttpGet("dating")]
     public async Task<IActionResult> GetDatingBooks(CancellationToken ct)
     {
@@ -146,86 +143,40 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             userBookIds = ids.ToHashSet();
         }
 
-        // 1. ZÁMEK: Prevence Cache Stampede (Stáda slonů)
-        if (!cache.TryGetValue("DatingValidBookIds", out List<int>? validBookIds) || validBookIds == null ||
-            !cache.TryGetValue("DatingRecentBookIds", out List<int>? recentBookIds) || recentBookIds == null)
+        // 1. Hotové knihy drží v paměti DatingCacheWarmupWorker (po startu a každých 12 h).
+        //    Request do DB pro knihy nesahá: na pomalém disku VPS trvá i načtení 50 knih podle ID desítky sekund
+        //    a klient to po ~10 s vzdá.
+        if (!cache.TryGetValue(Services.DatingCacheService.PoolKey, out List<BookDto>? pool) || pool == null || pool.Count == 0)
         {
-            await _cacheLock.WaitAsync(ct);
-            try
-            {
-                if (!cache.TryGetValue("DatingValidBookIds", out validBookIds) || validBookIds == null ||
-                    !cache.TryGetValue("DatingRecentBookIds", out recentBookIds) || recentBookIds == null)
-                {
-                    var baseQuery = db.Books
-                        .AsNoTracking()
-                        .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
-                        .Where(b => !string.IsNullOrWhiteSpace(b.ImageUrl)
-                                 && !string.IsNullOrWhiteSpace(b.Description)
-                                 && !b.ImageUrl.Contains(".gif")
-                                 && !b.ImageUrl.Contains("ArticleCoversOld"));
-
-                    validBookIds = await baseQuery.Select(b => b.Id).ToListAsync(ct);
-                    recentBookIds = await baseQuery.OrderByDescending(b => b.CreatedAt).Select(b => b.Id).Take(100).ToListAsync(ct);
-
-                    cache.Set("DatingValidBookIds", validBookIds, TimeSpan.FromHours(12));
-                    cache.Set("DatingRecentBookIds", recentBookIds, TimeSpan.FromHours(12));
-                }
-            }
-            finally
-            {
-                _cacheLock.Release();
-            }
+            Response.Headers.RetryAfter = "120";
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, "Seznamka se právě připravuje, zkus to za pár minut.");
         }
+        var recent = cache.Get<List<BookDto>>(Services.DatingCacheService.RecentKey) ?? new List<BookDto>();
 
-        // 2. FÁZE 0: Výběr 15 novinek (100 prvků Guid.NewGuid() utáhne)
-        var selectedRecentIds = recentBookIds
-            .Where(id => !userBookIds.Contains(id))
-            .OrderBy(x => Guid.NewGuid())
+        // 2. 15 novinek, které uživatel ještě nemá v poličce
+        var selectedRecent = recent
+            .Where(b => !userBookIds.Contains(b.Id))
+            .OrderBy(_ => Random.Shared.Next())
             .Take(15)
             .ToList();
 
-        // 3. O(1) VÝBĚR: Ochrana procesoru (nahrazuje OrderBy nad 179k položkami)
-        var rnd = new Random();
-        var randomIdsToFetch = new HashSet<int>();
-
+        // 3. Doplnění na 50 náhodnými knihami z poolu
         var excludedIds = new HashSet<int>(userBookIds);
-        excludedIds.UnionWith(selectedRecentIds);
+        excludedIds.UnionWith(selectedRecent.Select(b => b.Id));
 
-        int maxAttempts = 200;
+        var randomBooks = new List<BookDto>();
         int attempts = 0;
-        while (randomIdsToFetch.Count < 35 && attempts < maxAttempts && validBookIds.Count > 0)
+        while (randomBooks.Count < 35 && attempts < 500)
         {
             attempts++;
-            int randomIndex = rnd.Next(validBookIds.Count);
-            int pickedId = validBookIds[randomIndex];
-
-            if (!excludedIds.Contains(pickedId))
+            var picked = pool[Random.Shared.Next(pool.Count)];
+            if (excludedIds.Add(picked.Id))
             {
-                randomIdsToFetch.Add(pickedId);
+                randomBooks.Add(picked);
             }
         }
 
-        var finalIdsToFetch = selectedRecentIds.Concat(randomIdsToFetch).ToList();
-
-        // 4. CLAUDŮV FIX: Čistá SQL projekce bez zničujícího JOINu (Odstraněno .Include)
-        var finalBooks = await db.Books
-            .AsNoTracking()
-            .Where(b => finalIdsToFetch.Contains(b.Id))
-            .Select(b => new BookDto
-            {
-                Id = b.Id,
-                Ean = b.Ean,
-                Title = b.Title,
-                Description = b.Description,
-                ImageUrl = b.ImageUrl,
-                Publisher = b.Publisher,
-                Series = b.Series,
-                Authors = b.BookAuthors.Select(ba => new AuthorDto { Id = ba.Author.Id, Name = ba.Author.Name }).ToList()
-            })
-            .ToListAsync(ct);
-
-        // Bleskové zamíchání finálních 50 prvků v RAM
-        return Ok(finalBooks.OrderBy(x => Guid.NewGuid()).ToList());
+        return Ok(selectedRecent.Concat(randomBooks).OrderBy(_ => Random.Shared.Next()).ToList());
     }
     [AllowAnonymous]
     [HttpGet("cover/{ean}")]

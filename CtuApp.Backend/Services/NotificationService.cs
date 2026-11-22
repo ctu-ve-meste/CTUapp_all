@@ -5,35 +5,47 @@ namespace CtuApp.Backend.Services;
 
 public class NotificationService
 {
-    public NotificationService()
+    // Standardní proměnná Google SDK s cestou k JSON klíči service accountu.
+    // V produkci ji nastavuje docker-compose na Docker secret /run/secrets/firebase_service_account.
+    // Žádná jiná cesta (FIREBASE_SERVICE_ACCOUNT_JSON, service-account.json) se záměrně nepoužívá.
+    private const string CredentialsEnvVar = "GOOGLE_APPLICATION_CREDENTIALS";
+
+    public NotificationService(ILogger<NotificationService> logger)
     {
         if (FirebaseApp.DefaultInstance == null)
         {
-            FirebaseApp.Create(new AppOptions()
+            var app = FirebaseApp.Create(new AppOptions()
             {
                 Credential = LoadCredential()
             });
+            // Loguje se jen ID projektu, nikdy obsah klíče.
+            logger.LogInformation("Firebase initialized via Application Default Credentials (project: {ProjectId}).",
+                app.Options.ProjectId ?? "unknown");
         }
     }
 
     private static GoogleCredential LoadCredential()
     {
-        // Preferovaná cesta: JSON klíč z proměnné prostředí / secret manageru (nikdy commitovaný do repa).
-        var credentialJson = Environment.GetEnvironmentVariable("FIREBASE_SERVICE_ACCOUNT_JSON");
-        if (!string.IsNullOrWhiteSpace(credentialJson))
+        var path = Environment.GetEnvironmentVariable(CredentialsEnvVar);
+
+        if (string.IsNullOrWhiteSpace(path))
         {
-            return GoogleCredential.FromJson(credentialJson);
+            throw new InvalidOperationException(
+                $"Firebase credentials are not configured: {CredentialsEnvVar} is not set. " +
+                "In Docker it must point to the mounted secret (/run/secrets/firebase_service_account); " +
+                "locally, to a service-account JSON file stored outside the repository.");
         }
 
-        // Záložní cesta pro lokální vývoj: soubor mimo git (viz .gitignore), např. mountnutý do kontejneru.
-        if (File.Exists("service-account.json"))
+        if (!File.Exists(path))
         {
-            return GoogleCredential.FromFile("service-account.json");
+            // Záměrně jen cesta, nikdy obsah souboru.
+            throw new InvalidOperationException(
+                $"{CredentialsEnvVar} points to '{path}', but the file does not exist or is not readable. " +
+                "Check the Docker Compose secret source file and its permissions.");
         }
 
-        throw new InvalidOperationException(
-            "Chybí Firebase service account credentials. Nastav proměnnou prostředí FIREBASE_SERVICE_ACCOUNT_JSON " +
-            "(obsah JSON klíče) nebo poskytni lokální service-account.json (nikdy jej necommituj do gitu).");
+        // Application Default Credentials načte soubor z GOOGLE_APPLICATION_CREDENTIALS.
+        return GoogleCredential.GetApplicationDefault();
     }
 
     public async Task SendNotificationAsync(List<string> tokens, string title, string body)

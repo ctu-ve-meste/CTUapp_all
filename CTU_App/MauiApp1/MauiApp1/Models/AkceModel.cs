@@ -5,7 +5,7 @@ public class AkceModel
 #if DEBUG
     private const string BaseApiUrl = "http://192.168.0.57:5000";
 #else
-    private const string BaseApiUrl = "https://10.182.134.131:5000";
+    private const string BaseApiUrl = "https://cvm.vzdyonline.cz";
 #endif
     public int Id { get; set; }
     public string Nazev { get; set; } = string.Empty;

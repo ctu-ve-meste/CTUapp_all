@@ -11,7 +11,7 @@ public class Book
 #if DEBUG
     private const string BaseApiUrl = "http://192.168.0.57:5000/api";
 #else
-    private const string BaseApiUrl = "https://10.182.134.131:5000/api";
+    private const string BaseApiUrl = "https://cvm.vzdyonline.cz/api";
 #endif
 
     public string DisplayCover

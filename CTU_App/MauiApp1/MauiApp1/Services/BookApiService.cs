@@ -259,6 +259,7 @@ public class BookApiService
         SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
+            await EnsureAuthenticatedAsync();
             var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/books/dating");
             var response = await _httpClient.SendAsync(request);
 
