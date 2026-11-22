@@ -128,6 +128,7 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddHostedService<CoverCleanupWorker>();
 builder.Services.AddHostedService<DataImportDailyWorker>();
+builder.Services.AddHostedService<DatingCacheWarmupWorker>();
 builder.Services.AddHostedService<StreakFreezeBackgroundService>();
 builder.Services.AddHttpClient<EuromediaDownloadService>(client =>
 {
@@ -232,6 +233,17 @@ app.Use(async (context, next) =>
     await next(); // Pošleme požadavek dál ke zpracování do Controlleru
 });
 app.MapControllers();
+
+// Firebase inicializujeme hned při startu, aby chyba v credentials byla vidět v logu okamžitě
+// (ne až při první notifikaci). Chyba nesmí shodit zbytek API.
+try
+{
+    app.Services.GetRequiredService<NotificationService>();
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "Firebase initialization failed. Push notifications are unavailable.");
+}
 
 // Automatické vytvoření/update schématu v Postgresu
 using (var scope = app.Services.CreateScope())

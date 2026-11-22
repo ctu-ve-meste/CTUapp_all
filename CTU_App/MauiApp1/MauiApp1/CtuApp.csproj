@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFrameworks>net9.0-android36.0</TargetFrameworks>
@@ -124,6 +124,12 @@
 
 	<ItemGroup>
 	  <ProguardConfiguration Include="Platforms\Android\proguard-rules-pro" />
+	</ItemGroup>
+
+	<!-- Firebase (FCM) config for Android. The file is local-only (.gitignore); download it from the
+	     Firebase Console for cz.ctuvemeste.app / cz.ctuvemeste.app.dev. Without it push notifications cannot work. -->
+	<ItemGroup Condition="$(TargetFramework.Contains('-android')) And Exists('Platforms\Android\google-services.json')">
+		<GoogleServicesJson Include="Platforms\Android\google-services.json" />
 	</ItemGroup>
 
 </Project>

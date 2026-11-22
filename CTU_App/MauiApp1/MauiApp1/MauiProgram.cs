@@ -13,7 +13,7 @@ public static class MauiProgram
     private const string LocalDevIp = "192.168.0.57";
     public const string ApiBaseUrl = $"http://{LocalDevIp}:5000/api";
 #else
-    public const string ApiBaseUrl = "https://10.182.134.131:5000/api";
+    public const string ApiBaseUrl = "https://cvm.vzdyonline.cz/api";
 #endif
 
     public static MauiApp CreateMauiApp()
