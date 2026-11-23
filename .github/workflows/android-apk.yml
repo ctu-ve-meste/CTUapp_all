@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
       - uses: actions/setup-java@v4
         with:
@@ -70,14 +70,10 @@ jobs:
       - name: Create throw-away keystore
         run: keytool -genkeypair -v -keystore "$RUNNER_TEMP/test.keystore" -alias test -keyalg RSA -keysize 2048 -validity 3650 -storepass testpass123 -keypass testpass123 -dname "CN=CTU test"
 
-      # Release bez AOT/trimmingu: rychlejší a méně náchylné na pád. arm64 stačí pro dnešní telefony.
-      # Restore s vyšší min. verzí Androidu: NuGet jinak odmítne balíčky Xamarin.AndroidX (NU1202).
-      - name: Restore
-        run: dotnet restore CtuApp.csproj -p:SupportedOSPlatformVersion=34.0
-
+      # Release bez AOT/trimmingu: rychlejší a méně náchylné na pád.
       - name: Build APK
         run: >
-          dotnet publish CtuApp.csproj -c Release --no-restore
+          dotnet publish CtuApp.csproj -c Release
           -p:PublishTrimmed=false -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false -p:AndroidLinkTool=
           -p:AndroidPackageFormat=apk
           -p:AndroidKeyStore=true
