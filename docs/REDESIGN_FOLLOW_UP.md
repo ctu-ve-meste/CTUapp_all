@@ -324,6 +324,55 @@ jen krátká poznámka o současném stavu kódu jako podklad pro rozhodnutí.
   - [Google for Nonprofits – Google Maps Platform credits](https://support.google.com/nonprofits/topic/16220109)
 - **Stav:** k prověření, čeká na rozhodnutí.
 
+### O8. Je repozitář připravený na zveřejnění (public) a má to smysl?
+
+- **Otázka:** Je aplikace připravená na to, aby byl repozitář veřejný? A má to vůbec smysl? Minimálně do
+  CV se to hodí.
+- **Současný stav (poznámka): v tomto stavu NENÍ připravený.** U veřejného repozitáře je vidět i
+  **celá historie** (58 commitů), ne jen aktuální soubory. Kontrola 2026-11-23 (jen názvy souborů,
+  hodnoty se nevypisovaly) našla:
+  - **v historii**, i když je pozdější commity odstranily:
+    - `CtuApp.Backend/service-account.json` (privátní klíč Firebase / Google service accountu),
+    - Google API klíče v `secrets.xml`, `google-services.json`, `AndroidManifest.xml` a `BookApiService.cs`,
+    - Sentry DSN v `Secrets.cs` a `MauiProgram.cs`,
+    - hesla k databázi a tajné klíče (např. JWT, heslo do administrace) v `appsettings.json` a
+      `docker-compose.yml`,
+    - kompletní `bin/` a `obj/` složky z prvního commitu;
+  - **na aktuálním `origin/master`:** `CtuApp.Backend/appsettings.json` stále obsahuje hodnoty hesla a
+    klíče. Je potřeba ověřit, zda jde jen o vývojové zástupné hodnoty, nebo o produkční údaje;
+  - v repozitáři **chybí licence** (`LICENSE`). Bez ní je kód veřejně viditelný, ale nikdo ho nesmí
+    legálně použít;
+  - v kódu a dokumentaci je osobní e-mailová adresa (gmail) a e-mail podpory na gmail.com (viz bod 9);
+  - `TECHNICAL_DOCS.pdf` a README je potřeba před zveřejněním přečíst kvůli interním údajům
+    (adresy serverů, postupy nasazení, jména).
+- **Co by bylo potřeba před zveřejněním (k rozhodnutí):**
+  1. **Rotovat všechna tajemství, která kdy byla v historii, bez ohledu na zveřejnění:** nový klíč
+     service accountu a zneplatnění starého, nové / omezené Google API klíče (Maps, Firebase, Books),
+     nové heslo DB, `Jwt:Key` a heslo administrace, Sentry DSN.
+     Smazání souboru v novějším commitu nestačí. Rotace `Jwt:Key` odhlásí všechna zařízení (viz bod 2).
+  2. **Vyčistit historii, nebo zveřejnit čistou kopii:**
+     - buď přepsat historii (např. `git filter-repo`) a force-push, což vyžaduje domluvu se všemi,
+       kdo mají klon;
+     - nebo, jednodušeji a bezpečněji, založit **nový veřejný repozitář bez historie** (jen aktuální
+       stav po vyčištění) a stávající nechat soukromý.
+  3. **Vybrat licenci**, např. MIT / Apache-2.0 pro volné použití, nebo nechat „All rights reserved“
+     a repozitář jen ukazovat. Ověřit práva k obsahu: logo a značka Čtu ve městě patří festivalu
+     (zveřejnění odsouhlasit se spolkem), fonty jsou pod OFL (v pořádku), obálky knih v repozitáři nejsou.
+  4. Doplnit README (popis, screenshoty, architektura, jak spustit s vlastními secrets přes
+     `*.example` soubory) a nechat proběhnout GitHub secret scanning.
+  5. Před zveřejněním zvážit i bezpečnost backendu: kód odhalí strukturu API (je chráněné JWT, ale
+     doporučeno dořešit bod 2 a případně omezení počtu požadavků, aby se nezneužívalo např. hledání knih).
+- **Má to smysl? (poznámka):**
+  - **Pro CV / portfolio ano.** Je to reálná, nasazená aplikace (MAUI, ASP.NET Core, PostgreSQL,
+    Docker, Firebase, mapy) s backendem. Pro tento účel stačí i varianta „čistá veřejná kopie“
+    s dobrým README a screenshoty.
+  - Pro festival je přínosem transparentnost a možnost, aby přispěli dobrovolníci. Vyžaduje ale
+    údržbu (issues, PR) a souhlas spolku.
+  - Alternativa bez zveřejnění: nechat repozitář soukromý a do CV dát case study se screenshoty
+    (např. z `CTUapp_redesign_screenshots`), případně dát přístup konkrétním lidem.
+- **Stav:** k prověření, čeká na rozhodnutí. Rotaci tajemství z historie doporučuji zvážit i v případě,
+  že repozitář zůstane soukromý.
+
 ---
 
 ## Další doporučení (mimo uvedených 10 bodů, nižší priorita)
