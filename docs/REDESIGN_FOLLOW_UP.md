@@ -1,0 +1,182 @@
+# Redesign 2027 – návrhy navazujících změn
+
+Dokument shrnuje funkce a oblasti, které se během redesignu aplikace (větev `redesign/ctuapp-2027`)
+ukázaly jako kandidáti na odstranění, změnu nebo zlepšení. **Žádná z těchto změn není implementovaná.**
+Redesign zachoval veškeré stávající chování; o každém bodu rozhodne vlastník projektu.
+
+- Vznik: 2026-11-23, při redesignu a testování na emulátorech Pixel 2 a Pixel 7 (Android 16, API 36) proti produkčnímu API.
+- Cesty k souborům jsou relativní ke kořeni repozitáře; aplikace = `CTU_App/MauiApp1/MauiApp1/`, backend = `CtuApp.Backend/`.
+
+## Přehled
+
+| # | Oblast | Typ | Priorita | Stav |
+|---|---|---|---|---|
+| 1 | Akce bez povolené polohy nic nenačtou | změna chování | střední | čeká na schválení |
+| 2 | JWT token v e-mailu podpory | **bezpečnost** | **vysoká** | čeká na schválení |
+| 3 | „Odstranit z poličky“ schované v Pickeru stavů | UX | nízká | čeká na schválení |
+| 4 | Historie kalendáře jen v telefonu | data / backend | střední | čeká na schválení |
+| 5 | Smazání dat ukončí aplikaci | UX / úplnost mazání | střední | čeká na schválení |
+| 6 | Den přečtení počítá server v UTC | chyba logiky | střední | čeká na schválení |
+| 7 | Vypršení hledání se uživateli neukáže | UX / backend | střední | čeká na schválení |
+| 8 | Mapa se při každém návratu vrací na výchozí pohled | UX | nízká | čeká na schválení |
+| 9 | E-mail podpory na gmail.com | značka / provoz | nízká | čeká na schválení |
+| 10 | Nepoužívaný kód a zastaralé odkazy | úklid | nízká | čeká na schválení |
+
+---
+
+## 1. Akce bez povolené polohy nic nenačtou
+
+- **Současné chování:** `MapPage.OnAppearing` nejdřív žádá oprávnění k poloze. Když ho uživatel nepovolí,
+  metoda skončí (`return`) a nenačtou se akce, piny, filtry z databáze ani nový seznam akcí. Obrazovka zůstane
+  prázdná a dotaz na oprávnění se opakuje při každém návratu na záložku.
+- **Navrhovaná změna:** načítat akce a filtry vždy; poloha by ovlivnila jen zobrazení „moje poloha“ na mapě.
+  Při zamítnutí zobrazit nenápadnou informaci s odkazem do nastavení oprávnění.
+- **Důvod:** seznam akcí a jejich detail polohu uživatele vůbec nepotřebují; dnes je funkce nedostupná
+  pro každého, kdo polohu nechce sdílet.
+- **Dopady / rizika:** nízká; změna se týká jen `MapPage.xaml.cs`. Je potřeba ošetřit `IsShowingUser`
+  bez oprávnění (na Androidu jinak může vyhodit výjimku).
+- **Stav:** čeká na schválení.
+
+## 2. JWT token v e-mailu podpory (bezpečnost)
+
+- **Současné chování:** „Kontaktovat podporu“ (`SettingsPage.xaml.cs`, `OnContactTapped`) vkládá do těla
+  e-mailu řádek `Device JWT:` s celým přístupovým tokenem zařízení.
+  Token platí **30 dní** (`CtuApp.Backend/Controllers/AuthController.cs`, `AddDays(30)`).
+- **Navrhovaná změna:** z e-mailu token odstranit; ponechat jen Device ID (pseudonym), verzi aplikace a
+  verzi systému. Podpora dohledává podle Device ID.
+- **Důvod:** JWT je přihlašovací údaj typu bearer. Kdo ho má, může jménem zařízení volat API: číst a měnit
+  poličku, zapisovat streak, registrovat FCM token a **smazat všechna data zařízení**
+  (`DELETE /api/Security/delete-data`). E-mail prochází poštovními servery, zůstává ve schránce a může být
+  přeposlán. Tokeny nelze jednotlivě odvolat (bezstavové JWT) – jen rotací `Jwt:Key` pro všechny uživatele.
+- **Dopady / rizika:** změna jednoho řádku v aplikaci, bez dopadu na backend. Tokeny, které už v e-mailech
+  jsou, vyprší nejpozději do 30 dní od vydání. Případná okamžitá rotace `Jwt:Key` by odhlásila všechna
+  zařízení – před ní je nutné ověřit, že aplikace po chybě 401 umí znovu získat token (neověřeno).
+- **Stav:** čeká na schválení.
+
+## 3. „Odstranit z poličky“ schované v Pickeru stavů
+
+- **Současné chování:** v Poličce je u každé knihy výběr stavu (Picker) s položkami „Chci číst“,
+  „Právě čtu“, „Přečteno“ a „Odstranit z poličky“. Odstranění se potvrzuje dialogem.
+  V detailu knihy se odebírá opětovným ťuknutím na aktivní stav (ActionSheet).
+- **Navrhovaná změna:** odstranění oddělit od změny stavu – např. samostatná akce (ikona koše, swipe na
+  kartě nebo položka v kontextové nabídce) a v Pickeru ponechat jen tři stavy.
+- **Důvod:** destruktivní akce mezi běžnými volbami je snadno přehlédnutelná i omylem vybratelná; dva různé
+  způsoby odebrání (Polička vs. detail) jsou nekonzistentní.
+- **Dopady / rizika:** úprava `MojeKnihyPage` (a případně `BookDetailPage`); logika volání API
+  (`RemoveFromTbrAsync`) zůstává.
+- **Stav:** čeká na schválení.
+
+## 4. Historie kalendáře jen v telefonu
+
+- **Současné chování:** přečtené a „zachráněné“ dny (`readDays`, `freezedDays`) jsou uložené jen v
+  `Preferences` telefonu. Server drží pouze aktuální streak, počet kapek a poslední den čtení.
+- **Navrhovaná změna:** ukládat historii dní na server (nová tabulka nebo pole) a kalendář z ní načítat.
+- **Důvod:** po přeinstalaci, vymazání dat nebo na novém telefonu se kalendář vyprázdní, i když streak na
+  serveru trvá – uživatel vidí rozpor.
+- **Dopady / rizika:** změna backendu (migrace DB, endpoint) i aplikace; je potřeba rozhodnout, co s
+  dosavadní lokální historií (jednorázový upload). Rozsahem nejpracnější bod.
+- **Stav:** čeká na schválení.
+
+## 5. Smazání dat ukončí aplikaci (a nemaže vše)
+
+- **Současné chování:** „Smazat má data ze serveru“ zavolá `DELETE /api/Security/delete-data`, poté
+  `Preferences.Clear()` a `Application.Quit()` – aplikace se zavře.
+  Při testech se ukázalo, že endpoint maže `user_books`, `user_streaks`, `DeviceTokens` a `ReportedBooks`,
+  ale **ne `DeviceCredentials`** (registrace zařízení), a aplikace nemaže `SecureStorage`
+  (ID a tajný klíč zařízení zůstávají).
+- **Navrhovaná změna:** po smazání vrátit uživatele na obrazovku souhlasu místo ukončení aplikace;
+  na serveru mazat i `DeviceCredentials` a v aplikaci vyčistit `SecureStorage`.
+- **Důvod:** ukončení aplikace působí jako pád; neúplné mazání neodpovídá textu „smaže má data“.
+- **Dopady / rizika:** po úplném smazání se zařízení při dalším spuštění zaregistruje jako nové (nové
+  Device ID) – to je žádoucí. Změna backendu i aplikace.
+- **Stav:** čeká na schválení.
+
+## 6. Den přečtení počítá server v UTC
+
+- **Současné chování:** `UserStreakController` počítá „dnes“ jako `DateTime.UtcNow.Date`
+  (`CtuApp.Backend/Controllers/UserStreakController.cs`). Aplikace porovnává s místním datem.
+  Při testu 23. 11. mezi 00:00 a 01:00 SEČ tlačítko po přečtení ukazovalo „Přečteno!“, ale oheň dne dál
+  hořel („Oheň dohoří o půlnoci“); po 01:00 se stav srovnal.
+- **Navrhovaná změna:** počítat den čtení v časové zóně uživatele (např. aplikace pošle své místní datum
+  nebo offset, případně server pracuje v `Europe/Prague`).
+- **Důvod:** mezi půlnocí a 01:00 (v létě 02:00) se čtení připíše předchozímu dni; čtení večer a krátce
+  po půlnoci se může započítat jako jeden den a zbytečně spálit kapku nebo přerušit streak.
+- **Dopady / rizika:** změna backendu (a případně API); u existujících záznamů může jednorázově dojít
+  k posunu o den. Doporučeno otestovat na hranici dne a při přechodu letní/zimní čas.
+- **Stav:** čeká na schválení.
+
+## 7. Vypršení hledání se uživateli neukáže
+
+- **Současné chování:** hledání v databázi knih (`MojeKnihyPage`, `BookApiService.SearchBooksAsync`) používá
+  HTTP klienta s 10s timeoutem. U některých dotazů (při testu „Harry Potter“, „Maly princ“) server
+  nestihl odpovědět; výjimka `TaskCanceledException` je v aplikaci tiše zachycena, takže se nezobrazí
+  výsledky ani hláška. Uživatel nevidí, že hledání selhalo.
+- **Navrhovaná změna:** při vypršení zobrazit hlášku („Hledání trvá příliš dlouho, zkus to znovu“) a
+  indikátor průběhu; na serveru prověřit, proč je hledání pomalé (pravděpodobně dotazy na externí
+  katalogy), případně je zrychlit nebo cachovat.
+- **Důvod:** tiché selhání působí jako „kniha neexistuje“ a vede k zbytečnému nahlašování chybějících knih.
+- **Dopady / rizika:** úprava aplikace je malá; zrychlení backendu může být náročnější.
+- **Stav:** čeká na schválení.
+
+## 8. Mapa se při každém návratu vrací na výchozí pohled
+
+- **Současné chování:** `MapPage.OnAppearing` při každém zobrazení znovu stáhne akce a posune mapu na
+  výchozí výřez (střed ČR, poloměr 300 km). Uživatel, který si mapu přiblížil a přepnul na jinou záložku
+  (nebo do Nastavení), ji po návratu najde oddálenou.
+- **Navrhovaná změna:** výchozí výřez nastavit jen při prvním načtení (nebo ho přizpůsobit pinům) a jinak
+  zachovat poslední pohled; data obnovovat na pozadí.
+- **Důvod:** plynulejší práce s mapou; méně zbytečných síťových dotazů.
+- **Dopady / rizika:** nízká; změna v `MapPage.xaml.cs`.
+- **Stav:** čeká na schválení.
+
+## 9. E-mail podpory na gmail.com
+
+- **Současné chování:** Nastavení nabízí kontakt `ctuvemeste.cz@gmail.com`.
+- **Navrhovaná změna:** použít adresu na doméně spolku (`…@ctuvemeste.cz`), ideálně stejnou jako na webu.
+- **Důvod:** pravidla webu (`web/CLAUDE.md`) uvádějí, že se veřejně používají jen adresy na doméně spolku;
+  adresa na gmail.com působí méně důvěryhodně.
+- **Dopady / rizika:** změna textu a adresy v `SettingsPage.xaml` a `.xaml.cs`; je potřeba ověřit, že
+  nová schránka existuje a je hlídaná.
+- **Stav:** čeká na schválení.
+
+## 10. Nepoužívaný kód a zastaralé odkazy
+
+- **Současné chování** (vše bylo nepoužívané už před redesignem; redesign to záměrně neodstranil):
+  - `BookApiService.GetBookDetailAsync` a `BookApiService.IsInTbrAsync` – žádná stránka je nevolá.
+  - `ThemeService.ThemeChanged` – událost, na kterou nic neodebírá.
+  - `MainPage` – v konstruktoru se spouští druhý 30s časovač, který se nikdy nezastaví
+    (vedle `_fireTimer`, který se správně spouští/zastavuje při zobrazení stránky).
+  - Fonty `OpenSans-Regular.ttf` a `OpenSans-Semibold.ttf` – registrované, nikde nepoužité.
+  - `Resources/Images/next_month.svg` a `previous_month.svg` – nepoužité.
+  - `CtuApp.csproj` – odkazy na neexistující soubory `dotnet_bot.png` (`MauiImage Update`) a
+    `Platforms/Android/Resources/drawable/notif_icon.png` (`AndroidResource Update`; skutečná ikona je
+    `notif_small_icon.png`).
+  - `Platforms/iOS` a iOS větev v `App.xaml.cs` – projekt cílí jen na Android, iOS kód se nekompiluje
+    (a iOS `ClusterPinBitmapFactory` používá jinou barvu než Android).
+- **Navrhovaná změna:** odstranit nepoužitý kód a zastaralé odkazy; u iOS rozhodnout, zda se plánuje
+  (pak ho udržovat a sjednotit), nebo ho odstranit.
+- **Důvod:** menší a přehlednější kód, menší APK (fonty), žádné matoucí odkazy; neustále běžící časovač
+  zbytečně překresluje stránku i na pozadí.
+- **Dopady / rizika:** nízká; před smazáním ověřit grepem a buildem. U iOS jde o rozhodnutí o budoucnosti
+  platformy.
+- **Stav:** čeká na schválení.
+
+---
+
+## Další doporučení (mimo uvedených 10 bodů, nižší priorita)
+
+Tyto body vyšly z redesignu a nezávislého UX review; nejsou to funkční změny, ale je dobré o nich vědět.
+Všechny čekají na schválení.
+
+- **Česká data v celé aplikaci:** na záložce Akce se data nově formátují vždy česky; jinde (např. budoucí
+  texty) se řídí jazykem telefonu. Zvážit nastavení kultury `cs-CZ` pro celou aplikaci.
+- **Jednotné oslovení a terminologie:** obrazovka souhlasu vyká, zbytek aplikace tyká; v textech se
+  objevují slova „streak“, „Device ID“, „Status knihy byl aktualizován“. Sjednotit podle tónu webu.
+- **Vlastní výběr stavu knihy:** Picker otevírá nativní dialog Androidu (font Roboto, na anglickém
+  telefonu „Cancel“). Lze nahradit vlastním spodním panelem v barvách značky.
+- **Release build:** redesign byl testován v Debug buildech; před vydáním ověřit Release build
+  (trimming/AOT) – nové komponenty se načítají i z kódu, trimming je potřeba zkontrolovat.
+- **Popisy knih (HTML):** popisy se vykreslují jako HTML; Android u nich ignoruje výšku řádku a zkracování,
+  takže působí hustěji a mohou být useknuté uprostřed slova.
+- **Zbývající testovací data na produkci:** při testování zůstalo na serveru jedno testovací zařízení
+  s daty a jedna registrace bez dat (viz závěrečná zpráva redesignu); řeší se samostatně.

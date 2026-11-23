@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Typografie podle brand manuálu a webu:
+     Bricolage Grotesque Bold = nadpisy, štítky, UI ("BricolageBold")
+     Merriweather Light       = text ("Merriweather"; "MerriweatherItalic", "MerriweatherBold") -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Nadpisy (h1–h4: Bricolage 700, tracking −0.02em) -->
+    <Style x:Key="Head" TargetType="Label">
+        <Setter Property="FontFamily" Value="BricolageBold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}" />
+        <Setter Property="CharacterSpacing" Value="{StaticResource TrackHead}" />
+    </Style>
+    <Style x:Key="Number" TargetType="Label" BasedOn="{StaticResource Head}">
+        <Setter Property="FontSize" Value="{StaticResource FsNumber}" />
+        <Setter Property="CharacterSpacing" Value="-0.64" />
+        <Setter Property="LineBreakMode" Value="NoWrap" />
+    </Style>
+    <Style x:Key="Display" TargetType="Label" BasedOn="{StaticResource Head}">
+        <Setter Property="FontSize" Value="{StaticResource FsDisplay}" />
+    </Style>
+    <Style x:Key="H1" TargetType="Label" BasedOn="{StaticResource Head}">
+        <Setter Property="FontSize" Value="{StaticResource FsH1}" />
+    </Style>
+    <Style x:Key="H2" TargetType="Label" BasedOn="{StaticResource Head}">
+        <Setter Property="FontSize" Value="{StaticResource FsH2}" />
+    </Style>
+    <Style x:Key="H3" TargetType="Label" BasedOn="{StaticResource Head}">
+        <Setter Property="FontSize" Value="{StaticResource FsH3}" />
+    </Style>
+    <Style x:Key="H4" TargetType="Label" BasedOn="{StaticResource Head}">
+        <Setter Property="FontSize" Value="{StaticResource FsH4}" />
+        <Setter Property="CharacterSpacing" Value="0" />
+    </Style>
+
+    <!-- Štítek / kicker (.label: 0.18em, uppercase); akcentová varianta = .labelaccent -->
+    <Style x:Key="Kicker" TargetType="Label">
+        <Setter Property="FontFamily" Value="BricolageBold" />
+        <Setter Property="FontSize" Value="{StaticResource FsKicker}" />
+        <Setter Property="TextTransform" Value="Uppercase" />
+        <Setter Property="CharacterSpacing" Value="{StaticResource TrackLabel}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" />
+    </Style>
+    <Style x:Key="KickerAccent" TargetType="Label" BasedOn="{StaticResource Kicker}">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource AccentInkLight}, Dark={StaticResource AccentInkDark}}" />
+    </Style>
+
+    <!-- Hřbety knih jako text (BookSpines.astro) -->
+    <Style x:Key="Spines" TargetType="Label">
+        <Setter Property="FontFamily" Value="BricolageBold" />
+        <Setter Property="LineBreakMode" Value="NoWrap" />
+        <Setter Property="MaxLines" Value="1" />
+        <Setter Property="CharacterSpacing" Value="{StaticResource TrackHead}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}" />
+        <Setter Property="SemanticProperties.Description" Value="" />
+        <Setter Property="AutomationProperties.IsInAccessibleTree" Value="False" />
+    </Style>
+    <Style x:Key="SpinesDecor" TargetType="Label" BasedOn="{StaticResource Spines}">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource DecorLight}, Dark={StaticResource DecorDark}}" />
+    </Style>
+
+    <!-- Text (Merriweather Light) -->
+    <Style x:Key="Text" TargetType="Label">
+        <Setter Property="FontFamily" Value="Merriweather" />
+        <Setter Property="FontSize" Value="{StaticResource FsBody}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}" />
+    </Style>
+    <Style x:Key="Lead" TargetType="Label" BasedOn="{StaticResource Text}">
+        <Setter Property="FontSize" Value="{StaticResource FsLead}" />
+        <Setter Property="LineHeight" Value="1.5" />
+    </Style>
+    <Style x:Key="Body" TargetType="Label" BasedOn="{StaticResource Text}">
+        <Setter Property="FontSize" Value="{StaticResource FsBody}" />
+        <Setter Property="LineHeight" Value="1.6" />
+    </Style>
+    <Style x:Key="BodyMuted" TargetType="Label" BasedOn="{StaticResource Body}">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" />
+    </Style>
+    <Style x:Key="Small" TargetType="Label" BasedOn="{StaticResource Text}">
+        <Setter Property="FontSize" Value="{StaticResource FsSmall}" />
+        <Setter Property="LineHeight" Value="1.4" />
+    </Style>
+    <Style x:Key="SmallMuted" TargetType="Label" BasedOn="{StaticResource Small}">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" />
+    </Style>
+    <Style x:Key="Meta" TargetType="Label" BasedOn="{StaticResource Text}">
+        <Setter Property="FontSize" Value="{StaticResource FsMeta}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" />
+    </Style>
+
+</ResourceDictionary>

@@ -1,4 +1,4 @@
-﻿using CtuApp.Services;
+using CtuApp.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Maps.Handlers;
 
@@ -14,6 +14,10 @@ public partial class App : Application
 
         InitializeComponent();
         ThemeService.InitializeTheme();
+#if ANDROID
+        // Systémové lišty sledují motiv i při změně systémového režimu (Auto)
+        RequestedThemeChanged += (_, e) => CtuApp.Platforms.Android.StatusBarHelper.ApplyTheme(e.RequestedTheme);
+#endif
 
 #if ANDROID
         Microsoft.Maui.Maps.Handlers.MapPinHandler.Mapper.AppendToMapping("CustomPinImage", (handler, view) =>
@@ -43,9 +47,11 @@ public partial class App : Application
                     var originalBitmap = Android.Graphics.BitmapFactory.DecodeResource(context.Resources, resourceId);
                     if (originalBitmap != null)
                     {
-                        // Tady si případně uprav to dělení /3, kdyby to bylo pořád moc velké nebo naopak malé
-                        int targetWidth = originalBitmap.Width / 3;
-                        int targetHeight = originalBitmap.Height / 3;
+                        // Piny jsou vektorové (pin_*.svg, 36×48 dp) - škálujeme na cílovou šířku v dp,
+                        // ne zlomkem bitmapy (ta už odpovídá hustotě displeje)
+                        float density = context.Resources?.DisplayMetrics?.Density ?? 3f;
+                        int targetWidth = (int)(30 * density);
+                        int targetHeight = (int)(originalBitmap.Height * (targetWidth / (float)originalBitmap.Width));
 
                         var scaledBitmap = Android.Graphics.Bitmap.CreateScaledBitmap(originalBitmap, targetWidth, targetHeight, true);
 

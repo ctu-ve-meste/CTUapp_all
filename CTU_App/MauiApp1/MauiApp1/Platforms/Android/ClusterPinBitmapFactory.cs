@@ -43,15 +43,16 @@ internal static class ClusterPinBitmapFactory
         using var canvas = new Canvas(bitmap);
         float radius = diameterPx / 2f;
 
+        // Barvy značky: černý kruh, žlutý prstenec (akcent 2027), bílé číslo v Bricolage
         using var fillPaint = new Paint(PaintFlags.AntiAlias)
         {
-            Color = Color.ParseColor("#A2A2A2")
+            Color = Color.ParseColor("#000000")
         };
         canvas.DrawCircle(radius, radius, radius - strokeWidth / 2, fillPaint);
 
         using var strokePaint = new Paint(PaintFlags.AntiAlias)
         {
-            Color = Color.White,
+            Color = Color.ParseColor("#FFE95A"),
             StrokeWidth = strokeWidth
         };
         strokePaint.SetStyle(Paint.Style.Stroke);
@@ -62,8 +63,15 @@ internal static class ClusterPinBitmapFactory
             Color = Color.White,
             TextSize = 18 * density,
             TextAlign = Paint.Align.Center,
-            FakeBoldText = true
         };
+        try
+        {
+            textPaint.SetTypeface(Typeface.CreateFromAsset(context.Assets, "bricolagebold.ttf"));
+        }
+        catch
+        {
+            textPaint.FakeBoldText = true;
+        }
 
         var bounds = new Rect();
         textPaint.GetTextBounds(text, 0, text.Length, bounds);

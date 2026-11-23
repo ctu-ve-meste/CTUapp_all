@@ -1,4 +1,4 @@
-﻿#if ANDROID
+#if ANDROID
 using AndroidX.Core.View;
 using Microsoft.Maui.Controls;
 using AGColor = Android.Graphics.Color;
@@ -14,26 +14,24 @@ public static class StatusBarHelper
 
         bool isDark = theme == AppTheme.Dark;
 
-        // Dynamické načtení tvých existujících barev z MAUI
-        var bgResource = isDark ? "PageBgDark" : "PageBgLight";
-        var navResource = isDark ? "SurfaceDark" : "SurfaceLight";
+        // Barvy z tokenů Colors.xaml (Bg = pozadí obrazovky, stejné pro status i navigation bar)
+        var bgResource = isDark ? "BgDark" : "BgLight";
 
         // Fallback pro případ, že se barva nenačte
-        var statusColor = AGColor.ParseColor(isDark ? "#111111" : "#F5F5F5");
-        var navBarColor = AGColor.ParseColor(isDark ? "#111111" : "#FFFFFF");
+        var statusColor = AGColor.ParseColor(isDark ? "#000000" : "#FFFFFF");
 
-        // Konverze MAUI barev do nativních Android barev
         if (Application.Current!.Resources.TryGetValue(bgResource, out var bgObj) && bgObj is Color bgColor)
             statusColor = AGColor.ParseColor(bgColor.ToHex());
-
-        if (Application.Current!.Resources.TryGetValue(navResource, out var navObj) && navObj is Color navColor)
-            navBarColor = AGColor.ParseColor(navColor.ToHex());
+        var navBarColor = statusColor;
 
         MainThread.BeginInvokeOnMainThread(() =>
         {
             var window = activity.Window!;
             window.SetStatusBarColor(statusColor);
             window.SetNavigationBarColor(navBarColor);
+            // Android 15+ (edge-to-edge) barvu lišt ignoruje a kreslí pod ně pozadí okna,
+            // proto obarvíme i DecorView, jinak zůstane v tmavém motivu bílý pruh.
+            window.DecorView.SetBackgroundColor(statusColor);
 
             var insetsController = WindowCompat.GetInsetsController(window, window.DecorView);
 

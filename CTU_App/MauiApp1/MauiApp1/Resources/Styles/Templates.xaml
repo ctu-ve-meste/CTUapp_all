@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Sdílené šablony. TabPageTemplate: obsah záložky + spodní lišta + tutoriál přes obojí. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:CtuApp.Controls">
+
+    <ControlTemplate x:Key="TabPageTemplate">
+        <Grid RowDefinitions="*,Auto"
+              BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource BgDark}}">
+            <ContentPresenter Grid.Row="0" />
+            <controls:BottomTabBar Grid.Row="1"
+                                   ActiveTab="{Binding Source={RelativeSource TemplatedParent}, Path=ActiveTab}" />
+            <ContentView Grid.RowSpan="2"
+                         Content="{Binding Source={RelativeSource TemplatedParent}, Path=Tutorial}"
+                         IsVisible="{Binding Source={RelativeSource TemplatedParent}, Path=Tutorial.IsVisible, FallbackValue=False}" />
+        </Grid>
+    </ControlTemplate>
+
+</ResourceDictionary>

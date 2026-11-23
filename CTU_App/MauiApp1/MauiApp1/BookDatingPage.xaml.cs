@@ -1,11 +1,12 @@
-﻿using Sentry; // Přidáno pro jistotu, pokud by chybělo
+using Sentry; // Přidáno pro jistotu, pokud by chybělo
 using CtuApp.Models;
 using CtuApp.Services;
+using CtuApp.Controls;
 using System.Text.Json;
 
 namespace CtuApp;
 
-public partial class BookDatingPage : ContentPage
+public partial class BookDatingPage : TabRootPage
 {
     private readonly BookApiService _apiService;
 
@@ -167,6 +168,7 @@ public partial class BookDatingPage : ContentPage
             LoadingIndicator.IsRunning = false;
             LoadingIndicator.IsVisible = false;
             EmptyStateView.IsVisible = true;
+            SwipeActions.IsVisible = false;
 
             if (alertMessage != null)
                 await DisplayAlert("Info", alertMessage, "OK");
@@ -197,6 +199,7 @@ public partial class BookDatingPage : ContentPage
             LoadingIndicator.IsRunning = false;
             LoadingIndicator.IsVisible = false;
             CardStackGrid.IsVisible = true;
+            SwipeActions.IsVisible = CardStackGrid.Children.Count > 0;
         });
     }
 
@@ -237,7 +240,11 @@ public partial class BookDatingPage : ContentPage
 
         if (CardStackGrid.Children.Count == 0)
         {
-            MainThread.BeginInvokeOnMainThread(() => EmptyStateView.IsVisible = true);
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                EmptyStateView.IsVisible = true;
+                SwipeActions.IsVisible = false;
+            });
         }
     }
 
@@ -275,14 +282,28 @@ public partial class BookDatingPage : ContentPage
 
         var border = new Border
         {
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(15) },
-            StrokeThickness = 0,
-            BackgroundColor = Colors.Transparent,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(12) },
+            StrokeThickness = 1,
+            Stroke = new SolidColorBrush(Theme.Fixed("Black")),
+            // neprůhledné pozadí: dokud se obálka nenačte, nesmí prosvítat karta pod ní
+            BackgroundColor = Color.FromArgb("#111111"),
             BindingContext = book,
             AnchorY = 2.5
         };
 
         var grid = new Grid();
+
+        // zástupný motiv hřbetů, než se načte obálka
+        grid.Children.Add(new Label
+        {
+            Text = "/|||/||/||||/||/",
+            FontFamily = "BricolageBold",
+            FontSize = 40,
+            TextColor = Color.FromArgb("#2E2E2E"),
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center,
+            LineBreakMode = LineBreakMode.NoWrap,
+        });
 
         var imageSource = new UriImageSource
         {
@@ -297,16 +318,16 @@ public partial class BookDatingPage : ContentPage
         var overlay = new BoxView
         {
             VerticalOptions = LayoutOptions.End,
-            HeightRequest = 220,
+            HeightRequest = 260,
             Background = new LinearGradientBrush
             {
                 StartPoint = new Point(0, 0),
                 EndPoint = new Point(0, 1),
                 GradientStops = new GradientStopCollection
                 {
-                    new GradientStop { Color = Colors.Transparent,          Offset = 0f   },
-                    new GradientStop { Color = Color.FromArgb("#CC000000"), Offset = 0.2f },
-                    new GradientStop { Color = Colors.Black,                Offset = 1f   }
+                    new GradientStop { Color = Colors.Transparent,          Offset = 0f    },
+                    new GradientStop { Color = Color.FromArgb("#D9000000"), Offset = 0.35f },
+                    new GradientStop { Color = Colors.Black,                Offset = 1f    }
                 }
             }
         };
@@ -316,15 +337,16 @@ public partial class BookDatingPage : ContentPage
         {
             VerticalOptions = LayoutOptions.End,
             Padding = new Thickness(20, 0, 20, 20),
-            Spacing = 2
+            Spacing = 4
         };
 
         var titleLabel = new Label
         {
             Text = book.Title,
             FontFamily = "BricolageBold",
-            FontSize = 24,
-            TextColor = Color.FromArgb("#FFFFFF"),
+            FontSize = 26,
+            CharacterSpacing = -0.32,
+            TextColor = Colors.White,
             MaxLines = 2,
             LineBreakMode = LineBreakMode.TailTruncation
         };
@@ -333,9 +355,9 @@ public partial class BookDatingPage : ContentPage
         {
             Text = book.AuthorNames,
             FontFamily = "Merriweather",
-            FontSize = 14,
-            TextColor = Color.FromArgb("#D1D1D1"),
-            Margin = new Thickness(0, 0, 0, 5)
+            FontSize = 15,
+            TextColor = Color.FromArgb("#C4C4C4"),
+            Margin = new Thickness(0, 0, 0, 6)
         };
 
         var descLabel = new Label
@@ -343,8 +365,8 @@ public partial class BookDatingPage : ContentPage
             Text = book.Description ?? "",
             TextType = TextType.Html,
             FontFamily = "Merriweather",
-            FontSize = 12,
-            TextColor = Color.FromArgb("#A9A9A9"),
+            FontSize = 13,
+            TextColor = Color.FromArgb("#C4C4C4"),
             MaxLines = 3,
             LineBreakMode = LineBreakMode.TailTruncation
         };
@@ -354,45 +376,47 @@ public partial class BookDatingPage : ContentPage
         textStack.Children.Add(descLabel);
         grid.Children.Add(textStack);
 
+        // „CHCI ČÍST.“ = žlutá výplň, černý text (barva značky)
         var likeStamp = new Border
         {
-            BackgroundColor = Color.FromArgb("#664CAF50"), 
+            BackgroundColor = Color.FromArgb("#40FFE95A"),
             StrokeThickness = 0,
             Opacity = 0,
             ZIndex = 10,
             InputTransparent = true,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(15) }
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(12) }
         };
 
         var likeInnerBorder = new Border
         {
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.Center,
-            BackgroundColor = Colors.Transparent,
-            Stroke = Color.FromArgb("#4CAF50"),
-            StrokeThickness = 6,
-            Rotation = -15, 
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(10) }
+            BackgroundColor = Theme.Fixed("Accent"),
+            Stroke = new SolidColorBrush(Theme.Fixed("Black")),
+            StrokeThickness = 3,
+            Rotation = -15,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(8) }
         };
         likeInnerBorder.Content = new Label
         {
-            Text = "CHCI ČÍST",
+            Text = "CHCI ČÍST.",
             FontFamily = "BricolageBold",
-            FontSize = 38, 
-            TextColor = Color.FromArgb("#4CAF50"),
-            Margin = new Thickness(20, 10)
+            FontSize = 34,
+            TextColor = Theme.Fixed("OnAccent"),
+            Margin = new Thickness(20, 8)
         };
         likeStamp.Content = likeInnerBorder;
         grid.Children.Add(likeStamp);
 
+        // „ZAHODIT.“ = bílý obrys na ztmavené kartě
         var nopeStamp = new Border
         {
-            BackgroundColor = Color.FromArgb("#66FF6B6B"), 
+            BackgroundColor = Color.FromArgb("#73000000"),
             StrokeThickness = 0,
             Opacity = 0,
             ZIndex = 10,
             InputTransparent = true,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(15) }
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(12) }
         };
 
         var nopeInnerBorder = new Border
@@ -400,18 +424,18 @@ public partial class BookDatingPage : ContentPage
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.Center,
             BackgroundColor = Colors.Transparent,
-            Stroke = Color.FromArgb("#FF6B6B"),
-            StrokeThickness = 6,
+            Stroke = new SolidColorBrush(Colors.White),
+            StrokeThickness = 4,
             Rotation = 15,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(10) }
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(8) }
         };
         nopeInnerBorder.Content = new Label
         {
-            Text = "ZAHODIT",
+            Text = "ZAHODIT.",
             FontFamily = "BricolageBold",
-            FontSize = 38,
-            TextColor = Color.FromArgb("#FF6B6B"),
-            Margin = new Thickness(20, 10)
+            FontSize = 34,
+            TextColor = Colors.White,
+            Margin = new Thickness(20, 8)
         };
         nopeStamp.Content = nopeInnerBorder;
         grid.Children.Add(nopeStamp);
@@ -549,12 +573,43 @@ public partial class BookDatingPage : ContentPage
         }
     }
 
+    private bool _isRefreshing;
+
     private async void OnRefreshBooksClicked(object sender, EventArgs e)
     {
-        if (sender is ImageButton btn) btn.IsEnabled = false;
+        if (_isRefreshing) return;
+        _isRefreshing = true;
+        if (sender is VisualElement btn) btn.IsEnabled = false;
 
-        await LoadBooks(isRefresh: true);
+        try
+        {
+            await LoadBooks(isRefresh: true);
+        }
+        finally
+        {
+            if (sender is VisualElement btn2) btn2.IsEnabled = true;
+            _isRefreshing = false;
+        }
+    }
 
-        if (sender is ImageButton btn2) btn2.IsEnabled = true;
+    // ── Tlačítka ✕ / ♥ (stejná logika jako swipe) ───────────────────────────
+
+    private void OnLikeTapped(object sender, TappedEventArgs e) => SwipeTopCard(liked: true);
+    private void OnNopeTapped(object sender, TappedEventArgs e) => SwipeTopCard(liked: false);
+
+    private void SwipeTopCard(bool liked)
+    {
+        if (_isAnimatingSwipe) return;
+
+        // Horní karta = první kniha dávky (po swipu mají obě karty ZIndex 0, nelze řadit podle něj)
+        var topBook = _activeBooks.FirstOrDefault();
+        var top = CardStackGrid.Children.OfType<Grid>().FirstOrDefault(c => ReferenceEquals(c.BindingContext, topBook));
+        if (top == null || !top.Resources.TryGetValue("State", out var stateObj) || stateObj is not CardSwipeState state)
+            return;
+
+        _isAnimatingSwipe = true;
+        var stamp = liked ? state.LikeStamp : state.NopeStamp;
+        if (stamp != null) stamp.Opacity = 1;
+        SwipeCard(top, state, liked);
     }
 }

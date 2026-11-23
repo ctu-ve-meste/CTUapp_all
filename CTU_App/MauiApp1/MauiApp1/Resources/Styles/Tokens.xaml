@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Rozměry podle webu (tokens.css): mezery 4/8/16/24/40/64, radius 4 a 12, pilulky. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Spacing (space-1 … space-6) -->
+    <x:Double x:Key="Space1">4</x:Double>
+    <x:Double x:Key="Space2">8</x:Double>
+    <x:Double x:Key="Space3">16</x:Double>
+    <x:Double x:Key="Space4">24</x:Double>
+    <x:Double x:Key="Space5">40</x:Double>
+    <x:Double x:Key="Space6">64</x:Double>
+    <!-- boční okraj obrazovky (web: gutter 16, na mobilu o něco víc vzduchu) -->
+    <x:Double x:Key="Gutter">20</x:Double>
+    <Thickness x:Key="PagePadding">20,0,20,0</Thickness>
+
+    <!-- Radius (radius, radius-card, pilulka) -->
+    <x:Double x:Key="RadiusSm">4</x:Double>
+    <x:Double x:Key="RadiusCard">12</x:Double>
+    <x:Double x:Key="RadiusPill">999</x:Double>
+
+    <!-- Dotykové plochy -->
+    <x:Double x:Key="TouchMin">48</x:Double>
+
+    <!-- Typová škála (dp). Web: body 17 / lh 1.7, h1 40–88, h2 30–48, h3 20–24, label 14 / 0.18em.
+         Na telefonu: body 16 / lh 1.6 (čitelnost Merriweather na úzkém sloupci). -->
+    <x:Double x:Key="FsNumber">96</x:Double>
+    <x:Double x:Key="FsDisplay">44</x:Double>
+    <x:Double x:Key="FsH1">36</x:Double>
+    <x:Double x:Key="FsH2">26</x:Double>
+    <x:Double x:Key="FsH3">20</x:Double>
+    <x:Double x:Key="FsH4">17</x:Double>
+    <x:Double x:Key="FsLead">18</x:Double>
+    <x:Double x:Key="FsBody">16</x:Double>
+    <x:Double x:Key="FsSmall">14</x:Double>
+    <x:Double x:Key="FsMeta">13</x:Double>
+    <x:Double x:Key="FsKicker">13</x:Double>
+
+    <!-- MAUI CharacterSpacing = em × 16 (Android: value × 0.0624 em) -->
+    <x:Double x:Key="TrackHead">-0.32</x:Double>     <!-- −0.02em -->
+    <x:Double x:Key="TrackLabel">2.9</x:Double>      <!-- 0.18em -->
+
+    <!-- Hřbety knih: text v Bricolage (web BookSpines.astro), ne obrázek -->
+    <x:String x:Key="SpinesSuffix">/|||/||/</x:String>
+    <x:String x:Key="SpinesPattern">/|||/||/||||/||/|||/||/||||/||/|||/||/||||/||/|||/||/||||/||/</x:String>
+
+</ResourceDictionary>

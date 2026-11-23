@@ -1,4 +1,5 @@
 using CtuApp.Services;
+using CtuApp.Controls;
 using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Alerts;
 #if ANDROID
@@ -11,8 +12,8 @@ public partial class SettingsPage : ContentPage
 {
     private readonly BookApiService _apiService;
 
-    // Maps pill index → the two Border + Label XAML elements for that pill
-    private (Border border, Label label)[] _pills = null!;
+    // Maps pill index → chip (Auto / Světlý / Tmavý)
+    private ChipButton[] _pills = null!;
 
     public SettingsPage(BookApiService apiService)
     {
@@ -20,12 +21,7 @@ public partial class SettingsPage : ContentPage
         _apiService = apiService;
 
         // Build lookup array after InitializeComponent so x:Name refs are live
-        _pills = new[]
-        {
-            (ThemePill0, ThemePillLabel0),
-            (ThemePill1, ThemePillLabel1),
-            (ThemePill2, ThemePillLabel2),
-        };
+        _pills = new[] { ThemePill0, ThemePill1, ThemePill2 };
     }
 
     // ── Lifecycle ────────────────────────────────────────────────────────
@@ -37,6 +33,7 @@ public partial class SettingsPage : ContentPage
         string token = await SecureStorage.Default.GetAsync("DeviceJwtToken") ?? "Neznámé ID";
         DeviceIdLabel.Text = token;
         DeviceIdRawLabel.Text = JwtHelper.GetDeviceIdFromJwt(token) ?? "Neznámé";
+        VersionLabel.Text = $"Verze {AppInfo.Current.VersionString}";
 
         // Reflect whatever theme is currently active (restored by ThemeService.InitializeTheme)
         UpdatePillVisuals(ThemeService.CurrentPillIndex);
@@ -97,29 +94,8 @@ public partial class SettingsPage : ContentPage
     // ── Pill visual state ────────────────────────────────────────────────
     private void UpdatePillVisuals(int selectedIndex)
     {
-        bool isDark = Application.Current!.RequestedTheme == AppTheme.Dark;
-
-        Color activeBg = (Color)Application.Current.Resources["AccentYear3"];
-        Color activeStroke = activeBg;
-        Color activeText = (Color)Application.Current.Resources["BrandBlack"];
-
-        Color inactiveBg = isDark
-            ? (Color)Application.Current.Resources["SurfaceDark"]
-            : (Color)Application.Current.Resources["SurfaceLight"];
-        Color inactiveStroke = isDark
-            ? (Color)Application.Current.Resources["SeparatorDark"]
-            : (Color)Application.Current.Resources["SeparatorLight"];
-        Color inactiveText = isDark
-            ? (Color)Application.Current.Resources["TextMutedDark"]
-            : (Color)Application.Current.Resources["TextMutedLight"];
-
         for (int i = 0; i < _pills.Length; i++)
-        {
-            bool active = i == selectedIndex;
-            _pills[i].border.BackgroundColor = active ? activeBg : inactiveBg;
-            _pills[i].border.Stroke = active ? activeStroke : inactiveStroke;
-            _pills[i].label.TextColor = active ? activeText : inactiveText;
-        }
+            _pills[i].IsSelected = i == selectedIndex;
     }
 
     // ── Visual tree refresh (unchanged from original) ────────────────────

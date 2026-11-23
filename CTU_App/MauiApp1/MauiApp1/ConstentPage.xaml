@@ -1,159 +1,71 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- Souhlas (první spuštění): logo, vysvětlení, odkazy na zásady a podmínky, souhlas. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:controls="clr-namespace:CtuApp.Controls"
              x:Class="CtuApp.ConsentPage"
-             Shell.NavBarIsVisible="False"
-             NavigationPage.HasNavigationBar="False">
+             Shell.NavBarIsVisible="False">
 
-    <Grid RowDefinitions="*, Auto">
+    <Grid RowDefinitions="*,Auto">
 
-        <!-- ══════════════════════════════════════════════════════════════
-             ROW 0 — Scrollable hero + legal cards
-             ══════════════════════════════════════════════════════════════ -->
         <ScrollView Grid.Row="0">
-            <VerticalStackLayout Spacing="0">
+            <VerticalStackLayout Padding="20,56,20,24" Spacing="0">
 
-                <!-- ── Logo a hlavička ──────────────────────────────────── -->
-                <VerticalStackLayout Padding="28,60,28,0" Spacing="12">
+                <Image Source="{AppThemeBinding Light=logo_full_black.png, Dark=logo_full_white.png}"
+                       HeightRequest="132"
+                       HorizontalOptions="Start"
+                       Aspect="AspectFit"
+                       Margin="0,8,0,28"
+                       SemanticProperties.Description="Čtu ve městě, opravdu čtenářský festival, 4. ročník" />
 
-                    <!-- ZDE VLOŽ NÁZEV SOUBORU S LOGEM -->
-                    <Image Source="{AppThemeBinding Light=logo_expanded_light.png, Dark=logo_expanded_dark.png}" 
-                           HeightRequest="100"
-                           HorizontalOptions="Start"
-                           Aspect="AspectFit"
-                           Margin="0,0,0,24"/>
+                <controls:SectionHeading Kicker="Vítejte v aplikaci"
+                                         Title="Než začnete, potřebujeme váš souhlas"
+                                         TitleSize="32"
+                                         ShowSpines="True"
+                                         Margin="0,0,0,16" />
 
-                    <Label Text="Vítejte v aplikaci"
-                           Style="{StaticResource HeadlineLabel}"
-                           FontSize="32"
-                           LineHeight="1.1" />
+                <Label Text="Vaše data jsou vždy anonymní a nikdy nejsou sdílena s třetími stranami. Slouží výhradně k provozu vaší osobní poličky a čtenářského streaku."
+                       Style="{StaticResource Lead}"
+                       TextColor="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}"
+                       Margin="0,0,0,28" />
 
-                    <Label Text="Než začnete, potřebujeme váš souhlas."
-                           Style="{StaticResource HeadlineLabel}"
-                           FontSize="32"
-                           LineHeight="1.1"
-                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
-                           Margin="0,0,0,16" />
-
-                    <Label Text="Vaše data jsou vždy anonymní a nikdy nejsou sdílena s třetími stranami. Slouží výhradně k provozu vaší osobní poličky a čtenářského streaku."
-                           FontFamily="Merriweather"
-                           FontSize="15"
-                           LineHeight="1.6"
-                           TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}" />
-
-                </VerticalStackLayout>
-
-                <!-- ── Legal document cards ──────────────────────────── -->
-                <VerticalStackLayout Padding="20,40,20,32" Spacing="10">
-
-                    <!-- Privacy Policy card -->
-                    <Border StrokeThickness="1"
-                            Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
-                            Padding="18,0"
-                            HeightRequest="64">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="16" />
-                        </Border.StrokeShape>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnPrivacyTapped" />
-                        </Border.GestureRecognizers>
-
-                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14">
-                            <Label Grid.Column="0"
-                                   Text="📄"
-                                   FontSize="20"
-                                   VerticalOptions="Center" />
-                            <Label Grid.Column="1"
-                                   Text="Zásady ochrany osobních údajů"
-                                   FontFamily="BricolageBold"
-                                   FontSize="15"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
-                                   VerticalOptions="Center" />
-                            <Label Grid.Column="2"
-                                   Text="›"
-                                   FontFamily="BricolageBold"
-                                   FontSize="22"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                                   VerticalOptions="Center" />
+                <Border Style="{StaticResource CardFlush}">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="16,0" HeightRequest="60"
+                              SemanticProperties.Description="Zásady ochrany osobních údajů" AutomationId="ConsentPrivacy">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnPrivacyTapped" />
+                            </Grid.GestureRecognizers>
+                            <Path Data="{StaticResource IcShield}" Style="{StaticResource Icon}" />
+                            <Label Grid.Column="1" Text="Zásady ochrany osobních údajů" Style="{StaticResource H4}" FontSize="16" VerticalOptions="Center" />
+                            <Path Grid.Column="2" Data="{StaticResource IcExternal}" Style="{StaticResource IconMuted}" />
                         </Grid>
-                    </Border>
-
-                    <!-- Terms of Service card -->
-                    <Border StrokeThickness="1"
-                            Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
-                            Padding="18,0"
-                            HeightRequest="64">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="16" />
-                        </Border.StrokeShape>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnToSTapped" />
-                        </Border.GestureRecognizers>
-
-                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14">
-                            <Label Grid.Column="0"
-                                   Text="📋"
-                                   FontSize="20"
-                                   VerticalOptions="Center" />
-                            <Label Grid.Column="1"
-                                   Text="Podmínky použití"
-                                   FontFamily="BricolageBold"
-                                   FontSize="15"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
-                                   VerticalOptions="Center" />
-                            <Label Grid.Column="2"
-                                   Text="›"
-                                   FontFamily="BricolageBold"
-                                   FontSize="22"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                                   VerticalOptions="Center" />
+                        <BoxView Style="{StaticResource Divider}" Margin="54,0,0,0" />
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="16,0" HeightRequest="60"
+                              SemanticProperties.Description="Podmínky použití" AutomationId="ConsentTos">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnToSTapped" />
+                            </Grid.GestureRecognizers>
+                            <Path Data="{StaticResource IcDocument}" Style="{StaticResource Icon}" />
+                            <Label Grid.Column="1" Text="Podmínky použití" Style="{StaticResource H4}" FontSize="16" VerticalOptions="Center" />
+                            <Path Grid.Column="2" Data="{StaticResource IcExternal}" Style="{StaticResource IconMuted}" />
                         </Grid>
-                    </Border>
-
-                </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
 
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- ══════════════════════════════════════════════════════════════
-             ROW 1 — Anchored bottom action area
-             ══════════════════════════════════════════════════════════════ -->
-        <Grid Grid.Row="1"
-              RowDefinitions="Auto, Auto, Auto"
-              BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource PageBgDark}}"
-              Padding="20,16,20,36">
-
-            <!-- Top separator -->
-            <BoxView Grid.Row="0"
-                     HeightRequest="1"
-                     Margin="-20,0,-20,16"
-                     Color="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}" />
-
-            <!-- Fine print -->
-            <Label Grid.Row="1"
-                   Text="Kliknutím na tlačítko potvrzujete, že jste si oba dokumenty přečetli a souhlasíte s nimi."
-                   FontFamily="Merriweather"
-                   FontSize="12"
-                   LineHeight="1.5"
-                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                   HorizontalTextAlignment="Center"
-                   Margin="0,0,0,14" />
-
-            <!-- Primary CTA - Inverzní černobílá pro maximální kontrast -->
-            <Button Grid.Row="2"
-                    Text="Souhlasím a pokračovat"
-                    Clicked="OnAgreeClicked"
-                    BackgroundColor="{AppThemeBinding Light=#111111, Dark=#EEEEEE}"
-                    TextColor="{AppThemeBinding Light=#FFFFFF, Dark=#111111}"
-                    FontFamily="BricolageBold"
-                    FontSize="17"
-                    CornerRadius="26"
-                    HeightRequest="54" />
-
-        </Grid>
-
+        <!-- Fixní spodní část se souhlasem -->
+        <VerticalStackLayout Grid.Row="1" Spacing="12" Padding="20,16,20,20"
+                             BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource BgDark}}">
+            <BoxView Style="{StaticResource Divider}" Margin="-20,-16,-20,4" />
+            <Label Text="Kliknutím na tlačítko potvrzujete, že jste si oba dokumenty přečetli a souhlasíte s nimi."
+                   Style="{StaticResource Meta}"
+                   HorizontalTextAlignment="Center" />
+            <Button Text="Souhlasím a pokračovat"
+                    AutomationId="ConsentAgree"
+                    Clicked="OnAgreeClicked" />
+        </VerticalStackLayout>
     </Grid>
 </ContentPage>

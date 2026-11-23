@@ -1,11 +1,13 @@
-﻿using Plugin.LocalNotification;
+using Microsoft.Maui.Controls.Shapes;
+using Plugin.LocalNotification;
 using Plugin.LocalNotification.AndroidOption;
 using System.Text.Json;
 using CtuApp.Services;
+using CtuApp.Controls;
 using Sentry;
 namespace CtuApp;
 
-public partial class MainPage : ContentPage
+public partial class MainPage : TabRootPage
 {
     int dayStreak = 0;
     DateTime lastReadingDay;
@@ -29,40 +31,59 @@ public partial class MainPage : ContentPage
 
         // 1. STATICKÉ UI (Hrubá stavba)
         string[] dayNames = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
-        bool isDark = Application.Current.RequestedTheme == AppTheme.Dark;
         for (int c = 0; c < 7; c++)
         {
-            DaysGrid.Add(new Label
+            var dayLabel = new Label
             {
                 Text = dayNames[c],
-                FontSize = 14,
+                FontFamily = "BricolageBold",
+                FontSize = 12,
+                CharacterSpacing = 1.5,
                 HorizontalOptions = LayoutOptions.Center,
                 VerticalOptions = LayoutOptions.Center,
-                TextColor = isDark ? Color.FromArgb("#A9A9A9") : Colors.Black,
-                FontAttributes = FontAttributes.Bold
-            }, c, 0);
+            };
+            Theme.Set(dayLabel, Label.TextColorProperty, "InkMuted");
+            DaysGrid.Add(dayLabel, c, 0);
         }
         for (int i = 0; i < 42; i++)
         {
             var border = new Border
             {
-                WidthRequest = 40,
                 HeightRequest = 40,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                Content = new Label
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
+                Content = new Grid
                 {
-                    HorizontalOptions = LayoutOptions.Center,
-                    VerticalOptions = LayoutOptions.Center,
-                    FontFamily = "Merriweather"
-                }
+                    Children =
+                    {
+                        new Label
+                        {
+                            HorizontalOptions = LayoutOptions.Center,
+                            VerticalOptions = LayoutOptions.Center,
+                            FontFamily = "BricolageBold",
+                            FontSize = 15,
+                        },
+                        new Microsoft.Maui.Controls.Shapes.Path
+                        {
+                            Data = (Geometry)Application.Current!.Resources["IcDrop"],
+                            Style = (Style)Application.Current.Resources["Icon"],
+                            StrokeThickness = 1.5,
+                            Aspect = Stretch.Uniform,
+                            WidthRequest = 9,
+                            HeightRequest = 11,
+                            HorizontalOptions = LayoutOptions.End,
+                            VerticalOptions = LayoutOptions.End,
+                            Margin = new Thickness(0, 0, 3, 3),
+                            IsVisible = false,
+                        },
+                    },
+                },
             };
             _calendarCells.Add(border);
             CalendarGrid.Add(border, i % 7, i / 7);
         }
 
-        // 2. PŘÍPRAVA NA POZADÍ
-        FireContainer.SizeChanged += (s, e) => UpdateFireProgress();
 
+        // 2. PŘÍPRAVA NA POZADÍ
         var timer = Application.Current.Dispatcher.CreateTimer();
         timer.Interval = TimeSpan.FromSeconds(30);
         timer.Tick += (s, e) => UpdateFireProgress();
@@ -77,6 +98,7 @@ public partial class MainPage : ContentPage
     {
         base.OnAppearing();
         _fireTimer.Start();
+        Application.Current!.RequestedThemeChanged += OnThemeChanged;
 
         // Safety net for the very first launch: if consent was granted mid-session,
         // App.OnStart already returned early (AgreedToLegal wasn't set yet at that
@@ -121,14 +143,11 @@ public partial class MainPage : ContentPage
         {
             ReadButton.Text = "Přečteno!";
             ReadButton.IsEnabled = false;
-            ReadButton.Opacity = 0.6;
-            FireImage.IsVisible = false;
         }
         else
         {
             ReadButton.Text = "Čtu";
             ReadButton.IsEnabled = true;
-            ReadButton.Opacity = 1.0;
         }
         CalendarMonth = DateTime.Today.Month;
         CalendarYear = DateTime.Today.Year;
@@ -152,66 +171,48 @@ public partial class MainPage : ContentPage
     {
         base.OnDisappearing();
         _fireTimer.Stop();
+        Application.Current!.RequestedThemeChanged -= OnThemeChanged;
     }
+
+    // Překreslení kalendáře a doutnáku při změně motivu (Auto/Světlý/Tmavý)
+    private void OnThemeChanged(object? sender, AppThemeChangedEventArgs e) => Dispatcher.Dispatch(() =>
+    {
+        DrawCalendar(CalendarYear, CalendarMonth);
+        UpdateFireProgress();
+    });
 
     private void UpdateStreakUI()
     {
         StreakFreezeText.Text = StreakFrezes.ToString();
+        FreezeCaption.Text = StreakFrezes == 1 ? "kapka" : StreakFrezes is >= 2 and <= 4 ? "kapky" : "kapek";
 
-        if (dayStreak <= 9)
-        {
-            BookImage.Source = "closed_book.png";
-            BookImage.ScaleX = -1;
-            DayStreakTextSingle.IsVisible = true;
-            DayStreakDoubleContainer.IsVisible = false;
-            DayStreakTextSingle.Text = dayStreak.ToString();
-        }
-        else if (dayStreak >= 10)
-        {
-            BookImage.Source = "opened_book.png";
-            BookImage.ScaleX = 1;
-            DayStreakTextSingle.IsVisible = false;
-            DayStreakDoubleContainer.IsVisible = true;
-            DayStreakTens.Text = (dayStreak / 10).ToString();
-            DayStreakOnes.Text = (dayStreak % 10).ToString();
-        }
+        DayStreakText.Text = dayStreak.ToString();
+        StreakCaption.Text = dayStreak == 1 ? "den v řadě" : dayStreak is >= 2 and <= 4 ? "dny v řadě" : "dní v řadě";
+        SemanticProperties.SetDescription(DayStreakLabel, $"{dayStreak} {StreakCaption.Text}");
+
+        // Milník: od 10 dní se kniha „otevře“ (dřív obrázek zavřené/otevřené knihy)
+        BookIcon.Data = (Geometry)Application.Current!.Resources[dayStreak >= 10 ? "IcBookOpen" : "IcBookClosed"];
     }
 
     private void UpdateFireProgress()
     {
         if (lastReadingDay.Date == DateTime.Today)
         {
-            FireImage.IsVisible = false;
-            FireLine.IsVisible = false;
+            FuseView.IsSafe = true;
+            FuseCaption.Text = "Dnes máš přečteno. Oheň je v bezpečí.";
             return;
         }
 
-        FireImage.IsVisible = true;
-        FireLine.IsVisible = true;
+        FuseView.IsSafe = false;
 
         // 1. Časový progres (0.0 až 1.0)
         double totalSecondsInDay = 86400.0;
         fireProgress = DateTime.Now.TimeOfDay.TotalSeconds / totalSecondsInDay;
         fireProgress = Math.Clamp(fireProgress, 0, 1);
 
-        // 2. Pozice ohně
-        double newFireImageX = 0.9 - (0.8 * fireProgress);
-
-        // 3. PIXELOVÁ MATEMATIKA
-        double w = FireContainer.Width;
-        if (w <= 0) return;
-
-        double bookContainerX = (w - 130) * 0.1;
-        double lineStartX = bookContainerX + 105;
-        double fireCenter = ((w - 60) * newFireImageX) + 30;
-
-        double lineLength = fireCenter - lineStartX - 25;
-        if (lineLength < 0) lineLength = 0;
-
-        // 4. Update vizuálu
-        FireImage.Scale = 1 + (fireProgress * 0.9);
-        AbsoluteLayout.SetLayoutBounds(FireImage, new Rect(newFireImageX, 0.55, 60, 60));
-        AbsoluteLayout.SetLayoutBounds(FireLine, new Rect(lineStartX, 93, lineLength, 3));
+        // 2. Pozici a velikost ohně kreslí FuseView podle progresu
+        FuseView.Progress = fireProgress;
+        FuseCaption.Text = "Oheň dohoří o půlnoci. Přečti si dnes aspoň kousek.";
     }
 
     private const int LegacyFreezeNotifBase = 1010;
@@ -323,8 +324,6 @@ public partial class MainPage : ContentPage
         UpdateStreakUI();
 
         ReadButton.Text = "Přečteno!";
-        ReadButton.Opacity = 0.6;
-        FireImage.IsVisible = false;
 
         ScheduleDailyReminder();
 
@@ -355,15 +354,18 @@ public partial class MainPage : ContentPage
         int offset = ((int)firstDayOfMonth.DayOfWeek + 6) % 7;
         DateTime dateIterator = firstDayOfMonth.AddDays(-offset);
 
-        bool isDark = Application.Current.RequestedTheme == AppTheme.Dark;
-
         int totalNeededCells = offset + daysInMonth;
         bool needsSixthRow = totalNeededCells > 35;
+
+        Color ink = Theme.Get("Ink"), inkMuted = Theme.Get("InkMuted");
+        Color accent = Theme.Fixed("Accent"), onAccent = Theme.Fixed("OnAccent"), accentEdge = Theme.Get("AccentEdge");
 
         for (int i = 0; i < 42; i++)
         {
             var border = _calendarCells[i];
-            var label = (Label)border.Content;
+            var cell = (Grid)border.Content;
+            var label = (Label)cell.Children[0];
+            var drop = (Microsoft.Maui.Controls.Shapes.Path)cell.Children[1];
             bool isCurrentMonth = dateIterator.Month == month;
             bool hasRead = readDays.Contains(dateIterator.Date);
             bool hasFreezed = freezedDays.Contains(dateIterator.Date);
@@ -377,37 +379,48 @@ public partial class MainPage : ContentPage
             border.IsVisible = true;
 
             label.Text = dateIterator.Day.ToString();
-            label.TextColor = isDark ? Color.FromArgb("#A9A9A9") : Colors.Black;
-            label.FontAttributes = isCurrentMonth ? FontAttributes.Bold : FontAttributes.None;
-
-            border.Opacity = isCurrentMonth ? 1.0 : 0.5;
-
             bool isToday = dateIterator.Date == DateTime.Today;
-            border.Stroke = isToday
-                ? (isDark ? Color.FromArgb("#FFFFFF") : Color.FromArgb("#DAC1FF"))
-                : Colors.Transparent;
-            border.StrokeThickness = isToday ? 2 : 0;
+
+            // Výchozí: bez výplně; jiné měsíce tlumeně
+            border.Background = new SolidColorBrush(Colors.Transparent);
+            border.Stroke = new SolidColorBrush(Colors.Transparent);
+            border.StrokeThickness = 0;
+            border.StrokeDashArray = null;
+            border.Opacity = isCurrentMonth ? 1.0 : 0.45;
+            label.TextColor = isCurrentMonth ? ink : inkMuted;
+            drop.IsVisible = false;
 
             if (hasRead)
             {
-                border.Background = new SolidColorBrush(
-                    isDark ? Color.FromArgb("#1D711C") : Color.FromArgb("#38D435"));
+                // přečteno = žlutá výplň, černé číslo (ve světlém motivu s linkou)
+                border.Background = new SolidColorBrush(accent);
+                border.Stroke = new SolidColorBrush(accentEdge);
+                border.StrokeThickness = Theme.IsDark ? 0 : 1;
+                label.TextColor = onAccent;
             }
             else if (hasFreezed)
             {
-                border.Background = new SolidColorBrush(
-                    isDark ? Color.FromArgb("#2A4365") : Color.FromArgb("#BEE3F8"));
+                // zachráněno kapkou = čárkovaný obrys a malá kapka
+                border.Stroke = new SolidColorBrush(inkMuted);
+                border.StrokeThickness = 1.5;
+                border.StrokeDashArray = [2, 2];
+                drop.IsVisible = true;
+                drop.Stroke = new SolidColorBrush(ink);
             }
-            else if (isCurrentMonth)
+            else if (isCurrentMonth && dateIterator.Date > DateTime.Today)
             {
-                border.Background = new SolidColorBrush(
-                    isDark ? Color.FromArgb("#2C2C2C") : Colors.LightGray);
+                // budoucí dny tlumeně, bez rámečku
+                label.TextColor = inkMuted;
             }
-            else
+
+            if (isToday)
             {
-                border.Background = new SolidColorBrush(
-                    isDark ? Color.FromRgba(255, 255, 255, 20) : Color.FromRgba(211, 211, 211, 120));
+                border.Stroke = new SolidColorBrush(hasRead ? accentEdge : ink);
+                border.StrokeThickness = 2;
+                border.StrokeDashArray = null;
             }
+            SemanticProperties.SetDescription(border,
+                $"{dateIterator:d. M.}{(hasRead ? ", přečteno" : hasFreezed ? ", zachráněno kapkou" : "")}{(isToday ? ", dnes" : "")}");
 
             dateIterator = dateIterator.AddDays(1);
         }

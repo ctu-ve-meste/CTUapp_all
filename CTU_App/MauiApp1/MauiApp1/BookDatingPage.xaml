@@ -1,210 +1,89 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
-             xmlns:controls="clr-namespace:CtuApp.Controls"
-             xmlns:maui="clr-namespace:Microsoft.Maui.Controls;assembly=Microsoft.Maui.Controls"
-             x:Class="CtuApp.BookDatingPage"
-             Title="Seznamka"
-             Shell.NavBarIsVisible="False"
-             BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource PageBgDark}}">
+<!-- Seznamka: denní dávka knih jako karty. Swipe doprava = chci číst (přidá do poličky), doleva = zahodit.
+     Tlačítka ✕ / ♥ pod kartou dělají totéž (alternativa ke gestu). Ťuknutí na kartu = detail knihy. -->
+<controls:TabRootPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:controls="clr-namespace:CtuApp.Controls"
+                      xmlns:maui="clr-namespace:Microsoft.Maui.Controls;assembly=Microsoft.Maui.Controls"
+                      x:Class="CtuApp.BookDatingPage"
+                      Title="Seznamka"
+                      ActiveTab="2">
 
-    <!-- Root Grid — tutorial overlay sits at ZIndex=99 on top of everything -->
-    <Grid>
+    <controls:TabRootPage.Tutorial>
+        <controls:TutorialOverlay x:Name="TutorialOverlay"
+                                  Icon="{StaticResource IcHeart}"
+                                  Kicker="Seznamka"
+                                  Title="Přejetím doleva nebo doprava objevuj knihy"
+                                  Text="Knihy, které chceš číst, přidáme rovnou do tvého seznamu. Kliknutím na obálku zobrazíš podrobnější popis knihy."
+                                  Dismissed="OnTutorialDismissed">
+            <controls:TutorialOverlay.Extra>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,0,0">
+                    <Border Grid.Column="0" StrokeShape="RoundRectangle 22" Stroke="{StaticResource White}" StrokeThickness="2" Padding="12,10">
+                        <Label Text="← ZAHODIT" FontFamily="BricolageBold" FontSize="15" CharacterSpacing="1.5" TextColor="{StaticResource White}" HorizontalOptions="Center" />
+                    </Border>
+                    <Border Grid.Column="1" StrokeShape="RoundRectangle 22" StrokeThickness="0" BackgroundColor="{StaticResource Accent}" Padding="12,10">
+                        <Label Text="CHCI ČÍST →" FontFamily="BricolageBold" FontSize="15" CharacterSpacing="1.5" TextColor="{StaticResource OnAccent}" HorizontalOptions="Center" />
+                    </Border>
+                </Grid>
+            </controls:TutorialOverlay.Extra>
+        </controls:TutorialOverlay>
+    </controls:TabRootPage.Tutorial>
 
-        <!-- ══════════════════════════════════════════════════════════════════
-             MAIN PAGE LAYOUT (rows: top bar / card area / bottom nav)
-             ══════════════════════════════════════════════════════════════════ -->
-        <Grid RowDefinitions="Auto, *, Auto">
+    <Grid RowDefinitions="Auto, *, Auto">
 
-            <!-- ── Top Bar ─────────────────────────────────────────────── -->
-            <Grid Grid.Row="0"
-                  HeightRequest="60"
-                  BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
-                  Padding="20,0">
+        <VerticalStackLayout Grid.Row="0">
+            <controls:AppHeader>
+                <controls:AppHeader.Trailing>
+                    <controls:IconButton x:Name="RefreshButton"
+                                         Icon="{StaticResource IcRefresh}"
+                                         Description="Načíst novou várku knih"
+                                         AutomationId="DatingRefresh"
+                                         Clicked="OnRefreshBooksClicked" />
+                </controls:AppHeader.Trailing>
+            </controls:AppHeader>
+            <controls:SectionHeading Kicker="Seznamka" Title="Dnešní rande" TitleSize="30" Margin="20,4,20,0" />
+        </VerticalStackLayout>
 
-                <Label Text="Seznamka"
-                       VerticalOptions="Center"
-                       FontFamily="BricolageBold"
-                       FontSize="22"
-                       TextColor="{StaticResource BrandBlack}" />
+        <!-- Karty -->
+        <Grid Grid.Row="1" Margin="20,16,20,12">
 
-                <ImageButton Clicked="OnRefreshBooksClicked"
-                             HorizontalOptions="End"
-                             VerticalOptions="Center"
-                             HeightRequest="30"
-                             WidthRequest="30"
-                             Source="refresh_dark.png"
-                             BackgroundColor="Transparent">
-                    <ImageButton.Behaviors>
-                        <toolkit:IconTintColorBehavior TintColor="{StaticResource BrandBlack}" />
-                    </ImageButton.Behaviors>
-                </ImageButton>
-            </Grid>
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="True"
+                               IsVisible="True"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center"
+                               ZIndex="1" />
 
-            <!-- ── Card area ────────────────────────────────────────────── -->
-            <Grid Grid.Row="1" Margin="20,30,20,30">
+            <controls:EmptyState x:Name="EmptyStateView"
+                                 IsVisible="False"
+                                 VerticalOptions="Center"
+                                 Title="Pro dnešek vyčerpáno"
+                                 Text="Vrať se zítra pro novou dávku, nebo načti novou várku tlačítkem obnovit nahoře."
+                                 ZIndex="0" />
 
-                <ActivityIndicator x:Name="LoadingIndicator"
-                                   IsRunning="True"
-                                   IsVisible="True"
-                                   HorizontalOptions="Center"
-                                   VerticalOptions="Center"
-                                   Color="{AppThemeBinding Light={StaticResource BrandBlack}, Dark={StaticResource BrandWhite}}"
-                                   ZIndex="1" />
-
-                <!-- ── Empty State ──────────────────────────────────────── -->
-                <VerticalStackLayout x:Name="EmptyStateView"
-                                     IsVisible="False"
-                                     VerticalOptions="Center"
-                                     HorizontalOptions="Center"
-                                     Spacing="12"
-                                     ZIndex="0">
-
-                    <Label Text="Pro dnešek vyčerpáno!"
-                           Style="{StaticResource HeadlineLabel}"
-                           FontSize="24"
-                           HorizontalOptions="Center"
-                           HorizontalTextAlignment="Center" />
-
-                    <Label Text="Vrať se zítra pro novou dávku,"
-                           Style="{StaticResource MutedLabel}"
-                           FontSize="14"
-                           HorizontalOptions="Center"
-                           HorizontalTextAlignment="Center" />
-
-                    <Label Text="nebo načti novou várku tlačítkem ↑"
-                           Style="{StaticResource MutedLabel}"
-                           FontSize="14"
-                           HorizontalOptions="Center"
-                           HorizontalTextAlignment="Center" />
-
-                </VerticalStackLayout>
-
-                <!-- ── Swipe card stack ─────────────────────────────────── -->
-                <Grid x:Name="CardStackGrid" ZIndex="2" maui:HandlerProperties.DisconnectPolicy="Automatic" />
-
-            </Grid>
-
-            <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="1" />
+            <Grid x:Name="CardStackGrid" ZIndex="2" maui:HandlerProperties.DisconnectPolicy="Automatic" />
         </Grid>
 
-        <!-- ══════════════════════════════════════════════════════════════════
-             ONE-TIME TUTORIAL OVERLAY
-             Sits above everything. Hidden by code-behind after first dismiss.
-             ══════════════════════════════════════════════════════════════════ -->
-        <Grid x:Name="TutorialOverlay"
-              IsVisible="False"
-              ZIndex="99"
-              Grid.RowSpan="3"
-              BackgroundColor="#CC000000"
-              RowDefinitions="*,*,*">
-
-            <!-- ── Left arrow + label — ZAHODIT ────────────────────────── -->
-            <VerticalStackLayout HorizontalOptions="Start"
-                                 VerticalOptions="Center"
-                                 Margin="28,0,0,60"
-                                 Spacing="8"
-                                 Grid.Row="1">
-
-                <!-- Arrow pointing left -->
-                <Label Text="←"
-                       FontSize="48"
-                       TextColor="#FF6B6B"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center" />
-
-                <Border Stroke="#FF6B6B"
-                        StrokeThickness="2"
-                        Padding="10,5" BackgroundColor="Transparent"
-                        HorizontalOptions="Center">
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="6" />
-                    </Border.StrokeShape>
-                    <Label Text="ZAHODIT"
-                           FontFamily="BricolageBold"
-                           FontSize="16"
-                           TextColor="#FF6B6B" />
-                </Border>
-            </VerticalStackLayout>
-
-            <!-- ── Right arrow + label — CHCI ČÍST ─────────────────────── -->
-            <VerticalStackLayout HorizontalOptions="End"
-                                 VerticalOptions="Center"
-                                 Margin="0,0,28,60"
-                                 Spacing="8"
-                                 Grid.Row="1">
-
-                <!-- Arrow pointing right -->
-                <Label Text="→"
-                       FontSize="48"
-                       TextColor="#4CAF50"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center" />
-
-                <Border Stroke="#4CAF50"
-                        StrokeThickness="2"
-                        Padding="10,5" BackgroundColor="Transparent"
-                        HorizontalOptions="Center">
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="6" />
-                    </Border.StrokeShape>
-                    <Label Text="CHCI ČÍST"
-                           FontFamily="BricolageBold"
-                           FontSize="16"
-                           TextColor="#4CAF50" />
-                </Border>
-            </VerticalStackLayout>
-
-            <!-- ── Central instruction card ─────────────────────────────── -->
-            <VerticalStackLayout VerticalOptions="Center"
-                                 HorizontalOptions="Center"
-                                 Spacing="16"
-                                 Margin="60,0"
-                                 Grid.Row="0">
-
-                <Label Text="📚"
-                       FontSize="52"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center" />
-
-                <Label Text="Přejetím doleva nebo doprava objevuj knihy"
-                       FontFamily="BricolageBold"
-                       FontSize="18"
-                       TextColor="#FFFFFF"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center" />
-
-                <Label Text="Knihy, které chceš číst, přidáme rovnou do tvého seznamu.&#10;Kliknutím na obálku zobrazíš podrobnější popis knihy."
-                       FontFamily="Merriweather"
-                       FontSize="13"
-                       TextColor="#CCCCCC"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center" />
-            </VerticalStackLayout>
-
-            <!-- ── Dismiss button ────────────────────────────────────────── -->
-            <Border x:Name="DismissButton"
-                    VerticalOptions="Start"
-                    HorizontalOptions="Center"
-                    Margin="0,0,0,48"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
-                    StrokeThickness="0"
-                    Grid.Row="2">
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="24" />
-                </Border.StrokeShape>
+        <!-- Akce pod kartou (alternativa ke swipu) -->
+        <HorizontalStackLayout x:Name="SwipeActions" Grid.Row="2" IsVisible="False" Spacing="32" HorizontalOptions="Center" Margin="0,0,0,16">
+            <Border StrokeShape="Ellipse" WidthRequest="64" HeightRequest="64" StrokeThickness="2"
+                    Stroke="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}"
+                    SemanticProperties.Description="Zahodit knihu" AutomationId="DatingNope">
                 <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnTutorialDismissed" />
+                    <TapGestureRecognizer Tapped="OnNopeTapped" />
                 </Border.GestureRecognizers>
-                <Label Text="Rozumím"
-                       FontFamily="BricolageBold"
-                       FontSize="16"
-                       TextColor="{StaticResource BrandBlack}"
-                       Margin="32,14" />
+                <Path Data="{StaticResource IcClose}" Style="{StaticResource Icon}" StrokeThickness="2.5" />
             </Border>
-
-        </Grid>
-
+            <Border StrokeShape="Ellipse" WidthRequest="64" HeightRequest="64"
+                    BackgroundColor="{StaticResource Accent}"
+                    Stroke="{AppThemeBinding Light={StaticResource AccentEdgeLight}, Dark={StaticResource AccentEdgeDark}}"
+                    StrokeThickness="{AppThemeBinding Light=1.5, Dark=0}"
+                    SemanticProperties.Description="Chci číst: přidat do poličky" AutomationId="DatingLike">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnLikeTapped" />
+                </Border.GestureRecognizers>
+                <Path Data="{StaticResource IcHeart}" Style="{StaticResource IconOnAccent}" StrokeThickness="2.5" />
+            </Border>
+        </HorizontalStackLayout>
     </Grid>
-</ContentPage>
+</controls:TabRootPage>

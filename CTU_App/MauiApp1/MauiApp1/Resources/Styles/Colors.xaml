@@ -1,72 +1,42 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- =====================================================
-         ČTU VE MĚSTĚ — Color System
-         Brand Manual source: BrandManual.pdf
-         
-         Base palette (always black/white per manual):
-           #000000  Brand Black
-           #FFFFFF  Brand White
-         
-         Year accent colors:
-           #DAC1FF  Year 3 (2026) — primary UI accent [MANUAL OVERRIDE]
-           #ABFF93  Year 2 (2025)  — archived, do not use
-         
-         Typography accent (from brand green highlight):
-           #ABFF93  used only as secondary call-out in dark mode
-         
-         Calendar read-day color (keeping green semantic meaning):
-           Light: #38D435   Dark: #1D711C
+        <!-- =====================================================
+         REDESIGN 2027: tokeny podle webu (src/styles/tokens.css)
+         Tmavý motiv = web (černá/bílá + žlutá ročníku 2027).
+         Světlý motiv = „papír“: žlutá jen jako výplň s černým textem,
+         nikdy žlutý text na bílé (kontrast 1,2:1).
+         Použití: {AppThemeBinding Light={StaticResource XxxLight}, Dark={StaticResource XxxDark}}
     ===================================================== -->
 
-    <!-- Core Brand -->
-    <Color x:Key="BrandBlack">#000000</Color>
-    <Color x:Key="BrandWhite">#FFFFFF</Color>
+    <!-- Theme-independent -->
+    <Color x:Key="Black">#000000</Color>
+    <Color x:Key="White">#FFFFFF</Color>
+    <Color x:Key="Accent">#FFE95A</Color>          <!-- rocnik-2027 / accent -->
+    <Color x:Key="OnAccent">#000000</Color>        <!-- on-accent: text na žluté vždy černý -->
+    <Color x:Key="Scrim">#FA000000</Color>         <!-- tutoriály, překryvy -->
 
-    <!-- Year 3 (2026) Accent — lavender -->
-    <Color x:Key="AccentYear3">#DAC1FF</Color>
-    <!-- Slightly deeper for dark mode surfaces so it reads on near-black -->
-    <Color x:Key="AccentYear3Dark">#BBA6DA</Color>
+    <!-- Barvy ročníků (rocnik-20xx); 0 = neurčený -->
+    <Color x:Key="Rocnik0">#6B6B6B</Color>
+    <Color x:Key="Rocnik1">#7FEAFF</Color>
+    <Color x:Key="Rocnik2">#ABFF93</Color>
+    <Color x:Key="Rocnik3">#DAC1FF</Color>
+    <Color x:Key="Rocnik4">#FFE95A</Color>
 
-    <!-- Page backgrounds -->
-    <Color x:Key="PageBgLight">#FFFFFF</Color>
-    <Color x:Key="PageBgDark">#111111</Color>
-
-    <!-- Surface (cards, nav bar, calendar cells) -->
-    <Color x:Key="SurfaceLight">#F0F0F0</Color>
-    <Color x:Key="SurfaceDark">#1E1E1E</Color>
-
-    <!-- Subtle surface (calendar cells off-month, separators) -->
-    <Color x:Key="SurfaceSubtleLight">#D8D8D8</Color>
-    <Color x:Key="SurfaceSubtleDark">#2C2C2C</Color>
-
-    <!-- Primary text -->
-    <Color x:Key="TextPrimaryLight">#000000</Color>
-    <Color x:Key="TextPrimaryDark">#FFFFFF</Color>
-
-    <!-- Secondary / muted text -->
-    <Color x:Key="TextMutedLight">#555555</Color>
-    <Color x:Key="TextMutedDark">#A9A9A9</Color>
-
-    <!-- Nav bar top separator -->
-    <Color x:Key="SeparatorLight">#E2E2E2</Color>
-    <Color x:Key="SeparatorDark">#2A2A2A</Color>
-
-    <!-- Read-day calendar green -->
-    <Color x:Key="ReadDayLight">#38D435</Color>
-    <Color x:Key="ReadDayDark">#1D711C</Color>
-
-    <!-- "Čtu" button — pill style, accent background -->
-    <Color x:Key="ReadBtnBgLight">#000000</Color>
-    <Color x:Key="ReadBtnBgDark">#DAC1FF</Color>
-    <Color x:Key="ReadBtnTextLight">#FFFFFF</Color>
-    <Color x:Key="ReadBtnTextDark">#000000</Color>
-
-    <!-- Disabled / already-read state -->
-    <Color x:Key="ReadBtnDisabledBgLight">#DCDCDC</Color>
-    <Color x:Key="ReadBtnDisabledBgDark">#333333</Color>
+    <!-- Semantic pairs -->
+    <Color x:Key="BgDark">#000000</Color>          <Color x:Key="BgLight">#FFFFFF</Color>
+    <Color x:Key="CardDark">#111111</Color>        <Color x:Key="CardLight">#F5F5F2</Color>
+    <Color x:Key="CardRaisedDark">#1C1C1C</Color>  <Color x:Key="CardRaisedLight">#EBEBE6</Color>
+    <Color x:Key="LineDark">#2E2E2E</Color>        <Color x:Key="LineLight">#D9D9D4</Color>
+    <Color x:Key="InkDark">#FFFFFF</Color>         <Color x:Key="InkLight">#000000</Color>
+    <Color x:Key="InkMutedDark">#C4C4C4</Color>    <Color x:Key="InkMutedLight">#4D4D4D</Color>
+    <Color x:Key="DecorDark">#6B6B6B</Color>       <Color x:Key="DecorLight">#9A9A9A</Color>
+    <!-- akcent jako „inkoust“ (tečky za nadpisy, kickery): žlutá na černé, černá na bílé -->
+    <Color x:Key="AccentInkDark">#FFE95A</Color>   <Color x:Key="AccentInkLight">#000000</Color>
+    <!-- obrys žlutých výplní: ve světlém motivu černá linka kvůli kontrastu -->
+    <Color x:Key="AccentEdgeDark">#FFE95A</Color>  <Color x:Key="AccentEdgeLight">#000000</Color>
+    <Color x:Key="DangerDark">#FF6B6B</Color>      <Color x:Key="DangerLight">#C62828</Color>
 
 </ResourceDictionary>

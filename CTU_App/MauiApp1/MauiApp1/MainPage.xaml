@@ -1,253 +1,120 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
-             xmlns:controls="clr-namespace:CtuApp.Controls"
-             x:Class="CtuApp.MainPage"
-             NavigationPage.HasNavigationBar="False"
-             Shell.NavBarIsVisible="False">
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Deník: streak (velké číslo), kapky, „doutnák“ dne, tlačítko Čtu a kalendář. -->
+<controls:TabRootPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:controls="clr-namespace:CtuApp.Controls"
+                      x:Class="CtuApp.MainPage"
+                      ActiveTab="0">
 
+    <controls:TabRootPage.Tutorial>
+        <controls:TutorialOverlay x:Name="TutorialOverlay"
+                                  Icon="{StaticResource IcDiary}"
+                                  Kicker="Deník"
+                                  Title="Udržuj oheň naživu"
+                                  Text="Každý den si něco přečti a klikni na „Čtu“. Pokud vynecháš, plameny uhasí záchranná kapka vody (pokud nějakou máš)."
+                                  Note="Další kapku získáš za každých 50 dní v kuse."
+                                  Dismissed="OnTutorialDismissed" />
+    </controls:TabRootPage.Tutorial>
 
-    <ContentPage.Resources>
-        <LinearGradientBrush x:Key="FireGradient" StartPoint="0,0.5" EndPoint="1,0.5">
-            <GradientStop x:Name="ColdEnd" Color="Black" Offset="0.0" />
-            <GradientStop x:Name="HotEnd" Color="Red" Offset="1.0" />
-        </LinearGradientBrush>
-    </ContentPage.Resources>
+    <ScrollView>
+        <VerticalStackLayout Padding="0,0,0,24">
 
-    <Grid RowDefinitions="*, Auto">
+            <controls:AppHeader />
 
-        <ScrollView Grid.Row="0">
-            <VerticalStackLayout Spacing="0" HorizontalOptions="Fill" VerticalOptions="Start">
-                <AbsoluteLayout x:Name="FireContainer"
-                                HeightRequest="150"
-                                BackgroundColor="{AppThemeBinding
-                                    Light={StaticResource AccentYear3},
-                                    Dark={StaticResource AccentYear3Dark}}">
+            <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="0">
 
-                    <Rectangle
-                        x:Name="FireLine"
-                        AbsoluteLayout.LayoutBounds="0, 93, 0, 3"
-                        AbsoluteLayout.LayoutFlags="None">
-                        <Rectangle.Fill>
-                            <SolidColorBrush Color="{AppThemeBinding Light=#000000, Dark=#FFFFFF}" />
-                        </Rectangle.Fill>
-                    </Rectangle>
+                <controls:SectionHeading Kicker="Deník" Title="Tvoje čtení" TitleSize="30" Margin="0,4,0,0" />
 
-                    <Grid
-                        AbsoluteLayout.LayoutBounds="0.1, 0.5, 130, 120"
-                        AbsoluteLayout.LayoutFlags="PositionProportional">
+                <!-- Streak + kapky -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,-8,0,0">
+                    <VerticalStackLayout Grid.Column="0" Spacing="0" VerticalOptions="End">
+                        <Label x:Name="DayStreakLabel"
+                               Style="{StaticResource Number}"
+                               AutomationId="StreakNumber">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span x:Name="DayStreakText" Text="0" FontFamily="BricolageBold" FontSize="{StaticResource FsNumber}" />
+                                    <Span Text="." FontFamily="BricolageBold" FontSize="{StaticResource FsNumber}" TextColor="{AppThemeBinding Light={StaticResource AccentInkLight}, Dark={StaticResource AccentInkDark}}" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                        <HorizontalStackLayout Spacing="8" Margin="0,-6,0,0">
+                            <Path x:Name="BookIcon" Data="{StaticResource IcBookClosed}" Style="{StaticResource IconMuted}" />
+                            <Label x:Name="StreakCaption" Text="dní v řadě" Style="{StaticResource Lead}" VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
 
-                        <Image
-                            x:Name="BookImage"
-                            Source="closed_book.png"
-                            Aspect="AspectFit"
-                            ScaleX="-1">
-                            <Image.Behaviors>
-                                <toolkit:IconTintColorBehavior TintColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}" />
-                            </Image.Behaviors>
-                        </Image>
+                    <!-- Kapky (záchranné zmrazení streaku) -->
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,10" VerticalOptions="End"
+                            SemanticProperties.Description="Záchranné kapky">
+                        <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                            <HorizontalStackLayout Spacing="6" HorizontalOptions="Center">
+                                <Path Data="{StaticResource IcDrop}" Style="{StaticResource Icon}" />
+                                <Label x:Name="StreakFreezeText" Text="0" Style="{StaticResource H2}" VerticalOptions="Center" AutomationId="FreezeCount" />
+                            </HorizontalStackLayout>
+                            <Label x:Name="FreezeCaption" Text="kapek" Style="{StaticResource Meta}" HorizontalOptions="Center" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
 
-                        <Label
-                            x:Name="DayStreakTextSingle"
-                            Text="0"
-                            FontSize="50"
-                            FontFamily="BricolageBold"
-                            TextColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"
-                            Margin="0,0,0,8"
-                            HorizontalOptions="Center"
-                            VerticalOptions="Center" />
+                <!-- Oheň dne: doutnák z hřbetů knih -->
+                <controls:FuseView x:Name="FuseView" Margin="0,20,0,0" />
+                <Label x:Name="FuseCaption" Style="{StaticResource Meta}" Margin="0,6,0,0" />
 
-                        <Grid 
-                            x:Name="DayStreakDoubleContainer" 
-                            IsVisible="False" 
-                            Margin="0,0,0,8"
-                            WidthRequest="95" 
-                            HorizontalOptions="Center">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <Label
-                                x:Name="DayStreakTens"
-                                Grid.Column="0"
-                                FontSize="45"
-                                FontFamily="BricolageBold"
-                                TextColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"
-                                HorizontalOptions="Center"
-                                VerticalOptions="Center" 
-                                TranslationY="-2" />
-
-                            <Label
-                                x:Name="DayStreakOnes"
-                                Grid.Column="1"
-                                FontSize="45"
-                                FontFamily="BricolageBold"
-                                TextColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"
-                                HorizontalOptions="Center"
-                                VerticalOptions="Center" 
-                                TranslationY="-2" />
-                        </Grid>
-                    </Grid>
-                    <Image
-                        x:Name="FireImage"
-                        Source="fire.png"
-                        WidthRequest="60"
+                <Button x:Name="ReadButton"
+                        Style="{StaticResource ReadButton}"
+                        Text="Čtu"
+                        FontSize="20"
                         HeightRequest="60"
-                        Aspect="AspectFit"
-                        AbsoluteLayout.LayoutBounds="0.9, 0.55, 60, 60"
-                        AbsoluteLayout.LayoutFlags="PositionProportional" >
-                        <Image.Behaviors>
-                            <toolkit:IconTintColorBehavior TintColor="{StaticResource BrandBlack}" />
-                        </Image.Behaviors>
-                    </Image>
+                        CornerRadius="30"
+                        AutomationId="ReadButton"
+                        Margin="0,20,0,28"
+                        Clicked="OnReadButtonClicked" />
 
-                    <HorizontalStackLayout
-                        AbsoluteLayout.LayoutBounds="0.95, 0.1, AutoSize, AutoSize"
-                        AbsoluteLayout.LayoutFlags="PositionProportional"
-                        Spacing="2"
-                        VerticalOptions="Center">
+                <!-- Kalendář -->
+                <Border Style="{StaticResource Card}" Padding="12,8,12,16">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <controls:IconButton x:Name="PreviousMonth" Grid.Column="0"
+                                                 Icon="{StaticResource IcChevronL}" Description="Předchozí měsíc"
+                                                 AutomationId="PrevMonth" Clicked="OnPreviousMonth" />
+                            <Label x:Name="Month_Year" Grid.Column="1"
+                                   FontFamily="MerriweatherItalic" FontSize="22"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                            <controls:IconButton x:Name="NextMonth" Grid.Column="2"
+                                                 Icon="{StaticResource IcChevronR}" Description="Další měsíc"
+                                                 AutomationId="NextMonth" Clicked="OnNextMonth" />
+                        </Grid>
 
-                        <Label
-                            x:Name="StreakFreezeText"
-                            Text="0"
-                            FontSize="28"
-                            FontFamily="BricolageBold"
-                            TextColor="{StaticResource BrandBlack}"
-                            VerticalOptions="Center" />
+                        <Grid x:Name="DaysGrid" ColumnSpacing="4"
+                              ColumnDefinitions="*,*,*,*,*,*,*" />
 
-                        <Image
-                            x:Name="WaterDropImage"
-                            Source="water_drop.svg"
-                            WidthRequest="28"
-                            HeightRequest="28"
-                            VerticalOptions="Center">
-                            <Image.Behaviors>
-                                <toolkit:IconTintColorBehavior TintColor="{StaticResource BrandBlack}" />
-                            </Image.Behaviors>
-                        </Image>
-                    </HorizontalStackLayout>
+                        <Grid x:Name="CalendarGrid" ColumnSpacing="4" RowSpacing="4"
+                              ColumnDefinitions="*,*,*,*,*,*,*" />
 
-                </AbsoluteLayout>
-
-                <Button
-                    x:Name="ReadButton"
-                    Text="Čtu"
-                    Style="{StaticResource PrimaryReadButton}"
-                    HorizontalOptions="Center"
-                    Margin="0,24,0,8"
-                    Clicked="OnReadButtonClicked" />
-                
-                <VerticalStackLayout Spacing="12" Padding="0,8,0,20">
-
-                    <Grid ColumnDefinitions="40, *, 40"
-                          RowDefinitions="44"
-                          HorizontalOptions="Fill"
-                          Padding="16,0">
-
-                        <Button
-                            x:Name="PreviousMonth"
-                            Text="&#x276E;"
-                            Style="{StaticResource MonthNavButton}"
-                            Grid.Column="0"
-                            Clicked="OnPreviousMonth" />
-
-                        <Label
-                            x:Name="Month_Year"
-                            FontSize="28"
-                            FontFamily="MerriweatherItalic"
-                            TextColor="{AppThemeBinding
-                                Light={StaticResource TextPrimaryLight},
-                                Dark={StaticResource TextMutedDark}}"
-                            HorizontalOptions="Center"
-                            VerticalOptions="Center"
-                            Grid.Column="1" />
-
-                        <Button
-                            x:Name="NextMonth"
-                            Text="&#x276F;"
-                            Style="{StaticResource MonthNavButton}"
-                            Grid.Column="2"
-                            Clicked="OnNextMonth" />
-                    </Grid>
-
-                    <Grid
-                        x:Name="DaysGrid"
-                        HorizontalOptions="Center"
-                        ColumnSpacing="2"
-                        ColumnDefinitions="40,40,40,40,40,40,40"/>
-
-                    <Grid
-                        x:Name="CalendarGrid"
-                        HorizontalOptions="Center"
-                        ColumnSpacing="2"
-                        RowSpacing="2" 
-                        ColumnDefinitions="40,40,40,40,40,40,40"/>
-
-                </VerticalStackLayout>
+                        <!-- Legenda -->
+                        <FlexLayout Wrap="Wrap" JustifyContent="Start" Margin="2,10,0,0">
+                            <HorizontalStackLayout Spacing="6" Margin="0,0,16,6">
+                                <Border WidthRequest="14" HeightRequest="14" StrokeShape="RoundRectangle 3" BackgroundColor="{StaticResource Accent}"
+                                        Stroke="{AppThemeBinding Light={StaticResource AccentEdgeLight}, Dark={StaticResource AccentEdgeDark}}" StrokeThickness="1" VerticalOptions="Center" />
+                                <Label Text="přečteno" Style="{StaticResource Meta}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="6" Margin="0,0,16,6">
+                                <Border WidthRequest="14" HeightRequest="14" StrokeShape="RoundRectangle 3" BackgroundColor="Transparent"
+                                        Stroke="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" StrokeThickness="1.5" StrokeDashArray="2,2" VerticalOptions="Center" />
+                                <Label Text="zachráněno kapkou" Style="{StaticResource Meta}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="6" Margin="0,0,16,6">
+                                <Border WidthRequest="14" HeightRequest="14" StrokeShape="RoundRectangle 3" BackgroundColor="Transparent"
+                                        Stroke="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}" StrokeThickness="2" VerticalOptions="Center" />
+                                <Label Text="dnes" Style="{StaticResource Meta}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </FlexLayout>
+                    </VerticalStackLayout>
+                </Border>
 
             </VerticalStackLayout>
-        </ScrollView>
-
-        <controls:BottomNavBar Grid.Row="1" ZIndex="3" ActiveTabIndex="2" />
-        <Grid x:Name="TutorialOverlay"
-              IsVisible="False"
-              ZIndex="99"
-              Grid.RowSpan="1"
-              BackgroundColor="#CC000000"
-              RowDefinitions="*, Auto, *">
-
-            <VerticalStackLayout VerticalOptions="End"
-                                 HorizontalOptions="Center"
-                                 Spacing="16"
-                                 Margin="40,0"
-                                 Grid.Row="0">
-
-                <Label Text="🔥 a 💧"
-                       FontSize="52"
-                       HorizontalOptions="Center" />
-
-                <Label Text="Udržuj oheň naživu!"
-                       FontFamily="BricolageBold"
-                       FontSize="22"
-                       TextColor="#FFFFFF"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center" />
-
-                <Label Text="Každý den si něco přečti a klikni na 'Čtu'. Pokud vynecháš, plameny uhasí záchranná kapka vody (pokud nějakou máš)."
-                       FontFamily="Merriweather"
-                       FontSize="14"
-                       TextColor="#CCCCCC"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center" />
-
-                <Label Text="Další kapku získáš za každých 50 dní v kuse."
-                       FontFamily="MerriweatherItalic"
-                       FontSize="12"
-                       TextColor="#A9A9A9"
-                       HorizontalOptions="Center"
-                       HorizontalTextAlignment="Center" />
-            </VerticalStackLayout>
-
-            <Border VerticalOptions="Start"
-                    HorizontalOptions="Center"
-                    Margin="0,40,0,0"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
-                    StrokeThickness="0"
-                    Grid.Row="1">
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="24" />
-                </Border.StrokeShape>
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnTutorialDismissed" />
-                </Border.GestureRecognizers>
-                <Label Text="Rozumím"
-                       FontFamily="BricolageBold"
-                       FontSize="16"
-                       TextColor="{StaticResource BrandBlack}"
-                       Margin="32,14" />
-            </Border>
-        </Grid>
-    </Grid>
-</ContentPage>
+        </VerticalStackLayout>
+    </ScrollView>
+</controls:TabRootPage>

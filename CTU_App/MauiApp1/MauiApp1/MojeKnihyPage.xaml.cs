@@ -1,10 +1,11 @@
 using Android.Content;
 using CtuApp.Services;
+using CtuApp.Controls;
 using System.Collections.ObjectModel;
 
 namespace CtuApp;
 
-public partial class MojeKnihyPage : ContentPage
+public partial class MojeKnihyPage : TabRootPage
 {
     private readonly BookApiService _bookApiService;
     private CancellationTokenSource _searchCancellationTokenSource;
@@ -17,6 +18,9 @@ public partial class MojeKnihyPage : ContentPage
 
     // -1 = All, 0 = Chci si přečíst, 1 = Právě čtu, 2 = Přečteno
     private int _activeFilterIndex = -1;
+
+    // true po prvním úspěšném načtení poličky ze serveru
+    private bool _shelfLoaded;
 
     public MojeKnihyPage(BookApiService bookApiService)
     {
@@ -39,6 +43,7 @@ public partial class MojeKnihyPage : ContentPage
 
             if (mySavedBooks != null)
             {
+                _shelfLoaded = true;
                 _allMyBooks = mySavedBooks;
 
                 if (string.IsNullOrWhiteSpace(BookSearchEntry.Text))
@@ -54,6 +59,13 @@ public partial class MojeKnihyPage : ContentPage
         {
             System.Diagnostics.Debug.WriteLine($"Kritická chyba v OnAppearing: {ex.Message}");
         }
+        finally
+        {
+            ShelfLoading.IsRunning = false;
+            ShelfLoading.IsVisible = false;
+        }
+        // Prázdný stav jen když se polička skutečně načetla (offline by hlásil nepravdu)
+        if (_shelfLoaded) UpdateEmptyShelf();
         bool hasSeenTutorial = Preferences.Get("HasSeenLibraryTutorial", false);
         TutorialOverlay.IsVisible = !hasSeenTutorial;
     }
@@ -78,40 +90,35 @@ public partial class MojeKnihyPage : ContentPage
     }
     private void UpdateChipVisuals(int activeIndex)
     {
-        bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
+        ChipAll.IsSelected = activeIndex == -1;
+        ChipWantToRead.IsSelected = activeIndex == 0;
+        ChipReading.IsSelected = activeIndex == 1;
+        ChipRead.IsSelected = activeIndex == 2;
+    }
 
-        Color accentBg = (Color)Application.Current!.Resources["AccentYear3"];
-        Color surfaceBg = isDark
-            ? (Color)Application.Current.Resources["SurfaceDark"]
-            : (Color)Application.Current.Resources["SurfaceLight"];
-        Color activeText = (Color)Application.Current.Resources["BrandBlack"];
-        Color inactiveText = isDark
-            ? (Color)Application.Current.Resources["TextMutedDark"]
-            : (Color)Application.Current.Resources["TextMutedLight"];
+    // Prázdná polička / prázdný filtr (jen když se nehledá)
+    private void UpdateEmptyShelf()
+    {
+        bool searching = !string.IsNullOrWhiteSpace(BookSearchEntry.Text);
+        bool empty = _shelfLoaded && _displayedBooks.Count == 0 && !searching && !ShelfLoading.IsRunning;
+        EmptyShelf.IsVisible = empty;
+        if (!empty) return;
 
-        // (chip border, chip label, filter index it represents)
-        var chips = new (Border Border, Label Label, int Index)[]
+        if (_allMyBooks.Count == 0 && Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
         {
-            (ChipAll,         (Label)ChipAll.Content,         -1),
-            (ChipWantToRead,  ChipWantToReadLabel,             0),
-            (ChipReading,     ChipReadingLabel,                1),
-            (ChipRead,        ChipReadLabel,                   2),
-        };
-
-        // "Vše" chip uses BrandBlack bg + AccentYear3 text when active — intentional brand look
-        bool allActive = activeIndex == -1;
-        ChipAll.BackgroundColor = allActive
-            ? (Color)Application.Current.Resources["BrandBlack"]
-            : surfaceBg;
-        ((Label)ChipAll.Content).TextColor = allActive
-            ? accentBg
-            : inactiveText;
-
-        foreach (var (border, label, index) in chips.Skip(1))
+            // služba při chybě vrací prázdný seznam – offline proto netvrdíme, že je polička prázdná
+            EmptyShelf.Title = "Polička se nenačetla";
+            EmptyShelf.Text = "Zkontroluj připojení k internetu a vrať se sem.";
+        }
+        else if (_allMyBooks.Count == 0)
         {
-            bool isActive = index == activeIndex;
-            border.BackgroundColor = isActive ? accentBg : surfaceBg;
-            label.TextColor = isActive ? activeText : inactiveText;
+            EmptyShelf.Title = "Polička je zatím prázdná";
+            EmptyShelf.Text = "Najdi knihu ve vyhledávání nahoře, nebo si nějakou vyber v Seznamce.";
+        }
+        else
+        {
+            EmptyShelf.Title = "Tady zatím nic není";
+            EmptyShelf.Text = "V tomhle filtru nemáš žádnou knihu. Zkus jiný filtr.";
         }
     }
 
@@ -131,6 +138,7 @@ public partial class MojeKnihyPage : ContentPage
         _displayedBooks.Clear();
         foreach (var book in filtered)
             _displayedBooks.Add(book);
+        UpdateEmptyShelf();
     }
 
     // ══════════════════════════════════════════════════════════════════

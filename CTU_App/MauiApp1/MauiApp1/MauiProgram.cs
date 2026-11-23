@@ -9,7 +9,9 @@ namespace CtuApp;
 
 public static class MauiProgram
 {
-#if DEBUG
+// CTU_USE_PROD_API: opt-in for testing a Debug build against the production API
+// (dotnet build -p:CtuUseProdApi=true); see CtuApp.csproj.
+#if DEBUG && !CTU_USE_PROD_API
     private const string LocalDevIp = "192.168.0.57";
     public const string ApiBaseUrl = $"http://{LocalDevIp}:5000/api";
 #else
@@ -65,8 +67,10 @@ public static class MauiProgram
                     {
                         fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");           // První je název souboru, druhé je přezdívka pro XAML
                         fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
-                        fonts.AddFont("merriweather.ttf", "Merriweather");
-                        fonts.AddFont("merriweatheritalic.ttf", "MerriweatherItalic");
+                        // Brand: Merriweather Light pro text (alias "Merriweather" používá i C#)
+                        fonts.AddFont("MerriweatherLight.ttf", "Merriweather");
+                        fonts.AddFont("MerriweatherLightItalic.ttf", "MerriweatherItalic");
+                        fonts.AddFont("MerriweatherBold.ttf", "MerriweatherBold");
                         fonts.AddFont("bricolage.ttf", "Bricolage");
                         fonts.AddFont("bricolagebold.ttf", "BricolageBold");
                     });
@@ -91,6 +95,9 @@ public static class MauiProgram
         builder.Services.AddTransient<MapPage>();
         builder.Services.AddTransient<MainPage>();
 
+        // Nastavení se otevírá z hlavičky jako push stránka (dřív 5. záložka)
+        Routing.RegisterRoute("nastaveni", typeof(SettingsPage));
+
 #if DEBUG
         builder.Logging.AddDebug();
 #endif
@@ -100,6 +107,13 @@ public static class MauiProgram
         {
             h.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
             h.PlatformView.Background = null;
+        });
+
+        // Bez šedého zvýraznění fokusu u vodorovných seznamů chipů (Android kreslí default focus highlight)
+        Microsoft.Maui.Handlers.ScrollViewHandler.Mapper.AppendToMapping("NoFocusHighlight", (h, v) =>
+        {
+            if (OperatingSystem.IsAndroidVersionAtLeast(26))
+                h.PlatformView.DefaultFocusHighlightEnabled = false;
         });
 
         // 2. Původní Picker handler (tento funguje dobře)

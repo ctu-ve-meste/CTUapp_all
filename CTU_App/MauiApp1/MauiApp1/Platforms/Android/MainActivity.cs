@@ -1,4 +1,4 @@
-﻿using Android.App;
+using Android.App;
 using Android.Content.PM;
 using Android.OS;
 
@@ -14,6 +14,8 @@ namespace CtuApp
         {
             base.OnCreate(savedInstanceState);
             CreateNotificationChannel(); // ✅ Just call it once, here
+            // Barva systémových lišt hned od startu (dřív až po návštěvě Nastavení)
+            CtuApp.Platforms.Android.StatusBarHelper.ApplyTheme(Microsoft.Maui.Controls.Application.Current?.RequestedTheme ?? Microsoft.Maui.ApplicationModel.AppTheme.Unspecified);
         }
 
         private void CreateNotificationChannel()

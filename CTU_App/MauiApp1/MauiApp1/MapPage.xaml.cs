@@ -1,5 +1,6 @@
-﻿using CtuApp.Models;
+using CtuApp.Models;
 using CtuApp.Services;
+using CtuApp.Controls;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Devices.Sensors;
@@ -12,7 +13,7 @@ using System.Threading;
 
 namespace CtuApp;
 
-public partial class MapPage : ContentPage
+public partial class MapPage : TabRootPage
 {
     private readonly BookApiService _apiService;
     private readonly HttpClient _httpClient;
@@ -39,9 +40,6 @@ public partial class MapPage : ContentPage
     // vždy jednotlivé piny - i kdyby dvě akce byly prakticky na stejném místě.
     private const double ClusterDisableRegionSpanDegrees = 0.05;
 
-    private const string IconSelected = "filter_selected.png";
-    private const string IconUnselected = "filter_unselected.png";
-
     // Napevno dané filtry v XAMLu (StyleId tlačítek = identifikátor akce)
     private static readonly string[] YearFilterIds = { "1", "2", "3" };
 
@@ -56,10 +54,10 @@ public partial class MapPage : ContentPage
         CTUMap.HandlerChanged += OnMapHandlerChanged;
         CTUMap.PropertyChanged += OnMapPropertyChanged;
 
-        // Výchozí stav napevno daných ročníků se bere z ikon v XAMLu
+        // Výchozí stav napevno daných ročníků se bere z chipů v XAMLu (IsSelected)
         foreach (var btn in new[] { Filtr_1_rocnik, Filtr_2_rocnik, Filtr_3_rocnik })
         {
-            if (btn.Source?.ToString()?.Contains("filter_selected") == true)
+            if (btn.IsSelected)
             {
                 _activeFilters.Add(btn.StyleId);
             }
@@ -269,24 +267,35 @@ public partial class MapPage : ContentPage
         }
     }
 #if ANDROID
+    private Android.Gms.Maps.GoogleMap? _googleMap;
+
     private void OnGoogleMapReady(Android.Gms.Maps.GoogleMap googleMap)
     {
-        bool isDark = Application.Current.RequestedTheme == AppTheme.Dark;
-        if (isDark)
-        {
-            try
-            {
-                using var stream = Platform.CurrentActivity.Assets.Open("map_style.json");
-                using var reader = new StreamReader(stream);
-                var jsonStyle = reader.ReadToEnd();
-                googleMap.SetMapStyle(new Android.Gms.Maps.Model.MapStyleOptions(jsonStyle));
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Chyba stylu mapy: {ex.Message}");
-            }
-        }
+        _googleMap = googleMap;
+        ApplyMapStyle();
     }
+#endif
+
+    // Černobílý styl mapy podle značky: tmavý (map_style.json) / světlý (map_style_light.json)
+    private void ApplyMapStyle()
+    {
+#if ANDROID
+        if (_googleMap == null) return;
+        bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
+        try
+        {
+            using var stream = Platform.CurrentActivity!.Assets!.Open(isDark ? "map_style.json" : "map_style_light.json");
+            using var reader = new StreamReader(stream);
+            var jsonStyle = reader.ReadToEnd();
+            _googleMap.SetMapStyle(new Android.Gms.Maps.Model.MapStyleOptions(jsonStyle));
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Chyba stylu mapy: {ex.Message}");
+        }
+#endif
+    }
+#if ANDROID
 
     private class MapCallBack : Java.Lang.Object, Android.Gms.Maps.IOnMapReadyCallback
     {
@@ -296,9 +305,21 @@ public partial class MapPage : ContentPage
     }
 #endif
 
+    // Styl mapy sleduje motiv i za běhu (Auto/Světlý/Tmavý)
+    private void OnThemeChanged(object? sender, AppThemeChangedEventArgs e) => MainThread.BeginInvokeOnMainThread(ApplyMapStyle);
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        Application.Current!.RequestedThemeChanged -= OnThemeChanged;
+    }
+
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        Application.Current!.RequestedThemeChanged -= OnThemeChanged;
+        Application.Current!.RequestedThemeChanged += OnThemeChanged;
+        ApplyMapStyle();
         var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
         if (status != PermissionStatus.Granted)
         {
@@ -342,6 +363,9 @@ public partial class MapPage : ContentPage
             );
             CTUMap.MoveToRegion(span);
         }
+
+        _allEvents = vsechnyAkce;
+        RefreshEventsList();
 
         // Piny se nevkládají hromadně - render doplní VisibleRegion.PropertyChanged po ustálení kamery.
         // Okamžitý (nedebounced) render zde je pojistka, kdyby se region nezměnil (a event nepřišel).
@@ -402,7 +426,7 @@ public partial class MapPage : ContentPage
     // Společný handler pro napevno dané ročníky i filtry z DB
     private void OnFilterClicked(object sender, EventArgs e)
     {
-        if (sender is not ImageButton btn || string.IsNullOrEmpty(btn.StyleId))
+        if (sender is not ChipButton btn || string.IsNullOrEmpty(btn.StyleId))
         {
             return;
         }
@@ -417,10 +441,11 @@ public partial class MapPage : ContentPage
             _activeFilters.Remove(btn.StyleId);
         }
 
-        btn.Source = show ? IconSelected : IconUnselected;
+        btn.IsSelected = show;
 
         // Změna filtru mění výslednou množinu pinů - přerenderuje se jen to, co je ve VisibleRegion
         ScheduleVisiblePinsRender(debounce: false);
+        RefreshEventsList();
     }
 
     // Filtry z DB se přidají pod napevno dané ročníky (výchozí stav: vypnuté)
@@ -449,41 +474,17 @@ public partial class MapPage : ContentPage
         _activeFilters.RemoveWhere(id => !known.Contains(id));
     }
 
-    // Stejný vzhled jako řádky v XAMLu: ikona + popisek
+    // Stejný vzhled jako chipy ročníků v XAMLu
     private View BuildFilterRow(Filter filter)
     {
-        var button = new ImageButton
+        var chip = new ChipButton
         {
             StyleId = filter.FilterValue,
-            Source = _activeFilters.Contains(filter.FilterValue) ? IconSelected : IconUnselected
-        };
-        if (Resources.TryGetValue("FilterButtonStyle", out var btnStyle) && btnStyle is Style buttonStyle)
-        {
-            button.Style = buttonStyle;
-        }
-        SemanticProperties.SetDescription(button, filter.FilterName);
-        button.Clicked += OnFilterClicked;
-
-        var label = new Label
-        {
             Text = filter.FilterName,
-            FontSize = 13,
-            VerticalOptions = LayoutOptions.Center
+            IsSelected = _activeFilters.Contains(filter.FilterValue),
         };
-        if (Application.Current?.Resources.TryGetValue("HeadlineLabel", out var lblStyle) == true && lblStyle is Style labelStyle)
-        {
-            label.Style = labelStyle;
-        }
-
-        var row = new Grid
-        {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) },
-            ColumnSpacing = 6,
-            VerticalOptions = LayoutOptions.Center
-        };
-        row.Add(button, 0, 0);
-        row.Add(label, 1, 0);
-        return row;
+        chip.Tapped += OnFilterClicked;
+        return chip;
     }
     private async void OnPanUpdated(object sender, PanUpdatedEventArgs e)
     {
@@ -512,7 +513,7 @@ public partial class MapPage : ContentPage
                 // Logika zavøení (smìr dolù: _lastTotalY > 0)
                 if (_lastTotalY > 0 && (isFlick || Sheet.TranslationY > 400))
                 {
-                    await Sheet.TranslateTo(0, this.Height, 200, Easing.CubicIn);
+                    await Sheet.TranslateTo(0, MapRoot.Height, 200, Easing.CubicIn);
                     Sheet.IsVisible = false;
                 }
                 // Logika otevøení (smìr nahoru: _lastTotalY < 0)
@@ -534,73 +535,161 @@ public partial class MapPage : ContentPage
 
         if (sender is Pin pin && pin.BindingContext is AkceModel akce)
         {
-            SheetTitle.Text = akce.Nazev;
-            SheetDescription.Text = HtmlToPlainText(akce.Popis);
-            SheetImage.Source = akce.ObrazekUrl;
-            _currentWebUrl = akce.WebUrl;
-            _eventLatitude = akce.Lat;
-            _eventLongitude = akce.Lng;
-            SheetDate.Text = akce.Datum.ToString("dddd, d. MMMM");
-            // --- LOGIKA STAVU AKCE V BOTTOM SHEETU ---
-            DateTime now = DateTime.Now;
-
-            // 1. Zajištění správného časového pásma (ošetření UTC -> Local)
-            DateTime eventStart = akce.Datum;
-            if (eventStart.Kind == DateTimeKind.Unspecified)
-            {
-                eventStart = DateTime.SpecifyKind(eventStart, DateTimeKind.Utc);
-            }
-            eventStart = eventStart.ToLocalTime();
-
-            // Odhad trvání akce (protože nemáme konec z DB)
-            TimeSpan assumedDuration = TimeSpan.FromHours(1.5);
-            DateTime assumedEnd = eventStart.Add(assumedDuration);
-
-            if (now > assumedEnd)
-            {
-                SheetStatusBadge.BackgroundColor = Color.FromArgb("#808080");
-                SheetStatusLabel.Text = "PROBĚHLO";
-                SheetStatusBadge.IsVisible = true;
-            }
-            else if (now >= eventStart && now <= assumedEnd)
-            {
-                SheetStatusBadge.BackgroundColor = Color.FromArgb("#4CAF50");
-                SheetStatusLabel.Text = "PRÁVĚ PROBÍHÁ";
-                SheetStatusBadge.IsVisible = true;
-            }
-            else if (eventStart.Date == now.Date)
-            {
-                SheetStatusBadge.BackgroundColor = Color.FromArgb("#FFC107");
-
-                var timeToStart = eventStart - now;
-
-                // Upraveno zobrazování textu pro lepší UX
-                if (timeToStart.TotalHours < 1)
-                {
-                    SheetStatusLabel.Text = $"ZA {timeToStart.Minutes} MIN";
-                }
-                else
-                {
-                    SheetStatusLabel.Text = $"ZA {(int)timeToStart.TotalHours} H {timeToStart.Minutes} M";
-                }
-
-                SheetStatusBadge.IsVisible = true;
-            }
-            else if (eventStart.Date == now.Date.AddDays(1))
-            {
-                SheetStatusBadge.BackgroundColor = Color.FromArgb("#Dac1ff");
-                SheetStatusLabel.Text = "ZÍTRA";
-                SheetStatusBadge.IsVisible = true;
-            }
-            else
-            {
-                SheetStatusBadge.IsVisible = false;
-            }
-            Sheet.IsVisible = true;
-            // Animace vysunutí
-            await Sheet.TranslateTo(0, this.Height * 0.818, 250, Easing.SpringOut);
+            await ShowEventSheet(akce);
         }
     }
+
+    // Detail akce v bottom sheetu (z pinu i ze seznamu)
+    private async Task ShowEventSheet(AkceModel akce)
+    {
+        SheetTitle.Text = akce.Nazev;
+        SheetDescription.Text = HtmlToPlainText(akce.Popis);
+        SheetImage.Source = akce.ObrazekUrl;
+        _currentWebUrl = akce.WebUrl;
+        _eventLatitude = akce.Lat;
+        _eventLongitude = akce.Lng;
+        SheetDate.Text = akce.Datum.ToString("dddd d. MMMM", CsCulture);
+        SheetTag.Text = RocnikTag(akce);
+        SheetTagDot.Fill = new SolidColorBrush(Theme.Rocnik(akce.Rocnik));
+
+        // --- LOGIKA STAVU AKCE V BOTTOM SHEETU ---
+        var (statusText, kind) = GetEventStatus(akce);
+        if (statusText == null)
+        {
+            SheetStatusBadge.IsVisible = false;
+        }
+        else
+        {
+            SheetStatusLabel.Text = statusText;
+            switch (kind)
+            {
+                case EventStatusKind.Past:      // proběhlo: tlumený obrys
+                    SheetStatusBadge.BackgroundColor = Colors.Transparent;
+                    Theme.SetBrush(SheetStatusBadge, Border.StrokeProperty, "InkMuted");
+                    SheetStatusBadge.StrokeThickness = 1.5;
+                    Theme.Set(SheetStatusLabel, Label.TextColorProperty, "InkMuted");
+                    break;
+                case EventStatusKind.Live:      // právě probíhá: žlutá výplň
+                    SheetStatusBadge.BackgroundColor = Theme.Fixed("Accent");
+                    Theme.SetBrush(SheetStatusBadge, Border.StrokeProperty, "AccentEdge");
+                    SheetStatusBadge.SetAppTheme<double>(Border.StrokeThicknessProperty, 1.5, 0);
+                    SheetStatusLabel.TextColor = Theme.Fixed("OnAccent");
+                    break;
+                default:                        // dnes / zítra: obrys v barvě textu
+                    SheetStatusBadge.BackgroundColor = Colors.Transparent;
+                    Theme.SetBrush(SheetStatusBadge, Border.StrokeProperty, "Ink");
+                    SheetStatusBadge.StrokeThickness = 1.5;
+                    Theme.Set(SheetStatusLabel, Label.TextColorProperty, "Ink");
+                    break;
+            }
+            SheetStatusBadge.IsVisible = true;
+        }
+        Sheet.IsVisible = true;
+        // Animace vysunutí do náhledu: pevná výška náhledu (štítek, název, datum), aby byl název vidět
+        // i na malých displejích, kde je oblast mapy pod hlavičkou nízká (dřív 0.818 × výška stránky)
+        await Sheet.TranslateTo(0, Math.Max(0, MapRoot.Height - SheetPeekHeight), 250, Easing.SpringOut);
+    }
+
+    private const double SheetPeekHeight = 176;
+
+    private enum EventStatusKind { None, Past, Live, Soon }
+
+    // Stav akce podle času (stejné prahy jako dřív: odhad trvání 1,5 h, dnes, zítra)
+    private static (string? Text, EventStatusKind Kind) GetEventStatus(AkceModel akce)
+    {
+        DateTime now = DateTime.Now;
+
+        // 1. Zajištění správného časového pásma (ošetření UTC -> Local)
+        DateTime eventStart = akce.Datum;
+        if (eventStart.Kind == DateTimeKind.Unspecified)
+        {
+            eventStart = DateTime.SpecifyKind(eventStart, DateTimeKind.Utc);
+        }
+        eventStart = eventStart.ToLocalTime();
+
+        // Odhad trvání akce (protože nemáme konec z DB)
+        TimeSpan assumedDuration = TimeSpan.FromHours(1.5);
+        DateTime assumedEnd = eventStart.Add(assumedDuration);
+
+        if (now > assumedEnd)
+            return ("PROBĚHLO", EventStatusKind.Past);
+        if (now >= eventStart && now <= assumedEnd)
+            return ("PRÁVĚ PROBÍHÁ", EventStatusKind.Live);
+        if (eventStart.Date == now.Date)
+        {
+            var timeToStart = eventStart - now;
+            return (timeToStart.TotalHours < 1
+                ? $"ZA {timeToStart.Minutes} MIN"
+                : $"ZA {(int)timeToStart.TotalHours} H {timeToStart.Minutes} M", EventStatusKind.Soon);
+        }
+        if (eventStart.Date == now.Date.AddDays(1))
+            return ("ZÍTRA", EventStatusKind.Soon);
+        return (null, EventStatusKind.None);
+    }
+
+    // Aplikace je česká: data akcí vždy česky, i když má telefon jiný jazyk
+    private static readonly System.Globalization.CultureInfo CsCulture = new("cs-CZ");
+
+    private static string RocnikTag(AkceModel akce) =>
+        int.TryParse(akce.Rocnik, out var r) && r > 0 ? $"{r}. ročník" : "Akce";
+
+    // ── Seznam akcí (přepínač Mapa / Seznam) ─────────────────────────────────
+
+    private List<AkceModel> _allEvents = new();
+
+    private void RefreshEventsList()
+    {
+        var today = DateTime.Today;
+        var items = _allEvents
+            .Where(a => !string.IsNullOrEmpty(a.Identifikator) && _activeFilters.Contains(a.Identifikator))
+            // nadcházející nahoře (od nejbližší), proběhlé pod nimi (od nejnovější)
+            .OrderBy(a => a.Datum.ToLocalTime().Date < today ? 1 : 0)
+            .ThenBy(a => a.Datum.ToLocalTime().Date < today ? -a.Datum.Ticks : a.Datum.Ticks)
+            .Select(a =>
+            {
+                var (status, _) = GetEventStatus(a);
+                return new EventListItem
+                {
+                    Akce = a,
+                    Title = a.Nazev,
+                    Tag = RocnikTag(a),
+                    DotColor = new SolidColorBrush(Theme.Rocnik(a.Rocnik)),
+                    DateText = a.Datum.ToString("dddd d. MMMM yyyy", CsCulture),
+                    Status = status ?? string.Empty,
+                };
+            })
+            .ToList();
+
+        EventsList.ItemsSource = items;
+        EventsCountLabel.Text = items.Count switch
+        {
+            1 => "Zobrazena 1 akce",
+            >= 2 and <= 4 => $"Zobrazeny {items.Count} akce",
+            _ => $"Zobrazeno {items.Count} akcí",
+        };
+    }
+
+    private void OnModeMapTapped(object sender, TappedEventArgs e) => SetListMode(false);
+    private void OnModeListTapped(object sender, TappedEventArgs e) => SetListMode(true);
+
+    private void SetListMode(bool list)
+    {
+        ModeMapButton.IsSelected = !list;
+        ModeListButton.IsSelected = list;
+        EventsListView.IsVisible = list;
+        if (list) Sheet.IsVisible = false;
+    }
+
+    private async void OnEventListItemTapped(object sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject b && b.BindingContext is EventListItem item)
+        {
+            SetListMode(false);
+            CTUMap.MoveToRegion(MapSpan.FromCenterAndRadius(item.Akce.Pozice, Distance.FromKilometers(1)));
+            await ShowEventSheet(item.Akce);
+        }
+    }
+
     private async void OnWebButtonClicked(object sender, EventArgs e)
     {
         if (!string.IsNullOrEmpty(_currentWebUrl)

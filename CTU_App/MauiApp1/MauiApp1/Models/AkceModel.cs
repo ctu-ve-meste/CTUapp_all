@@ -1,8 +1,8 @@
-﻿namespace CtuApp.Models;
+namespace CtuApp.Models;
 
 public class AkceModel
 {
-#if DEBUG
+#if DEBUG && !CTU_USE_PROD_API
     private const string BaseApiUrl = "http://192.168.0.57:5000";
 #else
     private const string BaseApiUrl = "https://cvm.vzdyonline.cz";

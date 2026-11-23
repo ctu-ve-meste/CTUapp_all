@@ -1,439 +1,198 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
-             xmlns:controls="clr-namespace:CtuApp.Controls"
-             xmlns:maui="clr-namespace:Microsoft.Maui.Controls;assembly=Microsoft.Maui.Controls"
-             x:Class="CtuApp.MojeKnihyPage"
-             Title="Moje Knihovna"
-             Shell.NavBarIsVisible="False">
+<!-- Polička: uložené knihy se stavovými filtry + hledání v databázi (přidání, nahlášení chybějící knihy). -->
+<controls:TabRootPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:controls="clr-namespace:CtuApp.Controls"
+                      xmlns:maui="clr-namespace:Microsoft.Maui.Controls;assembly=Microsoft.Maui.Controls"
+                      x:Class="CtuApp.MojeKnihyPage"
+                      Title="Polička"
+                      ActiveTab="1">
 
-    <!-- BackgroundColor from global ContentPage style in Styles.xaml -->
+    <controls:TabRootPage.Tutorial>
+        <controls:TutorialOverlay x:Name="TutorialOverlay"
+                                  Icon="{StaticResource IcSearch}"
+                                  Kicker="Polička"
+                                  Title="Tvoje polička a databáze"
+                                  Text="Vyhledávej v knihách, které už máš přidané. Pokud hledáš novou knihu, stačí napsat její název. Kliknutím na knihu zobrazíš její detail."
+                                  Dismissed="OnTutorialDismissed" />
+    </controls:TabRootPage.Tutorial>
 
+    <Grid RowDefinitions="Auto, *">
 
-    <Grid RowDefinitions="Auto, *, Auto">
+        <!-- Hlavička + hledání -->
+        <VerticalStackLayout Grid.Row="0" Spacing="0" Padding="0,0,0,8">
+            <controls:AppHeader />
+            <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="16">
+                <controls:SectionHeading Kicker="Polička" Title="Moje knihy" TitleSize="30" Margin="0,4,0,0" />
 
-        <!-- ══════════════════════════════════════════════════════════════
-             ROW 0 — Accent header band + search bar + filter chips
-             ══════════════════════════════════════════════════════════════ -->
-        <Grid Grid.Row="0"
-              RowDefinitions="Auto, Auto"
-              BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
-              ZIndex="2">
+                <Border Style="{StaticResource FieldPill}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Path Data="{StaticResource IcSearch}" Style="{StaticResource IconMuted}" />
+                        <Entry x:Name="BookSearchEntry"
+                               Grid.Column="1"
+                               Placeholder="Hledej v poličce nebo v databázi…"
+                               ClearButtonVisibility="WhileEditing"
+                               ReturnType="Search"
+                               VerticalOptions="Center"
+                               AutomationId="BookSearch"
+                               SemanticProperties.Description="Hledat knihu"
+                               TextChanged="OnSearchTextChanged"
+                               Completed="OnSearchButtonPressed" />
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
 
-            <!-- Page title inside the accent band -->
-            <Label Grid.Row="0"
-                   Text="Databáze knih"
-                   Style="{StaticResource HeadlineLabel}"
-                   FontSize="25"
-                   TextColor="{StaticResource BrandBlack}"
-                   Margin="20,10, 0,10" />
-
-            <!-- Search bar — overlaps into content area via TranslationY -->
-            <Border Grid.Row="1"
-                    Margin="15,0,15,40"
-                    StrokeThickness="0"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}"
-                    HeightRequest="50"
-                    Padding="15,0"
-                    TranslationY="0">
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="25" />
-                </Border.StrokeShape>
-                <Border.Shadow>
-                    <Shadow Brush="{StaticResource BrandBlack}"
-                            Offset="0,4"
-                            Radius="12"
-                            Opacity="0.12" />
-                </Border.Shadow>
-
-                <Grid ColumnDefinitions="Auto, *">
-                    <Image Source="search_icon.png"
-                           WidthRequest="18"
-                           HeightRequest="18"
-                           VerticalOptions="Center"
-                           Margin="0,0,10,0"
-                           Opacity="0.45">
-                        <Image.Behaviors>
-                            <toolkit:IconTintColorBehavior TintColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                        </Image.Behaviors>
-                    </Image>
-
-                    <Entry x:Name="BookSearchEntry"
-                           Grid.Column="1"
-                           Placeholder="Hledej v poličce nebo v databázi…"
-                           FontFamily="Merriweather"
-                           FontSize="14"
-                           BackgroundColor="Transparent"
-                           ClearButtonVisibility="WhileEditing"
-                           VerticalOptions="Center"
-                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
-                           PlaceholderColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                           TextChanged="OnSearchTextChanged"
-                           Completed="OnSearchButtonPressed" />
-                </Grid>
-            </Border>
-
-            <!-- Spacer so the band has room for the overlapping search pill -->
-            <BoxView Grid.Row="1"
-                     HeightRequest="25"
-                     BackgroundColor="Transparent" />
-
-        </Grid>
         <ScrollView Grid.Row="1">
+            <!-- Řádky: 0 nadpis poličky, 1 filtry, 2 knihy, 3 výsledky/nenalezeno, 4 výsledky z databáze
+                 (indexy řádků 1 a 3 přepíná code-behind; řádek 4 je Auto, aby hvězdičkové řádky
+                 v ScrollView nepřebíraly výšku výsledků) -->
             <Grid x:Name="ContentGrid"
-                  Margin="15,16,15,20"
-                  RowDefinitions="Auto, Auto, Auto, Auto, *"
+                  Margin="20,8,20,24"
+                  RowDefinitions="Auto, Auto, Auto, Auto, Auto"
                   RowSpacing="0">
 
-                <!-- ── Section heading: my shelf ────────────────────────── -->
-                <Label x:Name="LocalBooksLabel"
-                       Grid.Row="0"
-                       Text="Uložené knihy"
-                       Style="{StaticResource HeadlineLabel}"
-                       FontSize="24"
-                       Margin="4,0,0,16" />
-                <!-- Filter chips row — sits flush below the search pill overlap -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,4,0,4">
+                    <Label x:Name="LocalBooksLabel" Text="Uložené knihy" Style="{StaticResource Kicker}" VerticalOptions="Center" />
+                    <ActivityIndicator x:Name="ShelfLoading" Grid.Column="1" IsRunning="True" IsVisible="True" HeightRequest="20" WidthRequest="20" />
+                </Grid>
+
+                <!-- Filtry stavu -->
                 <ScrollView Grid.Row="1"
                             Orientation="Horizontal"
                             HorizontalScrollBarVisibility="Never"
-                            Padding="15,0,15,12">
+                            Margin="-20,0"
+                            Padding="20,4,20,12">
                     <HorizontalStackLayout Spacing="8">
-
-                        <!-- "Vše" chip -->
-                        <Border x:Name="ChipAll"
-                                Padding="16,8"
-                                StrokeThickness="0"
-                                BackgroundColor="{StaticResource BrandBlack}">      
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="20" />
-                                </Border.StrokeShape>
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="-1" />
-                                </Border.GestureRecognizers>
-                            <Label Text="Vše"
-                                   FontFamily="BricolageBold"
-                                   FontSize="13"
-                                   TextColor="{StaticResource AccentYear3}"
-                                   VerticalOptions="Center" />      
-                        </Border>
-
-                        <!-- "Chci si přečíst" chip (StatusIndex = 0) -->
-                        <Border x:Name="ChipWantToRead"
-                                Padding="16,8"
-                                StrokeThickness="0"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
-                            <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="20" />
-                            </Border.StrokeShape>
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="0" />
-                            </Border.GestureRecognizers>
-                            <Label x:Name="ChipWantToReadLabel"
-                                   Text="Chci číst"
-                                   FontFamily="BricolageBold"
-                                   FontSize="13"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                                   VerticalOptions="Center" />      
-                        </Border>
-
-                        <!-- "Právě čtu" chip (StatusIndex = 1) -->
-                        <Border x:Name="ChipReading"
-                                Padding="16,8"
-                                StrokeThickness="0"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
-                            <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="20" />
-                            </Border.StrokeShape>
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="1" />
-                            </Border.GestureRecognizers>
-                            <Label x:Name="ChipReadingLabel"
-                                   Text="Čtu"
-                                   FontFamily="BricolageBold"
-                                   FontSize="13"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                                   VerticalOptions="Center" />
-                        </Border>
-
-                        <!-- "Přečteno" chip (StatusIndex = 2) -->
-                        <Border x:Name="ChipRead"
-                                Padding="16,8"
-                                StrokeThickness="0"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
-                            <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="20" />
-                            </Border.StrokeShape>
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnFilterChipTapped" CommandParameter="2" />
-                            </Border.GestureRecognizers>
-                            <Label x:Name="ChipReadLabel"
-                                   Text="Přečteno"
-                                   FontFamily="BricolageBold"
-                                   FontSize="13"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                                   VerticalOptions="Center" />
-                        </Border>
-
+                        <controls:ChipButton x:Name="ChipAll" Text="Vše" IsSelected="True" CommandParameter="-1" Tapped="OnFilterChipTapped" AutomationId="ChipAll" />
+                        <controls:ChipButton x:Name="ChipWantToRead" Text="Chci číst" CommandParameter="0" Tapped="OnFilterChipTapped" AutomationId="ChipWant" />
+                        <controls:ChipButton x:Name="ChipReading" Text="Čtu" CommandParameter="1" Tapped="OnFilterChipTapped" AutomationId="ChipReading" />
+                        <controls:ChipButton x:Name="ChipRead" Text="Přečteno" CommandParameter="2" Tapped="OnFilterChipTapped" AutomationId="ChipRead" />
                     </HorizontalStackLayout>
                 </ScrollView>
-                <!-- ── My books collection ───────────────────────────────── -->
-                <CollectionView x:Name="MyBooksCollection"
-                                Grid.Row="2"
-                                VerticalOptions="Start"
-                                maui:HandlerProperties.DisconnectPolicy="Automatic">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
 
-                            <!-- Book card -->
-                            <Border Margin="0,0,0,10"
-                                    Padding="12"
-                                    StrokeThickness="1"
-                                    Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="16" />
-                                </Border.StrokeShape>
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnBookTapped" />
-                                </Border.GestureRecognizers>
-
-                                <Grid ColumnDefinitions="Auto, *" ColumnSpacing="14">
-
-                                    <!-- Cover thumbnail -->
-                                    <Border Grid.Column="0"
-                                            WidthRequest="55"
-                                            HeightRequest="80"
-                                            StrokeThickness="0"
-                                            VerticalOptions="Center">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="8" />
-                                        </Border.StrokeShape>
-                                        <Image Source="{Binding DisplayCover}" Aspect="AspectFill" />
-                                    </Border>
-
-                                    <!-- Title + status picker -->
-                                    <VerticalStackLayout Grid.Column="1"
-                                                         VerticalOptions="Center"
-                                                         Spacing="6">
-
-                                        <Label Text="{Binding Title}"
-                                               Style="{StaticResource HeadlineLabel}"
-                                               FontSize="15"
-                                               MaxLines="2"
-                                               LineBreakMode="TailTruncation" />
-
-                                        <!-- Status picker pill -->
-                                        <Border Padding="12,0"
-                                            StrokeThickness="0"
-                                            HorizontalOptions="Start"
-                                            MinimumHeightRequest="34"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceSubtleDark}}">
-                                            <Border.StrokeShape>
-                                                <RoundRectangle CornerRadius="17" />
-                                            </Border.StrokeShape>
-
-                                            <Picker Title="Status"
-                                                SelectedIndex="{Binding StatusIndex, Mode=OneWay}"
-                                                BindingContext="{Binding .}"
-                                                SelectedIndexChanged="OnStatusChanged"
-                                                FontFamily="BricolageBold"
-                                                FontSize="12"
-                                                TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
-                                                TitleColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                                                BackgroundColor="Transparent"
-                                                VerticalOptions="Center"
-                                                HorizontalTextAlignment="Center"
-                                                VerticalTextAlignment="Center">
-                                                <Picker.ItemsSource>
-                                                    <x:Array Type="{x:Type x:String}">
-                                                        <x:String>Chci číst</x:String>
-                                                        <x:String>Právě čtu</x:String>
-                                                        <x:String>Přečteno</x:String>
-                                                        <x:String>Odstranit z poličky</x:String>
-                                                    </x:Array>
-                                                </Picker.ItemsSource>
-                                            </Picker>
+                <!-- Moje knihy -->
+                <VerticalStackLayout Grid.Row="2">
+                    <CollectionView x:Name="MyBooksCollection"
+                                    VerticalOptions="Start"
+                                    maui:HandlerProperties.DisconnectPolicy="Automatic">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnBookTapped" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="Auto, *" ColumnSpacing="14">
+                                        <Border Style="{StaticResource Cover}" WidthRequest="56" HeightRequest="84" VerticalOptions="Center">
+                                            <Grid>
+                                            <Label Text="/||/" Style="{StaticResource SpinesDecor}" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center" />
+                                            <Image Source="{Binding DisplayCover}" Aspect="AspectFill" />
+                                        </Grid>
                                         </Border>
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
+                                            <Label Text="{Binding Title}" Style="{StaticResource H4}" MaxLines="2" LineBreakMode="TailTruncation" />
+                                            <Label Text="{Binding AuthorNames}" Style="{StaticResource Meta}" MaxLines="1" LineBreakMode="TailTruncation" />
+                                            <!-- Stav (včetně „Odstranit z poličky“) -->
+                                            <Border StrokeShape="RoundRectangle 22"
+                                                    StrokeThickness="1.5"
+                                                    Stroke="{AppThemeBinding Light={StaticResource DecorLight}, Dark={StaticResource DecorDark}}"
+                                                    HorizontalOptions="Start"
+                                                    HeightRequest="44"
+                                                    Margin="0,4,0,0"
+                                                    Padding="14,0,8,0">
+                                                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="2">
+                                                    <Picker Title="Stav knihy"
+                                                            SelectedIndex="{Binding StatusIndex, Mode=OneWay}"
+                                                            BindingContext="{Binding .}"
+                                                            SelectedIndexChanged="OnStatusChanged"
+                                                            FontSize="13"
+                                                            VerticalOptions="Center"
+                                                            VerticalTextAlignment="Center"
+                                                            SemanticProperties.Description="Stav knihy">
+                                                        <Picker.ItemsSource>
+                                                            <x:Array Type="{x:Type x:String}">
+                                                                <x:String>Chci číst</x:String>
+                                                                <x:String>Právě čtu</x:String>
+                                                                <x:String>Přečteno</x:String>
+                                                                <x:String>Odstranit z poličky</x:String>
+                                                            </x:Array>
+                                                        </Picker.ItemsSource>
+                                                    </Picker>
+                                                    <Path Grid.Column="1" Data="{StaticResource IcChevronD}" Style="{StaticResource IconMuted}" Scale="0.75" />
+                                                </Grid>
+                                            </Border>
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
 
-                                    </VerticalStackLayout>
-                                </Grid>
-                            </Border>
+                    <controls:EmptyState x:Name="EmptyShelf" IsVisible="False" />
+                </VerticalStackLayout>
 
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-
-                <!-- ── Section heading: global results ──────────────────── -->
+                <!-- Výsledky z databáze -->
                 <Label x:Name="GlobalResultsLabel"
                        Grid.Row="3"
-                       Text="Výsledky z databáze"
-                       Style="{StaticResource HeadlineLabel}"
-                       FontSize="20"
+                       Text="Z databáze"
+                       Style="{StaticResource Kicker}"
                        IsVisible="False"
-                       Margin="4,20,0,14" />
+                       Margin="0,20,0,12" />
 
-                <!-- ── Global search results collection ──────────────────── -->
                 <CollectionView x:Name="GlobalSearchCollection"
                                 Grid.Row="4"
                                 IsVisible="False"
                                 maui:HandlerProperties.DisconnectPolicy="Automatic">
                     <CollectionView.ItemTemplate>
                         <DataTemplate>
-
-                            <Border Margin="0,0,0,10"
-                                    Padding="12"
-                                    StrokeThickness="1"
-                                    Stroke="{AppThemeBinding Light={StaticResource SeparatorLight}, Dark={StaticResource SeparatorDark}}"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource PageBgLight}, Dark={StaticResource SurfaceDark}}">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="16" />
-                                </Border.StrokeShape>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12">
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Tapped="OnBookTapped" />
                                 </Border.GestureRecognizers>
-
                                 <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="14">
-
-                                    <!-- Cover thumbnail -->
-                                    <Border Grid.Column="0"
-                                            WidthRequest="55"
-                                            HeightRequest="80"
-                                            StrokeThickness="0"
-                                            VerticalOptions="Center">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="8" />
-                                        </Border.StrokeShape>
-                                        <Image Source="{Binding DisplayCover}" Aspect="AspectFill" />
+                                    <Border Style="{StaticResource Cover}" WidthRequest="56" HeightRequest="84" VerticalOptions="Center">
+                                        <Grid>
+                                            <Label Text="/||/" Style="{StaticResource SpinesDecor}" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center" />
+                                            <Image Source="{Binding DisplayCover}" Aspect="AspectFill" />
+                                        </Grid>
                                     </Border>
-
-                                    <!-- Title + author -->
-                                    <VerticalStackLayout Grid.Column="1"
-                                                         VerticalOptions="Center"
-                                                         Spacing="4">
-                                        <Label Text="{Binding Title}"
-                                               Style="{StaticResource HeadlineLabel}"
-                                               FontSize="15"
-                                               MaxLines="2"
-                                               LineBreakMode="TailTruncation" />
-                                        <Label Text="{Binding AuthorNames}"
-                                               Style="{StaticResource MutedLabel}"
-                                               FontSize="13"
-                                               MaxLines="1"
-                                               LineBreakMode="TailTruncation" />
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
+                                        <Label Text="{Binding Title}" Style="{StaticResource H4}" MaxLines="2" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding AuthorNames}" Style="{StaticResource Meta}" MaxLines="1" LineBreakMode="TailTruncation" />
                                     </VerticalStackLayout>
-
-                                    <!-- Add button -->
                                     <Button Grid.Column="2"
                                             Text="+ Přidat"
+                                            Style="{StaticResource PrimaryButtonSmall}"
                                             VerticalOptions="Center"
                                             CommandParameter="{Binding .}"
-                                            Clicked="OnAddBookClicked"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource ReadBtnBgLight}, Dark={StaticResource AccentYear3}}"
-                                            TextColor="{AppThemeBinding Light={StaticResource ReadBtnTextLight}, Dark={StaticResource BrandBlack}}"
-                                            FontFamily="BricolageBold"
-                                            FontSize="13"
-                                            CornerRadius="16"
-                                            HeightRequest="36"
-                                            Padding="14,0,14,2" />
-
+                                            Clicked="OnAddBookClicked" />
                                 </Grid>
                             </Border>
-
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>
 
-                <!-- ── Not-found / report section ───────────────────────── -->
+                <!-- Nenalezeno / nahlášení -->
                 <VerticalStackLayout x:Name="NotFoundSection"
                                      Grid.Row="3"
                                      IsVisible="False"
-                                     HorizontalOptions="Center"
-                                     Spacing="14"
-                                     Margin="0,28,0,0">
-
+                                     Spacing="12"
+                                     Padding="0,24,0,0">
+                    <Label Style="{StaticResource SpinesDecor}" Text="/|||/||//|||/||/" FontSize="28" HorizontalOptions="Center" />
                     <Label x:Name="NotFoundLabel"
                            Text="Tato kniha není v databázi"
-                           Style="{StaticResource MutedLabel}"
-                           FontSize="14"
+                           Style="{StaticResource BodyMuted}"
                            HorizontalTextAlignment="Center"
-                           LineBreakMode="WordWrap"
                            HorizontalOptions="Center" />
-
-                    <!-- Ghost outline pill — accent border, transparent fill -->
                     <Button x:Name="ReportButton"
                             Text="Nahlásit chybějící knihu"
-                            BackgroundColor="Transparent"
-                            TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource AccentYear3Dark}}"
-                            FontFamily="BricolageBold"
-                            FontSize="14"
-                            BorderColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource AccentYear3Dark}}"
-                            BorderWidth="1.5"
-                            CornerRadius="20"
-                            HeightRequest="42"
-                            Padding="20,0"
+                            Style="{StaticResource GhostButtonSmall}"
+                            HorizontalOptions="Center"
+                            AutomationId="ReportBook"
                             Clicked="OnReportBookClicked" />
-
                 </VerticalStackLayout>
 
             </Grid>
         </ScrollView>
-
-        <!-- ══════════════════════════════════════════════════════════════
-             ROW 2 — Bottom nav bar
-             ══════════════════════════════════════════════════════════════ -->
-        <controls:BottomNavBar Grid.Row="2" ZIndex="3" ActiveTabIndex="0" />
-
-        <Grid x:Name="TutorialOverlay"
-              IsVisible="False"
-              ZIndex="99"
-              BackgroundColor="#CC000000"
-              RowDefinitions="*, Auto, *"
-              Grid.RowSpan="2">
-
-            <VerticalStackLayout VerticalOptions="End"
-                         HorizontalOptions="Center"
-                         Spacing="16"
-                         Margin="40,0"
-                         Grid.Row="0">
-
-                <Label Text="🔍"
-               FontSize="52"
-               HorizontalOptions="Center" />
-
-                <Label Text="Tvoje polička a databáze"
-               FontFamily="BricolageBold"
-               FontSize="22"
-               TextColor="#FFFFFF"
-               HorizontalOptions="Center"
-               HorizontalTextAlignment="Center" />
-
-                <Label Text="Vyhledávej v knihách, které už máš přidané.&#10;Pokud hledáš novou knihu, stačí napsat její název.&#10;Kliknutím na knihu zobrazíš její detail."
-               FontFamily="Merriweather"
-               FontSize="14"
-               TextColor="#CCCCCC"
-               HorizontalOptions="Center"
-               HorizontalTextAlignment="Center" />
-            </VerticalStackLayout>
-
-            <Border VerticalOptions="Start"
-            HorizontalOptions="Center"
-            Margin="0,40,0,0"
-            BackgroundColor="{AppThemeBinding Light={StaticResource AccentYear3}, Dark={StaticResource AccentYear3Dark}}"
-            StrokeThickness="0"
-            Grid.Row="1">
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="24" />
-                </Border.StrokeShape>
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnTutorialDismissed" />
-                </Border.GestureRecognizers>
-                <Label Text="Rozumím"
-               FontFamily="BricolageBold"
-               FontSize="16"
-               TextColor="{StaticResource BrandBlack}"
-               Margin="32,14" />
-            </Border>
-        </Grid>
     </Grid>
-</ContentPage>
+</controls:TabRootPage>

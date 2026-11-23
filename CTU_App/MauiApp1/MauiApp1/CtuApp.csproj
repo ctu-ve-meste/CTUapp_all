@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFrameworks>net9.0-android36.0</TargetFrameworks>
@@ -41,8 +41,13 @@
 		<ApplicationTitle>Čtu (DEV)</ApplicationTitle>
 	</PropertyGroup>
 
+	<!-- Opt-in: Debug build against the production API (dotnet build -p:CtuUseProdApi=true). -->
+	<PropertyGroup Condition="'$(CtuUseProdApi)' == 'true'">
+		<DefineConstants>$(DefineConstants);CTU_USE_PROD_API</DefineConstants>
+	</PropertyGroup>
+
 	<ItemGroup>
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#000000" />
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#000000" BaseSize="128,128" />
 		<MauiImage Include="Resources\Images\*" />
 		<MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
@@ -83,9 +88,6 @@
 		<Compile Update="BookDatingPage.xaml.cs">
 			<DependentUpon>BookDatingPage.xaml</DependentUpon>
 		</Compile>
-		<Compile Update="Controls\BottomNavBar.xaml.cs">
-			<DependentUpon>BottomNavBar.xaml</DependentUpon>
-		</Compile>
 		<Compile Update="MojeKnihyPage.xaml.cs">
 			<DependentUpon>MojeKnihyPage.xaml</DependentUpon>
 		</Compile>
@@ -102,9 +104,6 @@
 
 	<ItemGroup>
 		<MauiXaml Update="BookDatingPage.xaml">
-			<Generator>MSBuild:Compile</Generator>
-		</MauiXaml>
-		<MauiXaml Update="Controls\BottomNavBar.xaml">
 			<Generator>MSBuild:Compile</Generator>
 		</MauiXaml>
 		<MauiXaml Update="MojeKnihyPage.xaml">

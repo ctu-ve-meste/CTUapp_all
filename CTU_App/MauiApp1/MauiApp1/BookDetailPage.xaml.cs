@@ -1,5 +1,6 @@
 using CtuApp.Models;
 using CtuApp.Services;
+using CtuApp.Controls;
 using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
 
@@ -45,7 +46,7 @@ public partial class BookDetailPage : ContentPage
     private async void OnPraveCtuClicked(object sender, EventArgs e) => await ToggleStatusAsync(1, PraveCtuButton);
     private async void OnPrectenoClicked(object sender, EventArgs e) => await ToggleStatusAsync(2, PrectenoButton);
 
-    private async Task ToggleStatusAsync(int targetStatus, Button btn)
+    private async Task ToggleStatusAsync(int targetStatus, ChipButton btn)
     {
         // Pokud uživatel kliká na to samé tlačítko, chce status zrušit
         if (_book.StatusIndex == targetStatus)
@@ -68,7 +69,7 @@ public partial class BookDetailPage : ContentPage
 
     // ── Button state helpers ───────────────────────────────────────────────
 
-    private void SetActiveStatus(Button active)
+    private void SetActiveStatus(ChipButton active)
     {
         var all = new[] { ChciCistButton, PraveCtuButton, PrectenoButton };
         foreach (var btn in all)
@@ -79,28 +80,8 @@ public partial class BookDetailPage : ContentPage
                 ApplyIdleStyle(btn);
         }
     }
-    private void ApplyActiveStyle(Button btn)
-    {
-        btn.BackgroundColor = ResolveColor("AccentYear3");
-        btn.TextColor = ResolveColor("BrandBlack");
-    }
-    private void ApplyIdleStyle(Button btn)
-    {
-        btn.BackgroundColor = ResolveColor("PageBgLight", "PageBgDark");
-        btn.TextColor = ResolveColor("TextPrimaryLight", "TextPrimaryDark");
-    }
-    private Color ResolveColor(string lightKey, string? darkKey = null)
-    {
-        var resources = Application.Current?.Resources;
-        if (resources is null) return Colors.Transparent;
-
-        bool isDark = Application.Current!.RequestedTheme == AppTheme.Dark;
-        string key = (isDark && darkKey is not null) ? darkKey : lightKey;
-
-        return resources.TryGetValue(key, out var raw) && raw is Color c
-            ? c
-            : Colors.Transparent;
-    }
+    private static void ApplyActiveStyle(ChipButton btn) => btn.IsSelected = true;
+    private static void ApplyIdleStyle(ChipButton btn) => btn.IsSelected = false;
 
     // ── Backend ────────────────────────────────────────────────────────────
 
