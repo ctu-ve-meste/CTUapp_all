@@ -272,6 +272,58 @@ jen krátká poznámka o současném stavu kódu jako podklad pro rozhodnutí.
   aplikace zkontrolovat požadavky v Play Console).
 - **Stav:** k prověření, čeká na rozhodnutí.
 
+### O7. Přejít z Google Maps na Mapy.com?
+
+- **Otázka:** Nepřejít na Mapy.com? Nebudou hezčí? Mají také free tarify, ale není jasný rozdíl.
+  A nemá spolek přes Google for Nonprofits (Workspace) větší free tarify u Google Maps?
+- **Současný stav (poznámka):** záložka Akce používá `Microsoft.Maui.Controls.Maps`, což je na Androidu
+  nativní Google Maps SDK. Klíč je v lokálním `secrets.xml`. Redesign přidal vlastní černobílý styl mapy
+  (`Platforms/Android/Assets/map_style*.json`) a piny v barvách ročníků. Na mapě běží shlukování pinů a
+  bottom sheet s detailem. „Navigovat k akci“ otevírá externí mapovou aplikaci.
+- **Mapy.com (Seznam):**
+  - **Ceny** (ověřeno 2026-11-23 na developer.mapy.com, před rozhodnutím znovu zkontrolovat):
+    - tarif **Basic** má 250 000 kreditů měsíčně zdarma, nad limit 1,60 Kč za 1 000 kreditů;
+    - **zvýhodněný („Extended“) tarif** má 10 000 000 kreditů měsíčně zdarma pro veřejně dostupné
+      bezplatné projekty a žádá se čestným prohlášením. Aplikace spolku by sem pravděpodobně spadala.
+    - Bez zapnuté placené spotřeby se API po vyčerpání kreditů do konce měsíce zastaví.
+  - **Technicky:** Mapy.com nemají nativní komponentu pro .NET MAUI. Šlo by to přes dlaždice z REST API
+    v jiné mapové komponentě (např. open-source Mapsui) nebo přes WebView s webovou mapou.
+    To znamená **přepsat mapovou část**: piny, shlukování, polohu uživatele, propojení s bottom sheetem
+    a seznamem akcí.
+  - **Vzhled:** podrobnější česká mapová data (turistické trasy, místní názvy). Vlastní černobílý styl
+    jako u Google ale nejspíš nebude, protože Mapy.com nabízí své předdefinované styly. Rozsah úprav
+    vzhledu je potřeba ověřit.
+  - **Podmínky:** povinná atribuce (logo/copyright Mapy.com na mapě). Kolik kreditů stojí jedna
+    dlaždice a typické používání mapy, je třeba spočítat cenovou kalkulačkou.
+- **Google Maps – náklady dnes:**
+  - Podle dokumentace se Maps SDK for Android účtuje podle využití (SKU „Mobile Native Dynamic Maps“).
+    Některé jazykové verze stránky ale uvádějí, že mobilní použití je bez limitu, a zdroje si odporují
+    v tom, zda je zdarma.
+  - **Skutečné náklady nejspolehlivěji ukáže billing report projektu v Google Cloud Console**, kde je
+    klíč aplikace. Doporučeno zkontrolovat jako první krok.
+- **Google for Nonprofits:**
+  - Ověřené organizace v programu Google for Nonprofits mohou požádat o kredity na Google Maps Platform
+    (uvádí se od 250 USD měsíčně).
+  - Podmínky: administrátorský přístup k fakturačnímu účtu, souhlas s podmínkami Google Maps Platform,
+    dostupnost v dané zemi. Žádost schvaluje Google, uvádí se do 3 pracovních dnů.
+  - Jde o samostatný program vedle Workspace pro neziskovky. Zda ho spolek už má nebo může získat,
+    je potřeba ověřit v jeho účtu Google for Nonprofits.
+- **Možný směr (k rozhodnutí):**
+  1. Zkontrolovat billing report Google Cloud. Pokud jsou náklady nulové nebo zanedbatelné, finanční
+     důvod k přechodu odpadá.
+  2. Případně požádat o kredity přes Google for Nonprofits.
+  3. Pokud je hlavním důvodem vzhled nebo česká data, udělat malý prototyp mapy s Mapy.com (např. Mapsui
+     a dlaždice Mapy.com) a porovnat ho vizuálně i výkonově se stávající mapou. Teprve potom rozhodnout
+     o přepisu.
+- **Zdroje:**
+  - [Mapy.com – ceník](https://developer.mapy.com/pricing/)
+  - [Mapy.com – kalkulačka](https://developer.mapy.com/pricing/price-calculator)
+  - [Mapy.com – podmínky](https://developer.mapy.com/terms-and-conditions/)
+  - [Google – Maps SDK for Android usage and billing](https://developers.google.com/maps/documentation/android-sdk/usage-and-billing)
+  - [Google – programy pro neziskovky a další](https://developers.google.com/maps/billing-and-pricing/public-programs)
+  - [Google for Nonprofits – Google Maps Platform credits](https://support.google.com/nonprofits/topic/16220109)
+- **Stav:** k prověření, čeká na rozhodnutí.
+
 ---
 
 ## Další doporučení (mimo uvedených 10 bodů, nižší priorita)
