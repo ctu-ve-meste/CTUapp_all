@@ -1,0 +1,96 @@
+name: Android APK (test build)
+
+# Ruční spuštění: Actions -> "Android APK (test build)" -> Run workflow.
+# Výsledek: artefakt "ctu-app-apk" (soubor .apk) na stránce běhu workflow.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: CTU_App/MauiApp1/MauiApp1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '17'
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      # Soubory s klíči nejsou v repozitáři. Pokud jsou nastavené repo secrets
+      # (SENTRY_DSN, GOOGLE_MAPS_API_KEY, GOOGLE_SERVICES_JSON), použijí se;
+      # jinak se dosadí zástupné hodnoty (appka se spustí, ale bez map, push a Sentry).
+      - name: Create config files
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          cat > Secrets.cs <<CS
+          namespace CtuApp;
+          public static class Secrets
+          {
+              public const string SentryDsn = "${SENTRY_DSN}";
+          }
+          CS
+          cat > Platforms/Android/Resources/values/secrets.xml <<XML
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="google_maps_api_key">${GOOGLE_MAPS_API_KEY:-PLACEHOLDER}</string>
+          </resources>
+          XML
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > Platforms/Android/google-services.json
+          else
+            cat > Platforms/Android/google-services.json <<'JSON'
+          {
+            "project_info": { "project_number": "000000000000", "project_id": "placeholder", "storage_bucket": "placeholder.firebasestorage.app" },
+            "client": [{
+              "client_info": { "mobilesdk_app_id": "1:000000000000:android:0000000000000000", "android_client_info": { "package_name": "cz.ctuvemeste.app" } },
+              "oauth_client": [],
+              "api_key": [{ "current_key": "placeholder-key" }],
+              "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+          fi
+
+      # Podpis jen pro vlastní testování (jednorázový klíč) – ne pro distribuci.
+      - name: Create throw-away keystore
+        run: keytool -genkeypair -v -keystore "$RUNNER_TEMP/test.keystore" -alias test -keyalg RSA -keysize 2048 -validity 3650 -storepass testpass123 -keypass testpass123 -dname "CN=CTU test"
+
+      # Release bez AOT/trimmingu: rychlejší a méně náchylné na pád. arm64 stačí pro dnešní telefony.
+      - name: Build APK
+        run: >
+          dotnet publish CtuApp.csproj -f net9.0-android36.0 -c Release
+          -p:RuntimeIdentifier=android-arm64
+          -p:RuntimeIdentifiers=android-arm64
+          -p:PublishTrimmed=false -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false -p:AndroidLinkTool=
+          -p:AndroidPackageFormat=apk
+          -p:AndroidKeyStore=true
+          -p:AndroidSigningKeyStore=$RUNNER_TEMP/test.keystore
+          -p:AndroidSigningKeyAlias=test
+          -p:AndroidSigningKeyPass=testpass123
+          -p:AndroidSigningStorePass=testpass123
+          -o out
+
+      - name: Locate APK
+        run: find out -name "*.apk" -print
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ctu-app-apk
+          path: CTU_App/MauiApp1/MauiApp1/out/*-Signed.apk
+          if-no-files-found: error
+          retention-days: 14
