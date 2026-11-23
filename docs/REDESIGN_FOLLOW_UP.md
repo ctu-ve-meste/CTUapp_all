@@ -230,6 +230,48 @@ jen krátká poznámka o současném stavu kódu jako podklad pro rozhodnutí.
   rozhodnout o optimalizacích.
 - **Stav:** k prověření, čeká na rozhodnutí.
 
+### O5. Build pro iOS přes GitHub Actions
+
+- **Otázka:** Šlo by přes GitHub Actions udělat build i pro iOS? Když jde udělat build Mac aplikace,
+  proč by nešel pro iOS?
+- **Současný stav (poznámka):**
+  - Projekt dnes cílí **jen na Android** (`<TargetFrameworks>net9.0-android36.0</TargetFrameworks>`).
+    Složky `Platforms/iOS` a `Platforms/MacCatalyst` existují, ale nekompilují se; iOS kód je jen
+    šablona a není udržovaný (např. jiná barva shlukovacích koleček, chybí věci přidané redesignem).
+  - Build pro iOS (i Mac Catalyst) vyžaduje macOS s Xcode – na Windows ho nejde udělat samostatně.
+    GitHub Actions nabízí runnery `macos-*`, takže technicky to **jde** stejně jako u Mac aplikace;
+    rozdíl je hlavně v podepisování a distribuci na telefon.
+- **Co by bylo potřeba (k rozhodnutí):**
+  - Apple Developer účet (placený), App ID, podpisový certifikát a provisioning profil uložené jako
+    GitHub secrets; distribuce přes TestFlight / App Store.
+  - Přidat `net9.0-ios` do `TargetFrameworks` a dotáhnout iOS část: `GoogleService-Info.plist` pro
+    Firebase/push (APNs), oprávnění v `Info.plist` (poloha, notifikace), ověřit pluginy (Firebase,
+    lokální notifikace, Sentry) na iOS.
+  - Mapy: na iOS používá MAUI Apple Maps – vlastní černobílý styl mapy (`map_style*.json`, Google Maps)
+    tam neplatí, vzhled mapy by se lišil.
+  - Otestovat na iOS simulátoru / zařízení (redesign byl testován jen na Androidu).
+  - macOS minuty na GitHub Actions jsou u soukromých repozitářů výrazně dražší než Linux/Windows.
+- **Stav:** k prověření, čeká na rozhodnutí.
+
+### O6. Buildy přes GitHub Actions, nebo dál z Visual Studia?
+
+- **Otázka:** Je lepší dělat buildy přes GitHub Actions, nebo zůstat u Visual Studia (Archive a balíček)?
+- **Současný stav (poznámka):** v repozitáři zatím žádné workflow (`.github/workflows`) není; podepisování
+  není v `CtuApp.csproj`, takže release build a podpis se dělají ručně ve Visual Studiu
+  (`AndroidPackageFormat` = `apk`, verze `1.13` / `14` se mění ručně v csproj).
+- **Výhody CI (GitHub Actions):** opakovatelný build ze stejného commitu na čistém stroji, podpisový
+  klíč a secrets jen v GitHub secrets (ne na osobním PC), automatický build při tagu/PR, uložené
+  artefakty (APK/AAB) a log, možnost automatického nahrání do Google Play (interní testování) a později
+  i iOS (viz O5).
+- **Nevýhody / rizika:** jednorázová práce s nastavením; secrets, které jsou dnes jen lokálně a v
+  `.gitignore` (`Secrets.cs`, `secrets.xml`, `google-services.json`, podpisový keystore), by se musely
+  bezpečně předávat přes GitHub secrets; instalace MAUI workloadu prodlužuje build; minuty runnerů.
+- **Možný směr (k rozhodnutí):** kombinace – Visual Studio dál pro vývoj a ladění na emulátoru,
+  GitHub Actions pro release build (podepsaný balíček) a kontrolu, že se větev/PR dá sestavit.
+  Ověřit také formát balíčku pro Google Play (pro nové aplikace Play vyžaduje AAB; u stávající
+  aplikace zkontrolovat požadavky v Play Console).
+- **Stav:** k prověření, čeká na rozhodnutí.
+
 ---
 
 ## Další doporučení (mimo uvedených 10 bodů, nižší priorita)
