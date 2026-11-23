@@ -4,9 +4,6 @@ name: Android APK (test build)
 # Výsledek: artefakt "ctu-app-apk" (soubor .apk) na stránce běhu workflow.
 on:
   workflow_dispatch:
-  push:
-    branches: [ccr-7bcf2828-gvqgmb]
-    paths: ['.github/workflows/android-apk.yml']
 
 jobs:
   build:
@@ -76,9 +73,7 @@ jobs:
       # Release bez AOT/trimmingu: rychlejší a méně náchylné na pád. arm64 stačí pro dnešní telefony.
       - name: Build APK
         run: >
-          dotnet publish CtuApp.csproj -f net9.0-android36.0 -c Release
-          -p:RuntimeIdentifier=android-arm64
-          -p:RuntimeIdentifiers=android-arm64
+          dotnet publish CtuApp.csproj -c Release
           -p:PublishTrimmed=false -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false -p:AndroidLinkTool=
           -p:AndroidPackageFormat=apk
           -p:AndroidKeyStore=true
