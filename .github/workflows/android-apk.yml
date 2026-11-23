@@ -71,6 +71,11 @@ jobs:
         run: keytool -genkeypair -v -keystore "$RUNNER_TEMP/test.keystore" -alias test -keyalg RSA -keysize 2048 -validity 3650 -storepass testpass123 -keypass testpass123 -dname "CN=CTU test"
 
       # Release bez AOT/trimmingu: rychlejší a méně náchylné na pád.
+      # Na net10 už typy android.annotation.* obsahuje Mono.Android; balíček
+      # Xamarin.GoogleAndroid.Annotations (tranzitivní) je duplikuje (XA4215) -> vyřadit.
+      - name: Exclude duplicate annotations package (CI only)
+        run: sed -i 's#</Project>#<ItemGroup><PackageReference Include="Xamarin.GoogleAndroid.Annotations" Version="*" ExcludeAssets="all" /></ItemGroup></Project>#' CtuApp.csproj
+
       - name: Build APK
         run: >
           dotnet publish CtuApp.csproj -f net10.0-android36.0 -c Release -p:TargetFrameworks=net10.0-android36.0
