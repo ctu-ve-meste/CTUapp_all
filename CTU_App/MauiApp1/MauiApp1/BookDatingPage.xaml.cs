@@ -468,9 +468,9 @@ public partial class BookDatingPage : TabRootPage
 
     // ── Pan handler ───────────────────────────────────────────────────────────
 
-    private const double StampFullOpacityAt = 120.0;
+    private const double StampFullOpacityAt = 60.0;
     private const double PanDeadzone = 15.0;    
-    private const double SwipeThreshold = 80.0; 
+    private const double SwipeThreshold = 40.0; 
     private const double MaxRotationDegrees = 20.0;
     private const double MaxDownwardDrag = 50.0; 
 
