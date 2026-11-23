@@ -4,6 +4,9 @@ name: Android APK (test build)
 # Výsledek: artefakt "ctu-app-apk" (soubor .apk) na stránce běhu workflow.
 on:
   workflow_dispatch:
+  push:
+    branches: [ccr-7bcf2828-gvqgmb]
+    paths: ['.github/workflows/android-apk.yml']
 
 jobs:
   build:
