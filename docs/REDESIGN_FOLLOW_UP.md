@@ -163,6 +163,75 @@ Redesign zachoval veškeré stávající chování; o každém bodu rozhodne vla
 
 ---
 
+## Otázky vlastníka k prověření (zapsáno 2026-11-23)
+
+Podněty vlastníka projektu po prohlédnutí redesignu. **Zatím se neřeší ani neimplementují**; u každého je
+jen krátká poznámka o současném stavu kódu jako podklad pro rozhodnutí.
+
+### O1. Rychlost načtení kalendáře v Deníku
+
+- **Otázka:** Kalendář se dřív načítal delší dobu – jak je to teď?
+- **Současný stav (poznámka):** logika načítání se redesignem nezměnila. `MainPage.OnAppearing` nejdřív
+  čeká na kontrolu oprávnění k notifikacím a připojení, pak na `PullUserStreakAsync()` (síťové volání,
+  timeout až 10 s) a teprve potom vykreslí číslo streaku a dny v kalendáři. Do té doby je mřížka prázdná.
+  Při testech na emulátorech se Deník z čistého startu (včetně registrace zařízení) načetl zhruba do
+  10–12 s; přesně měřeno nebylo.
+- **Možný směr (k rozhodnutí):** vykreslit kalendář a streak okamžitě z dat uložených v telefonu a po
+  odpovědi serveru je jen aktualizovat; případně indikátor načítání.
+- **Stav:** k prověření, čeká na rozhodnutí.
+
+### O2. Jsou na mapě potřeba shlukovací kolečka s počtem akcí?
+
+- **Otázka:** Kolečka s číslem byla přidána kvůli zasekávání mapy po přidání akcí Týdne knihoven.
+  Je to nutné, nebo by teď mapa fungovala i bez nich?
+- **Současný stav (poznámka):** shlukování je beze změny (mřížka 14 × 14 přes viditelný výřez,
+  vypíná se při přiblížení pod ~0,05° zeměpisné šířky, ťuknutí přiblíží). Redesign změnil jen vzhled
+  (černý kruh se žlutým okrajem). Navíc se vykreslují jen piny ve viditelném výřezu (s 500ms prodlevou).
+  Při testech bylo zapnutých nejvýš ~38 akcí (ročníky 1–3); s filtry Týdne knihoven netestováno.
+- **Možný směr (k rozhodnutí):** změřit plynulost mapy se všemi filtry zapnutými (nejhorší případ)
+  s shlukováním i bez něj na slabším zařízení; podle výsledku shlukování ponechat, zjemnit (např. až od
+  určitého počtu pinů) nebo vypnout.
+- **Stav:** k prověření, čeká na rozhodnutí.
+
+### O3. Je změna barvy ročníku připravena na jedno místo?
+
+- **Otázka:** Až bude příští rok jiná barva ročníku, stačí jen změnit žlutou na jinou barvu?
+- **Současný stav (poznámka):** většinou ano – barva akcentu je centrálně v
+  `Resources/Styles/Colors.xaml` (klíče `Accent`, `AccentInkDark`, `AccentEdgeDark`, barvy ročníků
+  `Rocnik1`–`Rocnik4`). Napevno je ale ještě na těchto místech:
+  - `Platforms/Android/ClusterPinBitmapFactory.cs` – okraj shlukovacích koleček,
+  - `BookDatingPage.xaml.cs` – průsvitný podklad razítka „CHCI ČÍST.“ (`#40FFE95A`),
+  - `Platforms/Android/Resources/values/colors.xml` – `notif_accent` (barva notifikací),
+  - `Resources/Images/pin_4.svg` – pin ročníku 2027,
+  - `Resources/Images/logo_full_*.svg` – štítek „4. ročník“ v oficiálním logu (logo se při novém ročníku
+    mění celé, převzít z webu `docs/brand/logo/`).
+  Nový ročník navíc znamená přidat barvu `Rocnik5`, pin `pin_5.svg` a rozhodnout o filtru ročníku na mapě
+  (dnes jsou v aplikaci napevno chipy 1.–3. ročník + filtry z databáze).
+  Pozor: žlutá je zvolená i kvůli kontrastu (černý text na žluté); u tmavší barvy ročníku je potřeba
+  ověřit čitelnost černého textu na ní.
+- **Možný směr (k rozhodnutí):** odstranit napevno zapsané hodnoty (číst z `Colors.xaml` / jednoho
+  místa), sepsat krátký postup „nový ročník“, případně brát barvu ročníku ze serveru stejně jako web
+  (`src/content/rocniky/<rok>.yaml`).
+- **Stav:** k prověření, čeká na rozhodnutí.
+
+### O4. Je aplikace po redesignu optimalizovaná lépe, nebo hůře?
+
+- **Otázka:** Je to optimalizované lépe než předtím? Možná další věc k vyřešení.
+- **Současný stav (poznámka):** výkon se **neměřil** (ani před, ani po). Kvalitativně:
+  - lépe: ikony jsou vektorové (bez tónování bitmap a jejich obnovování po změně motivu), odstraněno
+    27 nepoužívaných obrázků (jen ~86 KB, vliv malý), opravené odběry změny motivu (neunikají), karty
+    Seznamky se nevykreslují přes sebe;
+  - podobně: logika načítání dat, kalendář (42 buněk), shlukování mapy a karty Seznamky jsou stejné;
+  - potenciálně hůře: nové fonty Merriweather (3 řezy ≈ 3 MB místo 2 ≈ 2 MB), pás „doutnáku“ se
+    překresluje každých 30 s (`GraphicsView`), sdílená šablona přidává každé záložce pár prvků;
+  - beze změny zůstal druhý, nikdy nezastavený 30s časovač v Deníku (viz bod 10).
+- **Možný směr (k rozhodnutí):** změřit start aplikace (`adb shell am start -W`), plynulost přepínání
+  záložek a mapy a velikost APK na `master` vs. `redesign/ctuapp-2027` (Debug i Release), a podle čísel
+  rozhodnout o optimalizacích.
+- **Stav:** k prověření, čeká na rozhodnutí.
+
+---
+
 ## Další doporučení (mimo uvedených 10 bodů, nižší priorita)
 
 Tyto body vyšly z redesignu a nezávislého UX review; nejsou to funkční změny, ale je dobré o nich vědět.
