@@ -73,7 +73,7 @@ jobs:
       # Release bez AOT/trimmingu: rychlejší a méně náchylné na pád.
       - name: Build APK
         run: >
-          dotnet publish CtuApp.csproj -c Release -p:TargetFrameworks=net10.0-android36.0
+          dotnet publish CtuApp.csproj -f net10.0-android36.0 -c Release -p:TargetFrameworks=net10.0-android36.0
           -p:PublishTrimmed=false -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false -p:AndroidLinkTool=
           -p:AndroidPackageFormat=apk
           -p:AndroidKeyStore=true
