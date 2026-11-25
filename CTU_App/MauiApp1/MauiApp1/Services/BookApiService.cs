@@ -110,22 +110,28 @@ public class BookApiService
         }
     }
 
-    public async Task<bool> PullUserStreakAsync()
+    /// <summary>
+    /// Stáhne streak ze serveru a uloží ho do Preferences. Při chybě nebo zrušení (ct, např. krátký timeout
+    /// z Deníku) vrací false a lokální data nechá beze změny.
+    /// </summary>
+    public async Task<bool> PullUserStreakAsync(CancellationToken ct = default)
     {
         var transaction = SentrySdk.StartTransaction("BookApiService.PullUserStreakAsync", "http.client");
         SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
-            await EnsureAuthenticatedAsync();
+            // Přihlášení se při zrušení jen přestane čekat a doběhne na pozadí: přerušená registrace
+            // by mohla ztratit DeviceSecret vrácený serverem.
+            await EnsureAuthenticatedAsync().WaitAsync(ct);
 
-            var response = await _httpClient.GetAsync($"{BaseUrl}/userstreak");
+            var response = await _httpClient.GetAsync($"{BaseUrl}/userstreak", ct);
             if (!response.IsSuccessStatusCode)
             {
                 System.Diagnostics.Debug.WriteLine($"[STREAK PULL CHYBA]: {response.StatusCode}");
                 return false;
             }
 
-            var dto = await response.Content.ReadFromJsonAsync<UserStreakDto>(_jsonOptions);
+            var dto = await response.Content.ReadFromJsonAsync<UserStreakDto>(_jsonOptions, ct);
             if (dto is null) return false;
 
             Preferences.Set("StreakFreezes", dto.CurrentFreezes);

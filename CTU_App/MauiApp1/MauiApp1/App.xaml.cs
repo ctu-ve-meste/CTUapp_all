@@ -7,10 +7,12 @@ namespace CtuApp;
 public partial class App : Application
 {
     private readonly DeviceRegistrationService _deviceRegistrationService;
+    private readonly DataCache _dataCache;
 
-    public App(DeviceRegistrationService deviceRegistrationService, IServiceProvider serviceProvider)
+    public App(DeviceRegistrationService deviceRegistrationService, DataCache dataCache, IServiceProvider serviceProvider)
     {
         _deviceRegistrationService = deviceRegistrationService;
+        _dataCache = dataCache;
 
         InitializeComponent();
         ThemeService.InitializeTheme();
@@ -106,6 +108,16 @@ public partial class App : Application
             Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
             return;
         }
+    }
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+
+        // Po návratu z pozadí mohl uplynout den nebo se změnit stav na serveru:
+        // Deník (pokud je vidět) si streak stáhne znovu, ostatní data obnoví TTL cache.
+        if (Preferences.Get("AgreedToLegal", false))
+            _dataCache.RequestStreakSync();
     }
 
     private void ShowNoInternetAlert()

@@ -85,6 +85,7 @@ public static class MauiProgram
         builder.Services.AddTransient(sp =>
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("CtuApi"));
 
+        builder.Services.AddSingleton<DataCache>();
         builder.Services.AddSingleton<FirebaseService>();
         builder.Services.AddSingleton<BookApiService>();
         builder.Services.AddSingleton<DeviceRegistrationService>();

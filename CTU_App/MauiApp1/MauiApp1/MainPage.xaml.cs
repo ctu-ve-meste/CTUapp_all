@@ -21,13 +21,23 @@ public partial class MainPage : TabRootPage
     readonly List<Border> _calendarCells = [];
     readonly BookApiService _bookApiService;
     readonly DeviceRegistrationService _deviceRegistrationService;
+    readonly DataCache _dataCache;
     private readonly IDispatcherTimer _fireTimer;
 
-    public MainPage(BookApiService bookApiService, DeviceRegistrationService deviceRegistrationService)
+    // Krátký timeout synchronizace streaku: kalendář už je vykreslený z lokálních dat,
+    // při pomalém/nedostupném serveru se na pozadí tiše vzdáme a zůstaneme u nich.
+    private static readonly TimeSpan StreakSyncTimeout = TimeSpan.FromSeconds(3.5);
+    private Task? _streakSyncTask;
+
+    // Jednou za běh procesu (stránka se může vytvořit znovu)
+    private static bool _notificationPermissionAsked;
+
+    public MainPage(BookApiService bookApiService, DeviceRegistrationService deviceRegistrationService, DataCache dataCache)
     {
         InitializeComponent();
         _bookApiService = bookApiService;
         _deviceRegistrationService = deviceRegistrationService;
+        _dataCache = dataCache;
 
         // 1. STATICKÉ UI (Hrubá stavba)
         string[] dayNames = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
@@ -83,62 +93,123 @@ public partial class MainPage : TabRootPage
         }
 
 
-        // 2. PŘÍPRAVA NA POZADÍ
-        var timer = Application.Current.Dispatcher.CreateTimer();
-        timer.Interval = TimeSpan.FromSeconds(30);
-        timer.Tick += (s, e) => UpdateFireProgress();
-        timer.Start();
-
+        // 2. PŘÍPRAVA NA POZADÍ (doutnák se posouvá jen když je Deník vidět: start/stop v OnAppearing/OnDisappearing)
         _fireTimer = Application.Current.Dispatcher.CreateTimer();
         _fireTimer.Interval = TimeSpan.FromSeconds(30);
         _fireTimer.Tick += (s, e) => UpdateFireProgress();
     }
 
-    protected override async void OnAppearing()
+    protected override void OnAppearing()
     {
         base.OnAppearing();
+
+        // 1. Tutoriál hned – je to jen čtení Preferences, na síti nezávisí
+        TutorialOverlay.IsVisible = !Preferences.Get("HasSeenMainTutorial", false);
+
         _fireTimer.Start();
         Application.Current!.RequestedThemeChanged += OnThemeChanged;
+        _dataCache.StreakSyncRequested += OnStreakSyncRequested;
 
-        // Safety net for the very first launch: if consent was granted mid-session,
-        // App.OnStart already returned early (AgreedToLegal wasn't set yet at that
-        // point) and FCM device registration never ran that session. This call is
-        // idempotent and cheap once already done — it's a no-op in every other case.
-        _ = _deviceRegistrationService.EnsureRegisteredAsync();
+        // 2. Okamžité vykreslení z lokálních dat (Preferences) – bez čekání na síť či dialogy
+        CalendarMonth = DateTime.Today.Month;
+        CalendarYear = DateTime.Today.Year;
+        LoadLocalStreakData();
+        RenderStreak();
 
-        if (await LocalNotificationCenter.Current.AreNotificationsEnabled() == false)
+        // 3. Až po vykreslení: registrace zařízení, synchronizace streaku, oprávnění k notifikacím
+        _ = AfterFirstRenderAsync();
+    }
+
+    private async Task AfterFirstRenderAsync()
+    {
+        try
         {
-            await LocalNotificationCenter.Current.RequestNotificationPermission();
-        }
-        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
-        {
-            await DisplayAlert("Bez připojení", "Aplikace vyžaduje připojení k internetu. Bez sítě teď nebude fungovat.", "Rozumím");
-            return; // Zastaví provádění dalšího kódu v OnAppearing, aby to nespadlo na síťových dotazech
-        }
-        // 0. SYNC SE SERVEREM (Aktualizuje data přímo z PostgreSQL a uloží je do Preferences)
-        await _bookApiService.PullUserStreakAsync();
+            // Pojistka pro úplně první spuštění (souhlas udělený během běhu) – idempotentní, levné
+            _ = _deviceRegistrationService.EnsureRegisteredAsync();
 
-        // 1. NAČTENÍ TVRDÝCH DAT Z DATABÁZE
+            ScheduleDailyReminder();
+
+            if (_dataCache.ShouldSyncStreak)
+                await SyncStreakAsync();
+
+            if (!_notificationPermissionAsked)
+            {
+                _notificationPermissionAsked = true;
+                if (await LocalNotificationCenter.Current.AreNotificationsEnabled() == false)
+                    await LocalNotificationCenter.Current.RequestNotificationPermission();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[DENÍK] Chyba po vykreslení: {ex.Message}");
+        }
+    }
+
+    // Synchronizace se serverem na pozadí; UI se po úspěchu jen překreslí z nových Preferences
+    private Task SyncStreakAsync()
+    {
+        if (_streakSyncTask is { IsCompleted: false }) return _streakSyncTask;
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet) return Task.CompletedTask;
+        return _streakSyncTask = SyncStreakCoreAsync();
+    }
+
+    private async Task SyncStreakCoreAsync()
+    {
+        bool ok = false;
+        try
+        {
+            using var cts = new CancellationTokenSource(StreakSyncTimeout);
+            ok = await _bookApiService.PullUserStreakAsync(cts.Token);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[DENÍK] Synchronizace streaku selhala: {ex.Message}");
+        }
+        _dataCache.MarkStreakSyncAttempt(ok);
+        if (!ok) return;
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            LoadLocalStreakData();
+            RenderStreak();
+            ScheduleDailyReminder();
+        });
+    }
+
+    // Návrat z pozadí (App.OnResume): mohl se změnit den i stav na serveru
+    private void OnStreakSyncRequested(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        LoadLocalStreakData();
+        RenderStreak();
+        _ = SyncStreakAsync();
+    });
+
+    private void LoadLocalStreakData()
+    {
         lastReadingDay = Preferences.Get("lastReadingDay", DateTime.Today.AddDays(-1));
         dayStreak = Preferences.Get("dayStreak", 0);
         StreakFrezes = Preferences.Default.Get("StreakFreezes", 1);
-        string savedReadDays = Preferences.Get("readDays", "[]");
-        string savedFreezedDays = Preferences.Get("freezedDays", "[]");
 
-        var deserializedReadDays = JsonSerializer.Deserialize<List<DateTime>>(savedReadDays);
-        var deserializedFreezedDays = JsonSerializer.Deserialize<List<DateTime>>(savedFreezedDays);
-        if (deserializedReadDays != null)
+        try
         {
+            var deserializedReadDays = JsonSerializer.Deserialize<List<DateTime>>(Preferences.Get("readDays", "[]"));
+            var deserializedFreezedDays = JsonSerializer.Deserialize<List<DateTime>>(Preferences.Get("freezedDays", "[]"));
             readDays.Clear();
-            readDays.AddRange(deserializedReadDays);
+            if (deserializedReadDays != null) readDays.AddRange(deserializedReadDays);
             freezedDays.Clear();
-            freezedDays.AddRange(deserializedFreezedDays);
+            if (deserializedFreezedDays != null) freezedDays.AddRange(deserializedFreezedDays);
         }
+        catch (JsonException ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[DENÍK] Poškozená lokální data kalendáře: {ex.Message}");
+        }
+    }
 
-        // 2. OPRAVA UI
+    // Streak, tlačítko, kalendář a doutnák z načtených hodnot
+    private void RenderStreak()
+    {
         UpdateStreakUI();
 
-        // 3. LOGIKA PRO TLAČÍTKO - Zámek
         if (lastReadingDay.Date == DateTime.Today)
         {
             ReadButton.Text = "Přečteno!";
@@ -149,18 +220,11 @@ public partial class MainPage : TabRootPage
             ReadButton.Text = "Čtu";
             ReadButton.IsEnabled = true;
         }
-        CalendarMonth = DateTime.Today.Month;
-        CalendarYear = DateTime.Today.Year;
         Month_Year.Text = $"{monthNames[CalendarMonth - 1]} {CalendarYear}";
-        ScheduleDailyReminder();
-        Dispatcher.Dispatch(() =>
-        {
-            UpdateFireProgress();
-            DrawCalendar(CalendarYear, CalendarMonth);
-        });
-        bool hasSeenTutorial = Preferences.Get("HasSeenMainTutorial", false);
-        TutorialOverlay.IsVisible = !hasSeenTutorial;
+        UpdateFireProgress();
+        DrawCalendar(CalendarYear, CalendarMonth);
     }
+
     private void OnTutorialDismissed(object sender, EventArgs e)
     {
         Preferences.Set("HasSeenMainTutorial", true);
@@ -172,6 +236,7 @@ public partial class MainPage : TabRootPage
         base.OnDisappearing();
         _fireTimer.Stop();
         Application.Current!.RequestedThemeChanged -= OnThemeChanged;
+        _dataCache.StreakSyncRequested -= OnStreakSyncRequested;
     }
 
     // Překreslení kalendáře a doutnáku při změně motivu (Auto/Světlý/Tmavý)
@@ -280,6 +345,12 @@ public partial class MainPage : TabRootPage
         ReadButton.IsEnabled = false;
         ReadButton.Text = "Odesílám...";
 
+        // Rozběhnutá synchronizace by mohla po zápisu přepsat Preferences starším stavem – počkat na ni
+        if (_streakSyncTask is { IsCompleted: false })
+        {
+            try { await _streakSyncTask; } catch { /* chyba synchronizace nevadí, server rozhodne níže */ }
+        }
+
         // Paměť pro vizuál kalendáře (abychom dokázali obarvit modré čtverečky zameškaných dnů)
         DateTime oldLastReadDay = lastReadingDay.Date;
         int oldFreezes = StreakFrezes;
@@ -296,7 +367,8 @@ public partial class MainPage : TabRootPage
             return;
         }
 
-        // 2. APLIKACE TVRDÝCH DAT ZE SERVERU
+        // 2. APLIKACE TVRDÝCH DAT ZE SERVERU (aktuální stav – další synchronizace teď není potřeba)
+        _dataCache.MarkStreakSyncAttempt(success: true);
         dayStreak = result.CurrentStreak;
         StreakFrezes = result.CurrentFreezes;
         lastReadingDay = result.LastReadDay.ToLocalTime();
@@ -327,7 +399,10 @@ public partial class MainPage : TabRootPage
 
         ScheduleDailyReminder();
 
-        DrawCalendar(DateTime.Today.Year, DateTime.Today.Month);
+        CalendarMonth = DateTime.Today.Month;
+        CalendarYear = DateTime.Today.Year;
+        Month_Year.Text = $"{monthNames[CalendarMonth - 1]} {CalendarYear}";
+        DrawCalendar(CalendarYear, CalendarMonth);
         UpdateFireProgress();
     }
 
