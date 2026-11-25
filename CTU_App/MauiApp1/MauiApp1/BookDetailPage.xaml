@@ -2,11 +2,12 @@
 <!-- Detail knihy (push z Poličky i Seznamky): obálka, název, autor, stav, popis, metadata. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:CtuApp.Resources.Strings"
              xmlns:controls="clr-namespace:CtuApp.Controls"
              xmlns:models="clr-namespace:CtuApp.Models"
              x:Class="CtuApp.BookDetailPage"
              x:DataType="models:Book"
-             Title="Detail knihy"
+             Title="{x:Static strings:AppResources.BookDetail_Title}"
              Shell.NavBarIsVisible="False">
 
     <Grid RowDefinitions="Auto, *">
@@ -23,7 +24,7 @@
                         Margin="0,4,0,24">
                     <Grid>
                         <Label Text="/|||/||/" Style="{StaticResource SpinesDecor}" FontSize="32" HorizontalOptions="Center" VerticalOptions="Center" />
-                        <Image Source="{Binding DisplayCover}" Aspect="AspectFill" SemanticProperties.Description="Obálka knihy" />
+                        <Image Source="{Binding DisplayCover}" Aspect="AspectFill" SemanticProperties.Description="{x:Static strings:AppResources.BookDetail_CoverDescription}" />
                     </Grid>
                 </Border>
 
@@ -40,16 +41,16 @@
                        Margin="0,0,0,20" />
 
                 <!-- Stav knihy: opětovné ťuknutí na aktivní stav nabídne odebrání z poličky -->
-                <Label Text="Stav v poličce" Style="{StaticResource Kicker}" HorizontalOptions="Center" Margin="0,0,0,4" />
+                <Label Text="{x:Static strings:AppResources.BookDetail_StatusLabel}" Style="{StaticResource Kicker}" HorizontalOptions="Center" Margin="0,0,0,4" />
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,0,0,28">
-                    <controls:ChipButton x:Name="ChciCistButton" Grid.Column="0" Text="Chci číst" AutomationId="StatusWant" Tapped="OnChciCistClicked" />
-                    <controls:ChipButton x:Name="PraveCtuButton" Grid.Column="1" Text="Právě čtu" AutomationId="StatusReading" Tapped="OnPraveCtuClicked" />
-                    <controls:ChipButton x:Name="PrectenoButton" Grid.Column="2" Text="Přečteno" AutomationId="StatusRead" Tapped="OnPrectenoClicked" />
+                    <controls:ChipButton x:Name="ChciCistButton" Grid.Column="0" Text="{x:Static strings:AppResources.Common_StatusWantToRead}" AutomationId="StatusWant" Tapped="OnChciCistClicked" />
+                    <controls:ChipButton x:Name="PraveCtuButton" Grid.Column="1" Text="{x:Static strings:AppResources.Common_StatusReading}" AutomationId="StatusReading" Tapped="OnPraveCtuClicked" />
+                    <controls:ChipButton x:Name="PrectenoButton" Grid.Column="2" Text="{x:Static strings:AppResources.Common_StatusRead}" AutomationId="StatusRead" Tapped="OnPrectenoClicked" />
                 </Grid>
 
                 <BoxView Style="{StaticResource Divider}" Margin="0,0,0,24" />
 
-                <Label Text="O čem je tato kniha?"
+                <Label Text="{x:Static strings:AppResources.BookDetail_About}"
                        Style="{StaticResource H3}"
                        Margin="0,0,0,10" />
 
@@ -60,8 +61,8 @@
 
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="{Binding Publisher, StringFormat='Vydavatel: {0}'}" Style="{StaticResource SmallMuted}" />
-                        <Label Text="{Binding Ean, StringFormat='ISBN: {0}'}" Style="{StaticResource SmallMuted}" />
+                        <Label Text="{Binding Publisher, StringFormat={x:Static strings:AppResources.BookDetail_PublisherFormat}}" Style="{StaticResource SmallMuted}" />
+                        <Label Text="{Binding Ean, StringFormat={x:Static strings:AppResources.BookDetail_IsbnFormat}}" Style="{StaticResource SmallMuted}" />
                     </VerticalStackLayout>
                 </Border>
 

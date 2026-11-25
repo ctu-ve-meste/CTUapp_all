@@ -1,4 +1,5 @@
 using Microsoft.Maui.Controls.Shapes;
+using CtuApp.Resources.Strings;
 namespace CtuApp.Controls;
 
 /// <summary>
@@ -73,7 +74,7 @@ public class TutorialOverlay : ContentView
         _note = new Label { Style = (Style)res["Small"], FontFamily = "MerriweatherItalic", TextColor = (Color)res["InkMutedDark"], IsVisible = false };
         _extra = new ContentView();
 
-        var ok = new Button { Text = "Rozumím", AutomationId = "TutorialDismiss", HorizontalOptions = LayoutOptions.Fill, Margin = new Thickness(0, 16, 0, 0) };
+        var ok = new Button { Text = AppResources.Common_TutorialDismiss, AutomationId = "TutorialDismiss", HorizontalOptions = LayoutOptions.Fill, Margin = new Thickness(0, 16, 0, 0) };
         ok.Clicked += (_, _) => Dismissed?.Invoke(this, EventArgs.Empty);
 
         Content = new ScrollView

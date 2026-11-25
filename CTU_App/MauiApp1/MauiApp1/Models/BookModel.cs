@@ -31,7 +31,7 @@ public class Book
 
     public string AuthorNames => Authors != null && Authors.Any()
         ? string.Join(", ", Authors.Select(a => a.Name))
-        : "Neznámý autor";
+        : CtuApp.Resources.Strings.AppResources.Common_UnknownAuthor;
     public int StatusIndex { get; set; } = 0;
 }
 

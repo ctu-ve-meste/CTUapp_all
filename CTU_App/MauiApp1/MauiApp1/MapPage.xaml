@@ -12,9 +12,9 @@
     <controls:TabRootPage.Tutorial>
         <controls:TutorialOverlay x:Name="TutorialOverlay"
                                   Icon="{StaticResource IcPin}"
-                                  Kicker="Akce"
-                                  Title="Zjisti, co se děje"
-                                  Text="Filtruj akce podle ročníku v liště nahoře. Kliknutím na špendlík (nebo na akci v seznamu) si zobrazíš detaily události a překlikneš se na web."
+                                  Kicker="{x:Static strings:AppResources.Tab_Events}"
+                                  Title="{x:Static strings:AppResources.Events_TutorialTitle}"
+                                  Text="{x:Static strings:AppResources.Events_TutorialText}"
                                   Dismissed="OnTutorialDismissed" />
     </controls:TabRootPage.Tutorial>
 
@@ -32,7 +32,7 @@
                 <Label VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1">
                     <Label.FormattedText>
                         <FormattedString>
-                            <Span Text="Akce" FontFamily="BricolageBold" FontSize="30"
+                            <Span Text="{x:Static strings:AppResources.Tab_Events}" FontFamily="BricolageBold" FontSize="30"
                                   TextColor="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}" />
                             <Span Text="." FontFamily="BricolageBold" FontSize="30"
                                   TextColor="{AppThemeBinding Light={StaticResource AccentInkLight}, Dark={StaticResource AccentInkDark}}" />
@@ -40,16 +40,16 @@
                     </Label.FormattedText>
                 </Label>
                 <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
-                    <controls:ChipButton x:Name="ModeMapButton" Text="Mapa" IsSelected="True" AutomationId="ModeMap" Tapped="OnModeMapTapped" />
-                    <controls:ChipButton x:Name="ModeListButton" Text="Seznam" AutomationId="ModeList" Tapped="OnModeListTapped" />
+                    <controls:ChipButton x:Name="ModeMapButton" Text="{x:Static strings:AppResources.Events_ModeMap}" IsSelected="True" AutomationId="ModeMap" Tapped="OnModeMapTapped" />
+                    <controls:ChipButton x:Name="ModeListButton" Text="{x:Static strings:AppResources.Events_ModeList}" AutomationId="ModeList" Tapped="OnModeListTapped" />
                 </HorizontalStackLayout>
             </Grid>
             <!-- Filtry: ročníky (StyleId = identifikátor akce) + filtry z DB doplněné z kódu -->
             <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                 <HorizontalStackLayout x:Name="FilterBar" Spacing="8" Padding="20,0,20,8">
-                    <controls:ChipButton x:Name="Filtr_1_rocnik" StyleId="1" Text="1. ročník" DotColor="{StaticResource Rocnik1}" AutomationId="Filter1" Tapped="OnFilterClicked" />
-                    <controls:ChipButton x:Name="Filtr_2_rocnik" StyleId="2" Text="2. ročník" DotColor="{StaticResource Rocnik2}" AutomationId="Filter2" Tapped="OnFilterClicked" />
-                    <controls:ChipButton x:Name="Filtr_3_rocnik" StyleId="3" Text="3. ročník" DotColor="{StaticResource Rocnik3}" IsSelected="True" AutomationId="Filter3" Tapped="OnFilterClicked" />
+                    <controls:ChipButton x:Name="Filtr_1_rocnik" StyleId="1" DotColor="{StaticResource Rocnik1}" AutomationId="Filter1" Tapped="OnFilterClicked" />
+                    <controls:ChipButton x:Name="Filtr_2_rocnik" StyleId="2" DotColor="{StaticResource Rocnik2}" AutomationId="Filter2" Tapped="OnFilterClicked" />
+                    <controls:ChipButton x:Name="Filtr_3_rocnik" StyleId="3" DotColor="{StaticResource Rocnik3}" IsSelected="True" AutomationId="Filter3" Tapped="OnFilterClicked" />
                     <HorizontalStackLayout x:Name="DbFiltersContainer" Spacing="8" />
                 </HorizontalStackLayout>
             </ScrollView>
@@ -172,12 +172,12 @@
 
                                 <Label x:Name="SheetDescription" Style="{StaticResource BodyMuted}" />
 
-                                <Button Text="Navigovat k akci"
+                                <Button Text="{x:Static strings:AppResources.Events_Navigate}"
                                         AutomationId="SheetNavigate"
                                         Clicked="OnNavigateButtonClicked"
                                         Margin="0,8,0,0" />
 
-                                <Button Text="Více informací →"
+                                <Button Text="{x:Static strings:AppResources.Events_MoreInfo}"
                                         AutomationId="SheetWeb"
                                         Style="{StaticResource GhostButton}"
                                         Clicked="OnWebButtonClicked" />

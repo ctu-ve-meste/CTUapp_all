@@ -5,6 +5,7 @@ using System.Text.Json;
 using CtuApp.Services;
 using CtuApp.Controls;
 using Sentry;
+using CtuApp.Resources.Strings;
 namespace CtuApp;
 
 public partial class MainPage : TabRootPage
@@ -13,7 +14,7 @@ public partial class MainPage : TabRootPage
     DateTime lastReadingDay;
     int CalendarYear = DateTime.Today.Year;
     int CalendarMonth = DateTime.Today.Month;
-    readonly string[] monthNames = ["Leden", "Únor", "Březen", "Duben", "Květen", "Červen", "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"];
+    readonly string[] monthNames = AppResources.Diary_MonthNames.Split(';');
     readonly List<DateTime> readDays = [];
     readonly List<DateTime> freezedDays = [];
     double fireProgress = 0;
@@ -40,7 +41,7 @@ public partial class MainPage : TabRootPage
         _dataCache = dataCache;
 
         // 1. STATICKÉ UI (Hrubá stavba)
-        string[] dayNames = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
+        string[] dayNames = AppResources.Diary_DayNames.Split(';');
         for (int c = 0; c < 7; c++)
         {
             var dayLabel = new Label
@@ -212,12 +213,12 @@ public partial class MainPage : TabRootPage
 
         if (lastReadingDay.Date == DateTime.Today)
         {
-            ReadButton.Text = "Přečteno!";
+            ReadButton.Text = AppResources.Diary_ReadDone;
             ReadButton.IsEnabled = false;
         }
         else
         {
-            ReadButton.Text = "Čtu";
+            ReadButton.Text = AppResources.Diary_ReadButton;
             ReadButton.IsEnabled = true;
         }
         Month_Year.Text = $"{monthNames[CalendarMonth - 1]} {CalendarYear}";
@@ -249,10 +250,10 @@ public partial class MainPage : TabRootPage
     private void UpdateStreakUI()
     {
         StreakFreezeText.Text = StreakFrezes.ToString();
-        FreezeCaption.Text = StreakFrezes == 1 ? "kapka" : StreakFrezes is >= 2 and <= 4 ? "kapky" : "kapek";
+        FreezeCaption.Text = StreakFrezes == 1 ? AppResources.Diary_DropOne : StreakFrezes is >= 2 and <= 4 ? AppResources.Diary_DropFew : AppResources.Diary_DropMany;
 
         DayStreakText.Text = dayStreak.ToString();
-        StreakCaption.Text = dayStreak == 1 ? "den v řadě" : dayStreak is >= 2 and <= 4 ? "dny v řadě" : "dní v řadě";
+        StreakCaption.Text = dayStreak == 1 ? AppResources.Diary_StreakOne : dayStreak is >= 2 and <= 4 ? AppResources.Diary_StreakFew : AppResources.Diary_StreakMany;
         SemanticProperties.SetDescription(DayStreakLabel, $"{dayStreak} {StreakCaption.Text}");
 
         // Milník: od 10 dní se kniha „otevře“ (dřív obrázek zavřené/otevřené knihy)
@@ -264,7 +265,7 @@ public partial class MainPage : TabRootPage
         if (lastReadingDay.Date == DateTime.Today)
         {
             FuseView.IsSafe = true;
-            FuseCaption.Text = "Dnes máš přečteno. Oheň je v bezpečí.";
+            FuseCaption.Text = AppResources.Diary_FuseSafe;
             return;
         }
 
@@ -277,7 +278,7 @@ public partial class MainPage : TabRootPage
 
         // 2. Pozici a velikost ohně kreslí FuseView podle progresu
         FuseView.Progress = fireProgress;
-        FuseCaption.Text = "Oheň dohoří o půlnoci. Přečti si dnes aspoň kousek.";
+        FuseCaption.Text = AppResources.Diary_FuseBurning;
     }
 
     private const int LegacyFreezeNotifBase = 1010;
@@ -303,8 +304,8 @@ public partial class MainPage : TabRootPage
             var request100 = new NotificationRequest
             {
                 NotificationId = 100,
-                Title = "Cítíš ten kouř?",
-                Description = "Plameny se blíží! Přečti si aspoň kousek, ať tvé úsilí nelehne popelem.",
+                Title = AppResources.Diary_ReminderTitle,
+                Description = AppResources.Diary_ReminderText,
                 Android = new AndroidOptions { IconSmallName = new AndroidIcon("notif_small_icon") },
                 Schedule = new NotificationRequestSchedule
                 {
@@ -323,8 +324,8 @@ public partial class MainPage : TabRootPage
                 var request101 = new NotificationRequest
                 {
                     NotificationId = 101,
-                    Title = "Kritický stav!",
-                    Description = "Nemáš žádné kapky vody. Pokud dnes nic nepřečteš, tvůj streak nenávratně končí.",
+                    Title = AppResources.Diary_CriticalTitle,
+                    Description = AppResources.Diary_CriticalText,
                     Android = new AndroidOptions { IconSmallName = new AndroidIcon("notif_small_icon") },
                     Schedule = new NotificationRequestSchedule
                     {
@@ -343,7 +344,7 @@ public partial class MainPage : TabRootPage
 
         // Ochrana před dvojklikem a zpětná vazba
         ReadButton.IsEnabled = false;
-        ReadButton.Text = "Odesílám...";
+        ReadButton.Text = AppResources.Diary_Sending;
 
         // Rozběhnutá synchronizace by mohla po zápisu přepsat Preferences starším stavem – počkat na ni
         if (_streakSyncTask is { IsCompleted: false })
@@ -362,8 +363,8 @@ public partial class MainPage : TabRootPage
         {
             // Fallback při výpadku sítě - nic se neuloží a uživatel může zkusit znovu
             ReadButton.IsEnabled = true;
-            ReadButton.Text = "Čtu";
-            await DisplayAlert("Chyba sítě", "Nepodařilo se spojit se serverem. Zkontroluj připojení a zkus to znovu.", "OK");
+            ReadButton.Text = AppResources.Diary_ReadButton;
+            await DisplayAlert(AppResources.Diary_NetworkErrorTitle, AppResources.Diary_NetworkErrorText, AppResources.Common_Ok);
             return;
         }
 
@@ -395,7 +396,7 @@ public partial class MainPage : TabRootPage
         // 4. FINÁLNÍ ÚPRAVA UI
         UpdateStreakUI();
 
-        ReadButton.Text = "Přečteno!";
+        ReadButton.Text = AppResources.Diary_ReadDone;
 
         ScheduleDailyReminder();
 
@@ -495,7 +496,7 @@ public partial class MainPage : TabRootPage
                 border.StrokeDashArray = null;
             }
             SemanticProperties.SetDescription(border,
-                $"{dateIterator:d. M.}{(hasRead ? ", přečteno" : hasFreezed ? ", zachráněno kapkou" : "")}{(isToday ? ", dnes" : "")}");
+                $"{dateIterator:d. M.}{(hasRead ? ", " + AppResources.Diary_LegendRead : hasFreezed ? ", " + AppResources.Diary_LegendSaved : "")}{(isToday ? ", " + AppResources.Diary_LegendToday : "")}");
 
             dateIterator = dateIterator.AddDays(1);
         }

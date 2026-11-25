@@ -4,6 +4,7 @@ using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Alerts;
 #if ANDROID
 using CtuApp.Platforms.Android;
+using CtuApp.Resources.Strings;
 #endif
 
 namespace CtuApp;
@@ -32,7 +33,7 @@ public partial class SettingsPage : ContentPage
 
         // async void: jakákoli výjimka by ukončila aplikaci. SecureStorage na některých zařízeních
         // (Android Keystore, např. Xiaomi po obnovení zálohy) umí vyhodit výjimku.
-        string token = "Neznámé ID";
+        string token = AppResources.Settings_UnknownToken;
         try
         {
             token = await SecureStorage.Default.GetAsync("DeviceJwtToken") ?? token;
@@ -42,8 +43,8 @@ public partial class SettingsPage : ContentPage
             CrashLog.Write("SettingsPage.SecureStorage", ex);
         }
         DeviceIdLabel.Text = token;
-        DeviceIdRawLabel.Text = JwtHelper.GetDeviceIdFromJwt(token) ?? "Neznámé";
-        VersionLabel.Text = $"Verze {AppInfo.Current.VersionString}";
+        DeviceIdRawLabel.Text = JwtHelper.GetDeviceIdFromJwt(token) ?? AppResources.Settings_UnknownId;
+        VersionLabel.Text = string.Format(AppResources.Settings_VersionFormat, AppInfo.Current.VersionString);
 
         // Reflect whatever theme is currently active (restored by ThemeService.InitializeTheme)
         UpdatePillVisuals(ThemeService.CurrentPillIndex);
@@ -148,8 +149,8 @@ public partial class SettingsPage : ContentPage
         {
             var message = new EmailMessage
             {
-                Subject = "Podpora aplikace: Čtu ve městě",
-                Body = $"\n\n\n--- Pro technickou podporu nemazat ---\nDevice ID: {DeviceIdRawLabel.Text}\nDevice JWT: {DeviceIdLabel.Text}\nVerze OS: {DeviceInfo.VersionString}",
+                Subject = AppResources.Settings_SupportSubject,
+                Body = string.Format(AppResources.Settings_SupportBodyFormat, DeviceIdRawLabel.Text, DeviceIdLabel.Text, DeviceInfo.VersionString),
                 To = new List<string> { supportEmail }
             };
             await Email.Default.ComposeAsync(message);
@@ -157,47 +158,47 @@ public partial class SettingsPage : ContentPage
         catch (FeatureNotSupportedException)
         {
             await Clipboard.Default.SetTextAsync(supportEmail);
-            await DisplayAlert("E-mail nebyl nalezen", $"Nepodařilo se otevřít e-mail. Adresa {supportEmail} byla zkopírována do schránky.", "OK");
+            await DisplayAlert(AppResources.Settings_EmailNotFoundTitle, string.Format(AppResources.Settings_EmailNotFoundFormat, supportEmail), AppResources.Common_Ok);
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Chyba", $"Došlo k neočekávané chybě: {ex.Message}", "OK");
+            await DisplayAlert(AppResources.Common_Error, string.Format(AppResources.Settings_UnexpectedErrorFormat, ex.Message), AppResources.Common_Ok);
         }
     }
 
     private async void OnCopyDeviceIdClicked(object sender, EventArgs e)
     {
-        if (DeviceIdRawLabel.Text != "Neznámé" && !string.IsNullOrWhiteSpace(DeviceIdRawLabel.Text))
+        if (DeviceIdRawLabel.Text != AppResources.Settings_UnknownId && !string.IsNullOrWhiteSpace(DeviceIdRawLabel.Text))
         {
             await Clipboard.Default.SetTextAsync(DeviceIdRawLabel.Text);
-            await Toast.Make("Zkopírováno do schránky", ToastDuration.Short, 14).Show();
+            await Toast.Make(AppResources.Settings_Copied, ToastDuration.Short, 14).Show();
         }
         else
         {
-            await Toast.Make("ID zatím není načteno, zkus to za chvíli.", ToastDuration.Short, 14).Show();
+            await Toast.Make(AppResources.Settings_IdNotLoaded, ToastDuration.Short, 14).Show();
         }
     }
 
     private async void OnShowTokenClicked(object sender, EventArgs e)
     {
-        if (DeviceIdRawLabel.Text != "Neznámé" && !string.IsNullOrWhiteSpace(DeviceIdRawLabel.Text))
+        if (DeviceIdRawLabel.Text != AppResources.Settings_UnknownId && !string.IsNullOrWhiteSpace(DeviceIdRawLabel.Text))
         {
             await Clipboard.Default.SetTextAsync(DeviceIdRawLabel.Text);
-            await DisplayAlert("ID zařízení",
-                DeviceIdRawLabel.Text + "\n\n(Zkopírováno do schránky)",
-                "Zavřít");
+            await DisplayAlert(AppResources.Settings_DeviceIdTitle,
+                string.Format(AppResources.Settings_DeviceIdCopiedFormat, DeviceIdRawLabel.Text),
+                AppResources.Common_Close);
         }
         else
         {
-            await Toast.Make("ID zatím není načteno, zkus to za chvíli.", ToastDuration.Short, 14).Show();
+            await Toast.Make(AppResources.Settings_IdNotLoaded, ToastDuration.Short, 14).Show();
         }
     }
 
     private async void OnDeleteDataClicked(object sender, EventArgs e)
     {
-        bool confirm = await DisplayAlert("Smazat data?",
-            "Opravdu chcete trvale smazat svou poličku a historii seznamky z našeho serveru? Tento krok nelze vzít zpět.",
-            "Ano, smazat", "Zrušit");
+        bool confirm = await DisplayAlert(AppResources.Settings_DeleteTitle,
+            AppResources.Settings_DeleteText,
+            AppResources.Settings_DeleteConfirm, AppResources.Common_Cancel);
 
         if (confirm)
         {
@@ -206,12 +207,12 @@ public partial class SettingsPage : ContentPage
             if (success)
             {
                 Preferences.Clear();
-                await DisplayAlert("Smazáno", "Vaše data byla úspěšně smazána ze serveru. Aplikace se nyní restartuje/ukončí.", "OK");
+                await DisplayAlert(AppResources.Settings_DeletedTitle, AppResources.Settings_DeletedText, AppResources.Common_Ok);
                 Application.Current!.Quit();
             }
             else
             {
-                await DisplayAlert("Chyba", "Nepodařilo se smazat data. Zkontrolujte připojení k internetu.", "OK");
+                await DisplayAlert(AppResources.Common_Error, AppResources.Settings_DeleteFailed, AppResources.Common_Ok);
             }
         }
     }

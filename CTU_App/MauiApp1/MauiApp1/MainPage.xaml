@@ -2,6 +2,7 @@
 <!-- Deník: streak (velké číslo), kapky, „doutnák“ dne, tlačítko Čtu a kalendář. -->
 <controls:TabRootPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:strings="clr-namespace:CtuApp.Resources.Strings"
                       xmlns:controls="clr-namespace:CtuApp.Controls"
                       x:Class="CtuApp.MainPage"
                       ActiveTab="0">
@@ -9,10 +10,10 @@
     <controls:TabRootPage.Tutorial>
         <controls:TutorialOverlay x:Name="TutorialOverlay"
                                   Icon="{StaticResource IcDiary}"
-                                  Kicker="Deník"
-                                  Title="Udržuj oheň naživu"
-                                  Text="Každý den si něco přečti a klikni na „Čtu“. Pokud vynecháš, plameny uhasí záchranná kapka vody (pokud nějakou máš)."
-                                  Note="Další kapku získáš za každých 50 dní v kuse."
+                                  Kicker="{x:Static strings:AppResources.Tab_Diary}"
+                                  Title="{x:Static strings:AppResources.Diary_TutorialTitle}"
+                                  Text="{x:Static strings:AppResources.Diary_TutorialText}"
+                                  Note="{x:Static strings:AppResources.Diary_TutorialNote}"
                                   Dismissed="OnTutorialDismissed" />
     </controls:TabRootPage.Tutorial>
 
@@ -23,7 +24,7 @@
 
             <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="0">
 
-                <controls:SectionHeading Kicker="Deník" Title="Tvoje čtení" TitleSize="30" Margin="0,4,0,0" />
+                <controls:SectionHeading Kicker="{x:Static strings:AppResources.Tab_Diary}" Title="{x:Static strings:AppResources.Diary_Title}" TitleSize="30" Margin="0,4,0,0" />
 
                 <!-- Streak + kapky -->
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,-8,0,0">
@@ -40,20 +41,20 @@
                         </Label>
                         <HorizontalStackLayout Spacing="8" Margin="0,-6,0,0">
                             <Path x:Name="BookIcon" Data="{StaticResource IcBookClosed}" Style="{StaticResource IconMuted}" />
-                            <Label x:Name="StreakCaption" Text="dní v řadě" Style="{StaticResource Lead}" VerticalOptions="Center"
+                            <Label x:Name="StreakCaption" Text="{x:Static strings:AppResources.Diary_StreakMany}" Style="{StaticResource Lead}" VerticalOptions="Center"
                                    TextColor="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" />
                         </HorizontalStackLayout>
                     </VerticalStackLayout>
 
                     <!-- Kapky (záchranné zmrazení streaku) -->
                     <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,10" VerticalOptions="End"
-                            SemanticProperties.Description="Záchranné kapky">
+                            SemanticProperties.Description="{x:Static strings:AppResources.Diary_DropsDescription}">
                         <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                             <HorizontalStackLayout Spacing="6" HorizontalOptions="Center">
                                 <Path Data="{StaticResource IcDrop}" Style="{StaticResource Icon}" />
                                 <Label x:Name="StreakFreezeText" Text="0" Style="{StaticResource H2}" VerticalOptions="Center" AutomationId="FreezeCount" />
                             </HorizontalStackLayout>
-                            <Label x:Name="FreezeCaption" Text="kapek" Style="{StaticResource Meta}" HorizontalOptions="Center" />
+                            <Label x:Name="FreezeCaption" Text="{x:Static strings:AppResources.Diary_DropMany}" Style="{StaticResource Meta}" HorizontalOptions="Center" />
                         </VerticalStackLayout>
                     </Border>
                 </Grid>
@@ -64,7 +65,7 @@
 
                 <Button x:Name="ReadButton"
                         Style="{StaticResource ReadButton}"
-                        Text="Čtu"
+                        Text="{x:Static strings:AppResources.Diary_ReadButton}"
                         FontSize="20"
                         HeightRequest="60"
                         CornerRadius="30"
@@ -77,13 +78,13 @@
                     <VerticalStackLayout Spacing="8">
                         <Grid ColumnDefinitions="Auto,*,Auto">
                             <controls:IconButton x:Name="PreviousMonth" Grid.Column="0"
-                                                 Icon="{StaticResource IcChevronL}" Description="Předchozí měsíc"
+                                                 Icon="{StaticResource IcChevronL}" Description="{x:Static strings:AppResources.Diary_PrevMonth}"
                                                  AutomationId="PrevMonth" Clicked="OnPreviousMonth" />
                             <Label x:Name="Month_Year" Grid.Column="1"
                                    FontFamily="MerriweatherItalic" FontSize="22"
                                    HorizontalOptions="Center" VerticalOptions="Center" />
                             <controls:IconButton x:Name="NextMonth" Grid.Column="2"
-                                                 Icon="{StaticResource IcChevronR}" Description="Další měsíc"
+                                                 Icon="{StaticResource IcChevronR}" Description="{x:Static strings:AppResources.Diary_NextMonth}"
                                                  AutomationId="NextMonth" Clicked="OnNextMonth" />
                         </Grid>
 
@@ -98,17 +99,17 @@
                             <HorizontalStackLayout Spacing="6" Margin="0,0,16,6">
                                 <Border WidthRequest="14" HeightRequest="14" StrokeShape="RoundRectangle 3" BackgroundColor="{StaticResource Accent}"
                                         Stroke="{AppThemeBinding Light={StaticResource AccentEdgeLight}, Dark={StaticResource AccentEdgeDark}}" StrokeThickness="1" VerticalOptions="Center" />
-                                <Label Text="přečteno" Style="{StaticResource Meta}" VerticalOptions="Center" />
+                                <Label Text="{x:Static strings:AppResources.Diary_LegendRead}" Style="{StaticResource Meta}" VerticalOptions="Center" />
                             </HorizontalStackLayout>
                             <HorizontalStackLayout Spacing="6" Margin="0,0,16,6">
                                 <Border WidthRequest="14" HeightRequest="14" StrokeShape="RoundRectangle 3" BackgroundColor="Transparent"
                                         Stroke="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" StrokeThickness="1.5" StrokeDashArray="2,2" VerticalOptions="Center" />
-                                <Label Text="zachráněno kapkou" Style="{StaticResource Meta}" VerticalOptions="Center" />
+                                <Label Text="{x:Static strings:AppResources.Diary_LegendSaved}" Style="{StaticResource Meta}" VerticalOptions="Center" />
                             </HorizontalStackLayout>
                             <HorizontalStackLayout Spacing="6" Margin="0,0,16,6">
                                 <Border WidthRequest="14" HeightRequest="14" StrokeShape="RoundRectangle 3" BackgroundColor="Transparent"
                                         Stroke="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}" StrokeThickness="2" VerticalOptions="Center" />
-                                <Label Text="dnes" Style="{StaticResource Meta}" VerticalOptions="Center" />
+                                <Label Text="{x:Static strings:AppResources.Diary_LegendToday}" Style="{StaticResource Meta}" VerticalOptions="Center" />
                             </HorizontalStackLayout>
                         </FlexLayout>
                     </VerticalStackLayout>

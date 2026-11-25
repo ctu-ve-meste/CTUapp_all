@@ -2,19 +2,20 @@
 <!-- Polička: uložené knihy se stavovými filtry + hledání v databázi (přidání, nahlášení chybějící knihy). -->
 <controls:TabRootPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:strings="clr-namespace:CtuApp.Resources.Strings"
                       xmlns:controls="clr-namespace:CtuApp.Controls"
                       xmlns:maui="clr-namespace:Microsoft.Maui.Controls;assembly=Microsoft.Maui.Controls"
                       xmlns:models="clr-namespace:CtuApp.Models"
                       x:Class="CtuApp.MojeKnihyPage"
-                      Title="Polička"
+                      Title="{x:Static strings:AppResources.Tab_Shelf}"
                       ActiveTab="1">
 
     <controls:TabRootPage.Tutorial>
         <controls:TutorialOverlay x:Name="TutorialOverlay"
                                   Icon="{StaticResource IcSearch}"
-                                  Kicker="Polička"
-                                  Title="Tvoje polička a databáze"
-                                  Text="Vyhledávej v knihách, které už máš přidané. Pokud hledáš novou knihu, stačí napsat její název. Kliknutím na knihu zobrazíš její detail."
+                                  Kicker="{x:Static strings:AppResources.Tab_Shelf}"
+                                  Title="{x:Static strings:AppResources.Shelf_TutorialTitle}"
+                                  Text="{x:Static strings:AppResources.Shelf_TutorialText}"
                                   Dismissed="OnTutorialDismissed" />
     </controls:TabRootPage.Tutorial>
 
@@ -24,19 +25,19 @@
         <VerticalStackLayout Grid.Row="0" Spacing="0" Padding="0,0,0,8">
             <controls:AppHeader />
             <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="16">
-                <controls:SectionHeading Kicker="Polička" Title="Moje knihy" TitleSize="30" Margin="0,4,0,0" />
+                <controls:SectionHeading Kicker="{x:Static strings:AppResources.Tab_Shelf}" Title="{x:Static strings:AppResources.Shelf_Title}" TitleSize="30" Margin="0,4,0,0" />
 
                 <Border Style="{StaticResource FieldPill}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                         <Path Data="{StaticResource IcSearch}" Style="{StaticResource IconMuted}" />
                         <Entry x:Name="BookSearchEntry"
                                Grid.Column="1"
-                               Placeholder="Hledej v poličce nebo v databázi…"
+                               Placeholder="{x:Static strings:AppResources.Shelf_SearchPlaceholder}"
                                ClearButtonVisibility="WhileEditing"
                                ReturnType="Search"
                                VerticalOptions="Center"
                                AutomationId="BookSearch"
-                               SemanticProperties.Description="Hledat knihu"
+                               SemanticProperties.Description="{x:Static strings:AppResources.Shelf_SearchDescription}"
                                TextChanged="OnSearchTextChanged"
                                Completed="OnSearchButtonPressed" />
                     </Grid>
@@ -54,7 +55,7 @@
                   RowSpacing="0">
 
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,4,0,4">
-                    <Label x:Name="LocalBooksLabel" Text="Uložené knihy" Style="{StaticResource Kicker}" VerticalOptions="Center" />
+                    <Label x:Name="LocalBooksLabel" Text="{x:Static strings:AppResources.Shelf_SavedBooks}" Style="{StaticResource Kicker}" VerticalOptions="Center" />
                     <ActivityIndicator x:Name="ShelfLoading" Grid.Column="1" IsRunning="True" IsVisible="True" HeightRequest="20" WidthRequest="20" />
                 </Grid>
 
@@ -65,10 +66,10 @@
                             Margin="-20,0"
                             Padding="20,4,20,12">
                     <HorizontalStackLayout Spacing="8">
-                        <controls:ChipButton x:Name="ChipAll" Text="Vše" IsSelected="True" CommandParameter="-1" Tapped="OnFilterChipTapped" AutomationId="ChipAll" />
-                        <controls:ChipButton x:Name="ChipWantToRead" Text="Chci číst" CommandParameter="0" Tapped="OnFilterChipTapped" AutomationId="ChipWant" />
-                        <controls:ChipButton x:Name="ChipReading" Text="Čtu" CommandParameter="1" Tapped="OnFilterChipTapped" AutomationId="ChipReading" />
-                        <controls:ChipButton x:Name="ChipRead" Text="Přečteno" CommandParameter="2" Tapped="OnFilterChipTapped" AutomationId="ChipRead" />
+                        <controls:ChipButton x:Name="ChipAll" Text="{x:Static strings:AppResources.Shelf_FilterAll}" IsSelected="True" CommandParameter="-1" Tapped="OnFilterChipTapped" AutomationId="ChipAll" />
+                        <controls:ChipButton x:Name="ChipWantToRead" Text="{x:Static strings:AppResources.Common_StatusWantToRead}" CommandParameter="0" Tapped="OnFilterChipTapped" AutomationId="ChipWant" />
+                        <controls:ChipButton x:Name="ChipReading" Text="{x:Static strings:AppResources.Shelf_FilterReading}" CommandParameter="1" Tapped="OnFilterChipTapped" AutomationId="ChipReading" />
+                        <controls:ChipButton x:Name="ChipRead" Text="{x:Static strings:AppResources.Common_StatusRead}" CommandParameter="2" Tapped="OnFilterChipTapped" AutomationId="ChipRead" />
                     </HorizontalStackLayout>
                 </ScrollView>
 
@@ -102,20 +103,20 @@
                                                     Margin="0,4,0,0"
                                                     Padding="14,0,8,0">
                                                 <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="2">
-                                                    <Picker Title="Stav knihy"
+                                                    <Picker Title="{x:Static strings:AppResources.Shelf_StatusPickerTitle}"
                                                             SelectedIndex="{Binding StatusIndex, Mode=OneWay}"
                                                             BindingContext="{Binding .}"
                                                             SelectedIndexChanged="OnStatusChanged"
                                                             FontSize="13"
                                                             VerticalOptions="Center"
                                                             VerticalTextAlignment="Center"
-                                                            SemanticProperties.Description="Stav knihy">
+                                                            SemanticProperties.Description="{x:Static strings:AppResources.Shelf_StatusPickerTitle}">
                                                         <Picker.ItemsSource>
                                                             <x:Array Type="{x:Type x:String}">
-                                                                <x:String>Chci číst</x:String>
-                                                                <x:String>Právě čtu</x:String>
-                                                                <x:String>Přečteno</x:String>
-                                                                <x:String>Odstranit z poličky</x:String>
+                                                                <x:Static Member="strings:AppResources.Common_StatusWantToRead" />
+                                                                <x:Static Member="strings:AppResources.Common_StatusReading" />
+                                                                <x:Static Member="strings:AppResources.Common_StatusRead" />
+                                                                <x:Static Member="strings:AppResources.Common_StatusRemove" />
                                                             </x:Array>
                                                         </Picker.ItemsSource>
                                                     </Picker>
@@ -135,7 +136,7 @@
                 <!-- Výsledky z databáze -->
                 <Label x:Name="GlobalResultsLabel"
                        Grid.Row="3"
-                       Text="Z databáze"
+                       Text="{x:Static strings:AppResources.Shelf_FromDatabase}"
                        Style="{StaticResource Kicker}"
                        IsVisible="False"
                        Margin="0,20,0,12" />
@@ -162,7 +163,7 @@
                                         <Label Text="{Binding AuthorNames}" Style="{StaticResource Meta}" MaxLines="1" LineBreakMode="TailTruncation" />
                                     </VerticalStackLayout>
                                     <Button Grid.Column="2"
-                                            Text="+ Přidat"
+                                            Text="{x:Static strings:AppResources.Shelf_AddButton}"
                                             Style="{StaticResource PrimaryButtonSmall}"
                                             VerticalOptions="Center"
                                             CommandParameter="{Binding .}"
@@ -181,12 +182,12 @@
                                      Padding="0,24,0,0">
                     <Label Style="{StaticResource SpinesDecor}" Text="/|||/||//|||/||/" FontSize="28" HorizontalOptions="Center" />
                     <Label x:Name="NotFoundLabel"
-                           Text="Tato kniha není v databázi"
+                           Text="{x:Static strings:AppResources.Shelf_NotInDatabase}"
                            Style="{StaticResource BodyMuted}"
                            HorizontalTextAlignment="Center"
                            HorizontalOptions="Center" />
                     <Button x:Name="ReportButton"
-                            Text="Nahlásit chybějící knihu"
+                            Text="{x:Static strings:AppResources.Shelf_ReportMissing}"
                             Style="{StaticResource GhostButtonSmall}"
                             HorizontalOptions="Center"
                             AutomationId="ReportBook"

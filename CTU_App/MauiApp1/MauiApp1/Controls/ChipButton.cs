@@ -1,5 +1,6 @@
 using CtuApp.Services;
 using Microsoft.Maui.Controls.Shapes;
+using CtuApp.Resources.Strings;
 
 namespace CtuApp.Controls;
 
@@ -87,6 +88,6 @@ public class ChipButton : ContentView
             _border.SetAppTheme<double>(Border.StrokeThicknessProperty, 1.5, 1.5);
             Theme.Set(_label, Label.TextColorProperty, "Ink");
         }
-        SemanticProperties.SetHint(this, IsSelected ? "vybráno" : "");
+        SemanticProperties.SetHint(this, IsSelected ? AppResources.Common_Selected : "");
     }
 }

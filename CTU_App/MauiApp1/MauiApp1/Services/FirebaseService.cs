@@ -3,6 +3,7 @@ using Plugin.Firebase.CloudMessaging;
 using Plugin.Firebase.CloudMessaging.EventArgs;
 using Plugin.LocalNotification;
 using Plugin.LocalNotification.AndroidOption;
+using CtuApp.Resources.Strings;
 
 namespace CtuApp;
 
@@ -62,7 +63,7 @@ public class FirebaseService
         var request = new NotificationRequest
         {
             NotificationId = System.Threading.Interlocked.Increment(ref _notificationId),
-            Title = e.Notification?.Title ?? "CtuApp",
+            Title = e.Notification?.Title ?? AppResources.Notif_DefaultTitle,
             Description = e.Notification?.Body ?? string.Empty,
 
             Android = new AndroidOptions

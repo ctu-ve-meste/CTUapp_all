@@ -24,11 +24,11 @@ namespace CtuApp
             {
                 var channel = new NotificationChannel(
                     "default_channel",
-                    "Obecná oznámení",
+                    CtuApp.Resources.Strings.AppResources.Notif_ChannelName,
                     NotificationImportance.High
                 )
                 {
-                    Description = "Oznámení o festivalech a akcích"
+                    Description = CtuApp.Resources.Strings.AppResources.Notif_ChannelDescription
                 };
                 var manager = GetSystemService(NotificationService) as NotificationManager;
                 manager?.CreateNotificationChannel(channel);

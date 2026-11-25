@@ -57,9 +57,10 @@ public partial class MapPage : TabRootPage
         CTUMap.HandlerChanged += OnMapHandlerChanged;
         CTUMap.PropertyChanged += OnMapPropertyChanged;
 
-        // Výchozí stav napevno daných ročníků se bere z chipů v XAMLu (IsSelected)
+        // Popisky ročníků z resources; výchozí stav napevno daných ročníků se bere z chipů v XAMLu (IsSelected)
         foreach (var btn in new[] { Filtr_1_rocnik, Filtr_2_rocnik, Filtr_3_rocnik })
         {
+            btn.Text = string.Format(AppResources.Events_YearTagFormat, btn.StyleId);
             if (btn.IsSelected)
             {
                 _activeFilters.Add(btn.StyleId);
@@ -226,7 +227,7 @@ public partial class MapPage : TabRootPage
             var clusterPin = new ClusterPin
             {
                 Location = new Location(bucket.LatSum / count, bucket.LngSum / count),
-                Label = $"{count} akcí",
+                Label = string.Format(AppResources.Events_ClusterFormat, count),
                 Count = count,
                 SourcePins = bucket.Pins
             };
@@ -711,18 +712,18 @@ public partial class MapPage : TabRootPage
         DateTime assumedEnd = eventStart.Add(assumedDuration);
 
         if (now > assumedEnd)
-            return ("PROBĚHLO", EventStatusKind.Past);
+            return (AppResources.Events_StatusPast, EventStatusKind.Past);
         if (now >= eventStart && now <= assumedEnd)
-            return ("PRÁVĚ PROBÍHÁ", EventStatusKind.Live);
+            return (AppResources.Events_StatusLive, EventStatusKind.Live);
         if (eventStart.Date == now.Date)
         {
             var timeToStart = eventStart - now;
             return (timeToStart.TotalHours < 1
-                ? $"ZA {timeToStart.Minutes} MIN"
-                : $"ZA {(int)timeToStart.TotalHours} H {timeToStart.Minutes} M", EventStatusKind.Soon);
+                ? string.Format(AppResources.Events_StatusInMinutesFormat, timeToStart.Minutes)
+                : string.Format(AppResources.Events_StatusInHoursFormat, (int)timeToStart.TotalHours, timeToStart.Minutes), EventStatusKind.Soon);
         }
         if (eventStart.Date == now.Date.AddDays(1))
-            return ("ZÍTRA", EventStatusKind.Soon);
+            return (AppResources.Events_StatusTomorrow, EventStatusKind.Soon);
         return (null, EventStatusKind.None);
     }
 
@@ -730,7 +731,7 @@ public partial class MapPage : TabRootPage
     private static readonly System.Globalization.CultureInfo CsCulture = new("cs-CZ");
 
     private static string RocnikTag(AkceModel akce) =>
-        int.TryParse(akce.Rocnik, out var r) && r > 0 ? $"{r}. ročník" : "Akce";
+        int.TryParse(akce.Rocnik, out var r) && r > 0 ? string.Format(AppResources.Events_YearTagFormat, r) : AppResources.Tab_Events;
 
     // ── Seznam akcí (přepínač Mapa / Seznam) ─────────────────────────────────
 
@@ -763,9 +764,9 @@ public partial class MapPage : TabRootPage
         UpdateEventsEmptyState(items.Count);
         EventsCountLabel.Text = items.Count switch
         {
-            1 => "Zobrazena 1 akce",
-            >= 2 and <= 4 => $"Zobrazeny {items.Count} akce",
-            _ => $"Zobrazeno {items.Count} akcí",
+            1 => AppResources.Events_CountOne,
+            >= 2 and <= 4 => string.Format(AppResources.Events_CountFewFormat, items.Count),
+            _ => string.Format(AppResources.Events_CountManyFormat, items.Count),
         };
     }
 

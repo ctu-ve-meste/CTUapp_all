@@ -3,6 +3,7 @@ using CtuApp.Services;
 using CtuApp.Controls;
 using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
+using CtuApp.Resources.Strings;
 
 namespace CtuApp;
 
@@ -64,9 +65,9 @@ public partial class BookDetailPage : ContentPage
         // Pokud uživatel kliká na to samé tlačítko, chce status zrušit
         if (_book.StatusIndex == targetStatus)
         {
-            var action = await DisplayActionSheet("Odstranit knihu z poličky?", "Zrušit", "Smazat");
+            var action = await DisplayActionSheet(AppResources.BookDetail_RemoveTitle, AppResources.Common_Cancel, AppResources.Common_Delete);
 
-            if (action == "Smazat")
+            if (action == AppResources.Common_Delete)
             {
                 ApplyIdleStyle(btn);
                 _book.StatusIndex = -1;
@@ -107,8 +108,8 @@ public partial class BookDetailPage : ContentPage
         bool success = await _apiService.UpdateStatusAsync(_book.Id, statusIndex);
 
         if (success)
-            await Toast.Make($"Status knihy byl aktualizován.", ToastDuration.Short, 14).Show();
+            await Toast.Make(AppResources.BookDetail_StatusUpdated, ToastDuration.Short, 14).Show();
         else
-            await DisplayAlert("Chyba", "Něco se pokazilo při ukládání.", "OK");
+            await DisplayAlert(AppResources.Common_Error, AppResources.BookDetail_SaveFailed, AppResources.Common_Ok);
     }
 }

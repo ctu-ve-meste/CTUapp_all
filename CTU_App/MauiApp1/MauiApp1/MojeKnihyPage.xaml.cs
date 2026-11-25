@@ -244,7 +244,7 @@ public partial class MojeKnihyPage : TabRootPage
             {
                 GlobalResultsLabel.IsVisible = false;
                 GlobalSearchCollection.IsVisible = false;
-                NotFoundLabel.Text = "Hledaný výraz je příliš dlouhý (maximum je 100 znaků).";
+                NotFoundLabel.Text = AppResources.Shelf_QueryTooLong;
                 NotFoundSection.IsVisible = true;
                 ReportButton.IsVisible = false;
                 ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
@@ -259,7 +259,7 @@ public partial class MojeKnihyPage : TabRootPage
             {
                 GlobalResultsLabel.IsVisible = false;
                 GlobalSearchCollection.IsVisible = false;
-                NotFoundLabel.Text = "Zadejte konkrétní název. Znaky '%' a '_' slouží v databázi jako zástupné a nelze vyhledávat pouze pomocí nich.";
+                NotFoundLabel.Text = AppResources.Shelf_QueryWildcardsOnly;
                 NotFoundSection.IsVisible = true;
                 ReportButton.IsVisible = false;
                 ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
@@ -277,7 +277,7 @@ public partial class MojeKnihyPage : TabRootPage
                 {
                     GlobalResultsLabel.IsVisible = false;
                     GlobalSearchCollection.IsVisible = false;
-                    NotFoundLabel.Text = "Nelze se spojit se serverem. Zkontroluj připojení k internetu, nebo to zkus za chvíli (možná právě probíhá údržba).";
+                    NotFoundLabel.Text = AppResources.Common_ServerUnreachable;
                     NotFoundSection.IsVisible = true;
                     ReportButton.IsVisible = false;
                     ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
@@ -298,8 +298,8 @@ public partial class MojeKnihyPage : TabRootPage
                 if (!existsInDb)
                 {
                     NotFoundLabel.Text = query.Contains('%') || query.Contains('_')
-                        ? "Kniha nenalezena.\nTip: Znaky '%' a '_' jsou při vyhledávání ignorovány, zkuste to bez nich."
-                        : "Tato kniha není v databázi.";
+                        ? AppResources.Shelf_NotFoundWildcardTip
+                        : AppResources.Shelf_NotInDatabase;
 
                     NotFoundSection.IsVisible = true;
                     ReportButton.IsVisible = true;
@@ -307,7 +307,7 @@ public partial class MojeKnihyPage : TabRootPage
                 }
                 else if (existsInDb && !hasNewBooks)
                 {
-                    NotFoundLabel.Text = "Hledané knihy už máš v poličce nahoře";
+                    NotFoundLabel.Text = AppResources.Shelf_AlreadyOnShelf;
                     NotFoundSection.IsVisible = true;
                     ReportButton.IsVisible = false;
                     ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
@@ -378,7 +378,7 @@ public partial class MojeKnihyPage : TabRootPage
         // Pokud uživatel vybral "Odstranit z poličky" (Index 3)
         if (picker.SelectedIndex == 3)
         {
-            bool confirm = await DisplayAlert("Smazat knihu?", "Opravdu chceš tuto knihu trvale odstranit z poličky?", "Smazat", "Zrušit");
+            bool confirm = await DisplayAlert(AppResources.Shelf_DeleteTitle, AppResources.Shelf_DeleteText, AppResources.Common_Delete, AppResources.Common_Cancel);
 
             if (!confirm)
             {
@@ -392,7 +392,7 @@ public partial class MojeKnihyPage : TabRootPage
 
             if (!deleteSuccess)
             {
-                await DisplayAlert("Chyba", "Nepodařilo se smazat knihu ze serveru.", "OK");
+                await DisplayAlert(AppResources.Common_Error, AppResources.Shelf_DeleteFailed, AppResources.Common_Ok);
                 picker.SelectedIndex = book.StatusIndex;
             }
             else
@@ -409,7 +409,7 @@ public partial class MojeKnihyPage : TabRootPage
 
         if (!success)
         {
-            await DisplayAlert("Chyba", "Nepodařilo se uložit status.", "OK");
+            await DisplayAlert(AppResources.Common_Error, AppResources.Shelf_StatusSaveFailed, AppResources.Common_Ok);
         }
         else if (_activeFilterIndex != -1)
         {
@@ -450,13 +450,13 @@ public partial class MojeKnihyPage : TabRootPage
 
         if (success)
         {
-            await DisplayAlert("Nahlášeno", $"Díky, knihu '{missingBook}' prověříme a pokusíme se ji doplnit.", "OK");
+            await DisplayAlert(AppResources.Shelf_ReportedTitle, string.Format(AppResources.Shelf_ReportedTextFormat, missingBook), AppResources.Common_Ok);
             NotFoundSection.IsVisible = false;
             BookSearchEntry.Text = string.Empty;
         }
         else
         {
-            await DisplayAlert("Chyba", "Nepodařilo se odeslat hlášení. Zkontrolujte připojení k internetu.", "OK");
+            await DisplayAlert(AppResources.Common_Error, AppResources.Shelf_ReportFailed, AppResources.Common_Ok);
         }
 
         if (button != null) button.IsEnabled = true;

@@ -1,6 +1,7 @@
 using CtuApp.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Maps.Handlers;
+using CtuApp.Resources.Strings;
 
 namespace CtuApp;
 
@@ -131,9 +132,9 @@ public partial class App : Application
             if (Application.Current?.MainPage != null)
             {
                 await Application.Current.MainPage.DisplayAlert(
-                    "Bez připojení",
-                    "Aplikace momentálně nemá přístup k internetu. Jakmile se připojíte, potřebná data se stáhnou automaticky na pozadí.",
-                    "OK");
+                    AppResources.Common_NoInternetTitle,
+                    AppResources.Common_NoInternetText,
+                    AppResources.Common_Ok);
             }
         });
     }

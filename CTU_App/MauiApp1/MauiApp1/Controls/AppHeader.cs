@@ -1,4 +1,5 @@
 using Microsoft.Maui.Controls.Shapes;
+using CtuApp.Resources.Strings;
 namespace CtuApp.Controls;
 
 /// <summary>
@@ -50,7 +51,7 @@ public class AppHeader : ContentView
             var back = new IconButton
             {
                 Icon = (Geometry)Application.Current!.Resources["IcBack"],
-                Description = "Zpět",
+                Description = AppResources.Common_Back,
                 AutomationId = "HeaderBack",
                 HorizontalOptions = LayoutOptions.Start,
             };
@@ -68,7 +69,7 @@ public class AppHeader : ContentView
                 Margin = new Thickness(8, 0, 0, 0),
             };
             logo.SetAppTheme<ImageSource>(Image.SourceProperty, "logo_ctu_black.png", "logo_ctu_white.png");
-            SemanticProperties.SetDescription(logo, "Čtu ve městě");
+            SemanticProperties.SetDescription(logo, AppResources.Common_AppName);
             leading = logo;
         }
         grid.Add(leading, 0, 0);
@@ -84,7 +85,7 @@ public class AppHeader : ContentView
             var settings = new IconButton
             {
                 Icon = (Geometry)Application.Current!.Resources["IcSettings"],
-                Description = "Nastavení",
+                Description = AppResources.Common_Settings,
                 AutomationId = "HeaderSettings",
             };
             settings.Clicked += OnSettings;

@@ -2,9 +2,10 @@
 <!-- Nastavení (push stránka z ikony v hlavičce): motiv, informace, podpora, diagnostika, smazání dat, zdroje. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:CtuApp.Resources.Strings"
              xmlns:controls="clr-namespace:CtuApp.Controls"
              x:Class="CtuApp.SettingsPage"
-             Title="Nastavení"
+             Title="{x:Static strings:AppResources.Common_Settings}"
              Shell.NavBarIsVisible="False">
 
     <Grid RowDefinitions="Auto,*">
@@ -13,54 +14,54 @@
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="20,4,20,40" Spacing="0">
 
-                <controls:SectionHeading Kicker="Nastavení" Title="Aplikace" TitleSize="30" Margin="0,0,0,24" />
+                <controls:SectionHeading Kicker="{x:Static strings:AppResources.Common_Settings}" Title="{x:Static strings:AppResources.Settings_Heading}" TitleSize="30" Margin="0,0,0,24" />
 
                 <!-- Vzhled -->
-                <Label Text="Vzhled" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
+                <Label Text="{x:Static strings:AppResources.Settings_Appearance}" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
                 <Border Style="{StaticResource Card}" Margin="0,0,0,28">
                     <VerticalStackLayout Spacing="10">
-                        <Label Text="Motiv" Style="{StaticResource H4}" />
+                        <Label Text="{x:Static strings:AppResources.Settings_Theme}" Style="{StaticResource H4}" />
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                            <controls:ChipButton x:Name="ThemePill0" Grid.Column="0" Text="Auto" CommandParameter="0" AutomationId="ThemeAuto" Tapped="OnThemePillTapped" />
-                            <controls:ChipButton x:Name="ThemePill1" Grid.Column="1" Text="Světlý" CommandParameter="1" AutomationId="ThemeLight" Tapped="OnThemePillTapped" />
-                            <controls:ChipButton x:Name="ThemePill2" Grid.Column="2" Text="Tmavý" CommandParameter="2" AutomationId="ThemeDark" Tapped="OnThemePillTapped" />
+                            <controls:ChipButton x:Name="ThemePill0" Grid.Column="0" Text="{x:Static strings:AppResources.Settings_ThemeAuto}" CommandParameter="0" AutomationId="ThemeAuto" Tapped="OnThemePillTapped" />
+                            <controls:ChipButton x:Name="ThemePill1" Grid.Column="1" Text="{x:Static strings:AppResources.Settings_ThemeLight}" CommandParameter="1" AutomationId="ThemeLight" Tapped="OnThemePillTapped" />
+                            <controls:ChipButton x:Name="ThemePill2" Grid.Column="2" Text="{x:Static strings:AppResources.Settings_ThemeDark}" CommandParameter="2" AutomationId="ThemeDark" Tapped="OnThemePillTapped" />
                         </Grid>
-                        <Label Text="Auto se řídí nastavením telefonu." Style="{StaticResource Meta}" />
+                        <Label Text="{x:Static strings:AppResources.Settings_ThemeHint}" Style="{StaticResource Meta}" />
                     </VerticalStackLayout>
                 </Border>
 
                 <!-- Informace -->
-                <Label Text="Informace" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
+                <Label Text="{x:Static strings:AppResources.Settings_Info}" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
                 <Border Style="{StaticResource CardFlush}" Margin="0,0,0,28">
                     <VerticalStackLayout>
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="16,0" HeightRequest="56"
-                              SemanticProperties.Description="Zásady ochrany osobních údajů" AutomationId="RowPrivacy">
+                              SemanticProperties.Description="{x:Static strings:AppResources.Common_PrivacyPolicy}" AutomationId="RowPrivacy">
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnPrivacyTapped" />
                             </Grid.GestureRecognizers>
                             <Path Data="{StaticResource IcShield}" Style="{StaticResource Icon}" />
-                            <Label Grid.Column="1" Text="Zásady ochrany osobních údajů" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{x:Static strings:AppResources.Common_PrivacyPolicy}" VerticalOptions="Center" />
                             <Path Grid.Column="2" Data="{StaticResource IcExternal}" Style="{StaticResource IconMuted}" />
                         </Grid>
                         <BoxView Style="{StaticResource Divider}" Margin="54,0,0,0" />
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="16,0" HeightRequest="56"
-                              SemanticProperties.Description="Podmínky použití" AutomationId="RowTos">
+                              SemanticProperties.Description="{x:Static strings:AppResources.Common_Terms}" AutomationId="RowTos">
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnToSTapped" />
                             </Grid.GestureRecognizers>
                             <Path Data="{StaticResource IcDocument}" Style="{StaticResource Icon}" />
-                            <Label Grid.Column="1" Text="Podmínky použití" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{x:Static strings:AppResources.Common_Terms}" VerticalOptions="Center" />
                             <Path Grid.Column="2" Data="{StaticResource IcExternal}" Style="{StaticResource IconMuted}" />
                         </Grid>
                         <BoxView Style="{StaticResource Divider}" Margin="54,0,0,0" />
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="16,10" MinimumHeightRequest="56"
-                              SemanticProperties.Description="Kontaktovat podporu" AutomationId="RowSupport">
+                              SemanticProperties.Description="{x:Static strings:AppResources.Settings_Support}" AutomationId="RowSupport">
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnContactTapped" />
                             </Grid.GestureRecognizers>
                             <Path Data="{StaticResource IcMail}" Style="{StaticResource Icon}" />
                             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                                <Label Text="Kontaktovat podporu" />
+                                <Label Text="{x:Static strings:AppResources.Settings_Support}" />
                                 <Label Text="ctuvemeste.cz@gmail.com" Style="{StaticResource Meta}" />
                             </VerticalStackLayout>
                             <Path Grid.Column="2" Data="{StaticResource IcChevronR}" Style="{StaticResource IconMuted}" />
@@ -69,11 +70,11 @@
                 </Border>
 
                 <!-- Diagnostika -->
-                <Label Text="Diagnostika" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
+                <Label Text="{x:Static strings:AppResources.Settings_Diagnostics}" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
                 <Border Style="{StaticResource Card}" Margin="0,0,0,28">
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
                         <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="3">
-                            <Label Text="Device ID" Style="{StaticResource H4}" FontSize="15" />
+                            <Label Text="{x:Static strings:AppResources.Settings_DeviceId}" Style="{StaticResource H4}" FontSize="15" />
                             <Label x:Name="DeviceIdRawLabel"
                                    Text="..."
                                    Style="{StaticResource Meta}"
@@ -81,20 +82,20 @@
                                    LineBreakMode="MiddleTruncation" />
                             <Label x:Name="DeviceIdLabel" Text="..." IsVisible="False" />
                         </VerticalStackLayout>
-                        <controls:IconButton Grid.Column="1" Icon="{StaticResource IcEye}" Description="Zobrazit ID zařízení"
+                        <controls:IconButton Grid.Column="1" Icon="{StaticResource IcEye}" Description="{x:Static strings:AppResources.Settings_ShowDeviceId}"
                                              AutomationId="ShowDeviceId" Clicked="OnShowTokenClicked" />
-                        <Button Grid.Column="2" Text="Kopírovat" Style="{StaticResource GhostButtonSmall}"
+                        <Button Grid.Column="2" Text="{x:Static strings:AppResources.Settings_Copy}" Style="{StaticResource GhostButtonSmall}"
                                 VerticalOptions="Center" AutomationId="CopyDeviceId" Clicked="OnCopyDeviceIdClicked" />
                     </Grid>
                 </Border>
 
                 <!-- Data -->
-                <Label Text="Moje data" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
+                <Label Text="{x:Static strings:AppResources.Settings_MyData}" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
                 <Border Style="{StaticResource Card}" Margin="0,0,0,28">
                     <VerticalStackLayout Spacing="12">
-                        <Label Text="Smaže tvoji poličku, streak i historii seznamky z našeho serveru. Tento krok nelze vzít zpět."
+                        <Label Text="{x:Static strings:AppResources.Settings_MyDataText}"
                                Style="{StaticResource SmallMuted}" />
-                        <Button Text="Smazat má data ze serveru"
+                        <Button Text="{x:Static strings:AppResources.Settings_DeleteData}"
                                 Style="{StaticResource DangerButton}"
                                 AutomationId="DeleteData"
                                 Clicked="OnDeleteDataClicked" />
@@ -102,12 +103,12 @@
                 </Border>
 
                 <!-- Zdroje dat -->
-                <Label Text="Zdroje dat a obálek" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
+                <Label Text="{x:Static strings:AppResources.Settings_Sources}" Style="{StaticResource KickerAccent}" Margin="0,0,0,10" />
                 <VerticalStackLayout Spacing="6" Margin="0,0,0,32">
-                    <Label Text="Kosmas a Euromedia (primární data a obálky)" Style="{StaticResource SmallMuted}" />
-                    <Label Text="Národní knihovna ČR (bibliografická data)" Style="{StaticResource SmallMuted}" />
-                    <Label Text="ObalkyKnih.cz (náhledy obálek)" Style="{StaticResource SmallMuted}" />
-                    <Label Text="Google Books API a OpenLibrary (doplňkové obálky)" Style="{StaticResource SmallMuted}" />
+                    <Label Text="{x:Static strings:AppResources.Settings_Source1}" Style="{StaticResource SmallMuted}" />
+                    <Label Text="{x:Static strings:AppResources.Settings_Source2}" Style="{StaticResource SmallMuted}" />
+                    <Label Text="{x:Static strings:AppResources.Settings_Source3}" Style="{StaticResource SmallMuted}" />
+                    <Label Text="{x:Static strings:AppResources.Settings_Source4}" Style="{StaticResource SmallMuted}" />
                 </VerticalStackLayout>
 
                 <!-- Patička -->
@@ -116,7 +117,7 @@
                 <Label FontFamily="BricolageBold" FontSize="20">
                     <Label.FormattedText>
                         <FormattedString>
-                            <Span Text="sedni si, čti, buď vidět" FontFamily="BricolageBold" FontSize="20"
+                            <Span Text="{x:Static strings:AppResources.Settings_Slogan}" FontFamily="BricolageBold" FontSize="20"
                                   TextColor="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}" />
                             <Span Text="." FontFamily="BricolageBold" FontSize="20"
                                   TextColor="{AppThemeBinding Light={StaticResource AccentInkLight}, Dark={StaticResource AccentInkDark}}" />

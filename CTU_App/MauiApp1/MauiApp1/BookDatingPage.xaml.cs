@@ -3,6 +3,7 @@ using CtuApp.Models;
 using CtuApp.Services;
 using CtuApp.Controls;
 using System.Text.Json;
+using CtuApp.Resources.Strings;
 
 namespace CtuApp;
 
@@ -131,7 +132,7 @@ public partial class BookDatingPage : TabRootPage
             if (books == null || !books.Any())
             {
                 transaction.Status = SpanStatus.Ok;
-                ShowEmptyState("Nelze se spojit se serverem. Zkontroluj připojení k internetu, nebo to zkus za chvíli (možná právě probíhá údržba).");
+                ShowEmptyState(AppResources.Common_ServerUnreachable);
                 return;
             }
 
@@ -142,7 +143,7 @@ public partial class BookDatingPage : TabRootPage
             {
                 _isBatchLoaded = true;
                 transaction.Status = SpanStatus.Ok;
-                ShowEmptyState("Z této várky už jsi všechno viděl. Zkus kliknout na Refresh znovu.");
+                ShowEmptyState(AppResources.Dating_BatchSeen);
                 return;
             }
 
@@ -157,7 +158,7 @@ public partial class BookDatingPage : TabRootPage
         catch (Exception ex)
         {
             transaction.Status = SpanStatus.InternalError;
-            ShowEmptyState($"Chyba: {ex.Message}");
+            ShowEmptyState(string.Format(AppResources.Dating_ErrorFormat, ex.Message));
         }
         finally
         {
@@ -175,7 +176,7 @@ public partial class BookDatingPage : TabRootPage
             SwipeActions.IsVisible = false;
 
             if (alertMessage != null)
-                await DisplayAlert("Info", alertMessage, "OK");
+                await DisplayAlert(AppResources.Common_Info, alertMessage, AppResources.Common_Ok);
         });
     }
 
@@ -403,7 +404,7 @@ public partial class BookDatingPage : TabRootPage
         };
         likeInnerBorder.Content = new Label
         {
-            Text = "CHCI ČÍST.",
+            Text = AppResources.Dating_StampLike,
             FontFamily = "BricolageBold",
             FontSize = 34,
             TextColor = Theme.Fixed("OnAccent"),
@@ -435,7 +436,7 @@ public partial class BookDatingPage : TabRootPage
         };
         nopeInnerBorder.Content = new Label
         {
-            Text = "ZAHODIT.",
+            Text = AppResources.Dating_StampNope,
             FontFamily = "BricolageBold",
             FontSize = 34,
             TextColor = Colors.White,

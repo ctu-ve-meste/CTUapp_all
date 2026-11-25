@@ -12,11 +12,259 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="BookDetail_About" xml:space="preserve">
+    <value>O čem je tato kniha?</value>
+  </data>
+  <data name="BookDetail_CoverDescription" xml:space="preserve">
+    <value>Obálka knihy</value>
+  </data>
+  <data name="BookDetail_IsbnFormat" xml:space="preserve">
+    <value>ISBN: {0}</value>
+  </data>
+  <data name="BookDetail_PublisherFormat" xml:space="preserve">
+    <value>Vydavatel: {0}</value>
+  </data>
+  <data name="BookDetail_RemoveTitle" xml:space="preserve">
+    <value>Odstranit knihu z poličky?</value>
+  </data>
+  <data name="BookDetail_SaveFailed" xml:space="preserve">
+    <value>Něco se pokazilo při ukládání.</value>
+  </data>
+  <data name="BookDetail_StatusLabel" xml:space="preserve">
+    <value>Stav v poličce</value>
+  </data>
+  <data name="BookDetail_StatusUpdated" xml:space="preserve">
+    <value>Status knihy byl aktualizován.</value>
+  </data>
+  <data name="BookDetail_Title" xml:space="preserve">
+    <value>Detail knihy</value>
+  </data>
+  <data name="Common_AppName" xml:space="preserve">
+    <value>Čtu ve městě</value>
+  </data>
+  <data name="Common_Back" xml:space="preserve">
+    <value>Zpět</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Zrušit</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Zavřít</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Smazat</value>
+  </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>Chyba</value>
+  </data>
+  <data name="Common_Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="Common_NoInternetText" xml:space="preserve">
+    <value>Aplikace momentálně nemá přístup k internetu. Jakmile se připojíte, potřebná data se stáhnou automaticky na pozadí.</value>
+  </data>
+  <data name="Common_NoInternetTitle" xml:space="preserve">
+    <value>Bez připojení</value>
+  </data>
   <data name="Common_Ok" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="Common_PrivacyPolicy" xml:space="preserve">
+    <value>Zásady ochrany osobních údajů</value>
+  </data>
   <data name="Common_Retry" xml:space="preserve">
     <value>Zkusit znovu</value>
+  </data>
+  <data name="Common_Selected" xml:space="preserve">
+    <value>vybráno</value>
+  </data>
+  <data name="Common_ServerUnreachable" xml:space="preserve">
+    <value>Nelze se spojit se serverem. Zkontroluj připojení k internetu, nebo to zkus za chvíli (možná právě probíhá údržba).</value>
+  </data>
+  <data name="Common_Settings" xml:space="preserve">
+    <value>Nastavení</value>
+  </data>
+  <data name="Common_StatusRead" xml:space="preserve">
+    <value>Přečteno</value>
+  </data>
+  <data name="Common_StatusReading" xml:space="preserve">
+    <value>Právě čtu</value>
+  </data>
+  <data name="Common_StatusRemove" xml:space="preserve">
+    <value>Odstranit z poličky</value>
+  </data>
+  <data name="Common_StatusWantToRead" xml:space="preserve">
+    <value>Chci číst</value>
+  </data>
+  <data name="Common_Terms" xml:space="preserve">
+    <value>Podmínky použití</value>
+  </data>
+  <data name="Common_TutorialDismiss" xml:space="preserve">
+    <value>Rozumím</value>
+  </data>
+  <data name="Common_UnknownAuthor" xml:space="preserve">
+    <value>Neznámý autor</value>
+  </data>
+  <data name="Consent_Agree" xml:space="preserve">
+    <value>Souhlasím a pokračovat</value>
+  </data>
+  <data name="Consent_Confirm" xml:space="preserve">
+    <value>Kliknutím na tlačítko potvrzujete, že jste si oba dokumenty přečetli a souhlasíte s nimi.</value>
+  </data>
+  <data name="Consent_Kicker" xml:space="preserve">
+    <value>Vítejte v aplikaci</value>
+  </data>
+  <data name="Consent_LogoDescription" xml:space="preserve">
+    <value>Čtu ve městě, opravdu čtenářský festival, 4. ročník</value>
+  </data>
+  <data name="Consent_Text" xml:space="preserve">
+    <value>Vaše data jsou vždy anonymní a nikdy nejsou sdílena s třetími stranami. Slouží výhradně k provozu vaší osobní poličky a čtenářského streaku.</value>
+  </data>
+  <data name="Consent_Title" xml:space="preserve">
+    <value>Než začnete, potřebujeme váš souhlas</value>
+  </data>
+  <data name="Dating_BatchSeen" xml:space="preserve">
+    <value>Z této várky už jsi všechno viděl. Zkus kliknout na Refresh znovu.</value>
+  </data>
+  <data name="Dating_EmptyText" xml:space="preserve">
+    <value>Vrať se zítra pro novou dávku, nebo načti novou várku tlačítkem obnovit nahoře.</value>
+  </data>
+  <data name="Dating_EmptyTitle" xml:space="preserve">
+    <value>Pro dnešek vyčerpáno</value>
+  </data>
+  <data name="Dating_ErrorFormat" xml:space="preserve">
+    <value>Chyba: {0}</value>
+  </data>
+  <data name="Dating_LikeDescription" xml:space="preserve">
+    <value>Chci číst: přidat do poličky</value>
+  </data>
+  <data name="Dating_NopeDescription" xml:space="preserve">
+    <value>Zahodit knihu</value>
+  </data>
+  <data name="Dating_Refresh" xml:space="preserve">
+    <value>Načíst novou várku knih</value>
+  </data>
+  <data name="Dating_StampLike" xml:space="preserve">
+    <value>CHCI ČÍST.</value>
+  </data>
+  <data name="Dating_StampNope" xml:space="preserve">
+    <value>ZAHODIT.</value>
+  </data>
+  <data name="Dating_Title" xml:space="preserve">
+    <value>Dnešní rande</value>
+  </data>
+  <data name="Dating_TutorialLike" xml:space="preserve">
+    <value>CHCI ČÍST →</value>
+  </data>
+  <data name="Dating_TutorialNope" xml:space="preserve">
+    <value>← ZAHODIT</value>
+  </data>
+  <data name="Dating_TutorialText" xml:space="preserve">
+    <value>Knihy, které chceš číst, přidáme rovnou do tvého seznamu. Kliknutím na obálku zobrazíš podrobnější popis knihy.</value>
+  </data>
+  <data name="Dating_TutorialTitle" xml:space="preserve">
+    <value>Přejetím doleva nebo doprava objevuj knihy</value>
+  </data>
+  <data name="Diary_CriticalText" xml:space="preserve">
+    <value>Nemáš žádné kapky vody. Pokud dnes nic nepřečteš, tvůj streak nenávratně končí.</value>
+  </data>
+  <data name="Diary_CriticalTitle" xml:space="preserve">
+    <value>Kritický stav!</value>
+  </data>
+  <data name="Diary_DayNames" xml:space="preserve">
+    <value>Po;Út;St;Čt;Pá;So;Ne</value>
+    <comment>Zkratky dnů od pondělí oddělené středníkem (7 položek)</comment>
+  </data>
+  <data name="Diary_DropFew" xml:space="preserve">
+    <value>kapky</value>
+  </data>
+  <data name="Diary_DropMany" xml:space="preserve">
+    <value>kapek</value>
+  </data>
+  <data name="Diary_DropOne" xml:space="preserve">
+    <value>kapka</value>
+  </data>
+  <data name="Diary_DropsDescription" xml:space="preserve">
+    <value>Záchranné kapky</value>
+  </data>
+  <data name="Diary_FuseBurning" xml:space="preserve">
+    <value>Oheň dohoří o půlnoci. Přečti si dnes aspoň kousek.</value>
+  </data>
+  <data name="Diary_FuseSafe" xml:space="preserve">
+    <value>Dnes máš přečteno. Oheň je v bezpečí.</value>
+  </data>
+  <data name="Diary_LegendRead" xml:space="preserve">
+    <value>přečteno</value>
+  </data>
+  <data name="Diary_LegendSaved" xml:space="preserve">
+    <value>zachráněno kapkou</value>
+  </data>
+  <data name="Diary_LegendToday" xml:space="preserve">
+    <value>dnes</value>
+  </data>
+  <data name="Diary_MonthNames" xml:space="preserve">
+    <value>Leden;Únor;Březen;Duben;Květen;Červen;Červenec;Srpen;Září;Říjen;Listopad;Prosinec</value>
+    <comment>Názvy měsíců oddělené středníkem (12 položek)</comment>
+  </data>
+  <data name="Diary_NetworkErrorText" xml:space="preserve">
+    <value>Nepodařilo se spojit se serverem. Zkontroluj připojení a zkus to znovu.</value>
+  </data>
+  <data name="Diary_NetworkErrorTitle" xml:space="preserve">
+    <value>Chyba sítě</value>
+  </data>
+  <data name="Diary_NextMonth" xml:space="preserve">
+    <value>Další měsíc</value>
+  </data>
+  <data name="Diary_PrevMonth" xml:space="preserve">
+    <value>Předchozí měsíc</value>
+  </data>
+  <data name="Diary_ReadButton" xml:space="preserve">
+    <value>Čtu</value>
+  </data>
+  <data name="Diary_ReadDone" xml:space="preserve">
+    <value>Přečteno!</value>
+  </data>
+  <data name="Diary_ReminderText" xml:space="preserve">
+    <value>Plameny se blíží! Přečti si aspoň kousek, ať tvé úsilí nelehne popelem.</value>
+  </data>
+  <data name="Diary_ReminderTitle" xml:space="preserve">
+    <value>Cítíš ten kouř?</value>
+  </data>
+  <data name="Diary_Sending" xml:space="preserve">
+    <value>Odesílám…</value>
+  </data>
+  <data name="Diary_StreakFew" xml:space="preserve">
+    <value>dny v řadě</value>
+  </data>
+  <data name="Diary_StreakMany" xml:space="preserve">
+    <value>dní v řadě</value>
+  </data>
+  <data name="Diary_StreakOne" xml:space="preserve">
+    <value>den v řadě</value>
+  </data>
+  <data name="Diary_Title" xml:space="preserve">
+    <value>Tvoje čtení</value>
+  </data>
+  <data name="Diary_TutorialNote" xml:space="preserve">
+    <value>Další kapku získáš za každých 50 dní v kuse.</value>
+  </data>
+  <data name="Diary_TutorialText" xml:space="preserve">
+    <value>Každý den si něco přečti a klikni na „Čtu“. Pokud vynecháš, plameny uhasí záchranná kapka vody (pokud nějakou máš).</value>
+  </data>
+  <data name="Diary_TutorialTitle" xml:space="preserve">
+    <value>Udržuj oheň naživu</value>
+  </data>
+  <data name="Events_ClusterFormat" xml:space="preserve">
+    <value>{0} akcí</value>
+  </data>
+  <data name="Events_CountFewFormat" xml:space="preserve">
+    <value>Zobrazeny {0} akce</value>
+  </data>
+  <data name="Events_CountManyFormat" xml:space="preserve">
+    <value>Zobrazeno {0} akcí</value>
+  </data>
+  <data name="Events_CountOne" xml:space="preserve">
+    <value>Zobrazena 1 akce</value>
   </data>
   <data name="Events_FilterEmptyText" xml:space="preserve">
     <value>Pro zvolené filtry teď nemáme žádnou akci. Zkus zapnout jiný ročník.</value>
@@ -30,6 +278,18 @@
   <data name="Events_LoadFailedTitle" xml:space="preserve">
     <value>Akce se nenačetly</value>
   </data>
+  <data name="Events_ModeList" xml:space="preserve">
+    <value>Seznam</value>
+  </data>
+  <data name="Events_ModeMap" xml:space="preserve">
+    <value>Mapa</value>
+  </data>
+  <data name="Events_MoreInfo" xml:space="preserve">
+    <value>Více informací →</value>
+  </data>
+  <data name="Events_Navigate" xml:space="preserve">
+    <value>Navigovat k akci</value>
+  </data>
   <data name="Events_NoneText" xml:space="preserve">
     <value>Na serveru teď nejsou žádné akce. Podívej se sem později.</value>
   </data>
@@ -39,11 +299,190 @@
   <data name="Events_SheetClose" xml:space="preserve">
     <value>Zavřít detail akce</value>
   </data>
+  <data name="Events_StatusInHoursFormat" xml:space="preserve">
+    <value>ZA {0} H {1} M</value>
+  </data>
+  <data name="Events_StatusInMinutesFormat" xml:space="preserve">
+    <value>ZA {0} MIN</value>
+  </data>
+  <data name="Events_StatusLive" xml:space="preserve">
+    <value>PRÁVĚ PROBÍHÁ</value>
+  </data>
+  <data name="Events_StatusPast" xml:space="preserve">
+    <value>PROBĚHLO</value>
+  </data>
+  <data name="Events_StatusTomorrow" xml:space="preserve">
+    <value>ZÍTRA</value>
+  </data>
+  <data name="Events_TutorialText" xml:space="preserve">
+    <value>Filtruj akce podle ročníku v liště nahoře. Kliknutím na špendlík (nebo na akci v seznamu) si zobrazíš detaily události a překlikneš se na web.</value>
+  </data>
+  <data name="Events_TutorialTitle" xml:space="preserve">
+    <value>Zjisti, co se děje</value>
+  </data>
+  <data name="Events_YearTagFormat" xml:space="preserve">
+    <value>{0}. ročník</value>
+  </data>
+  <data name="Notif_ChannelDescription" xml:space="preserve">
+    <value>Oznámení o festivalech a akcích</value>
+  </data>
+  <data name="Notif_ChannelName" xml:space="preserve">
+    <value>Obecná oznámení</value>
+  </data>
+  <data name="Notif_DefaultTitle" xml:space="preserve">
+    <value>CtuApp</value>
+  </data>
+  <data name="Settings_Appearance" xml:space="preserve">
+    <value>Vzhled</value>
+  </data>
+  <data name="Settings_Copied" xml:space="preserve">
+    <value>Zkopírováno do schránky</value>
+  </data>
+  <data name="Settings_Copy" xml:space="preserve">
+    <value>Kopírovat</value>
+  </data>
+  <data name="Settings_DeleteConfirm" xml:space="preserve">
+    <value>Ano, smazat</value>
+  </data>
+  <data name="Settings_DeleteData" xml:space="preserve">
+    <value>Smazat má data ze serveru</value>
+  </data>
+  <data name="Settings_DeletedText" xml:space="preserve">
+    <value>Vaše data byla úspěšně smazána ze serveru. Aplikace se nyní restartuje/ukončí.</value>
+  </data>
+  <data name="Settings_DeletedTitle" xml:space="preserve">
+    <value>Smazáno</value>
+  </data>
+  <data name="Settings_DeleteFailed" xml:space="preserve">
+    <value>Nepodařilo se smazat data. Zkontrolujte připojení k internetu.</value>
+  </data>
+  <data name="Settings_DeleteText" xml:space="preserve">
+    <value>Opravdu chcete trvale smazat svou poličku a historii seznamky z našeho serveru? Tento krok nelze vzít zpět.</value>
+  </data>
+  <data name="Settings_DeleteTitle" xml:space="preserve">
+    <value>Smazat data?</value>
+  </data>
+  <data name="Settings_DeviceId" xml:space="preserve">
+    <value>Device ID</value>
+  </data>
+  <data name="Settings_DeviceIdCopiedFormat" xml:space="preserve">
+    <value>{0}
+
+(Zkopírováno do schránky)</value>
+  </data>
+  <data name="Settings_DeviceIdTitle" xml:space="preserve">
+    <value>ID zařízení</value>
+  </data>
+  <data name="Settings_Diagnostics" xml:space="preserve">
+    <value>Diagnostika</value>
+  </data>
+  <data name="Settings_EmailNotFoundFormat" xml:space="preserve">
+    <value>Nepodařilo se otevřít e-mail. Adresa {0} byla zkopírována do schránky.</value>
+  </data>
+  <data name="Settings_EmailNotFoundTitle" xml:space="preserve">
+    <value>E-mail nebyl nalezen</value>
+  </data>
+  <data name="Settings_Heading" xml:space="preserve">
+    <value>Aplikace</value>
+  </data>
+  <data name="Settings_IdNotLoaded" xml:space="preserve">
+    <value>ID zatím není načteno, zkus to za chvíli.</value>
+  </data>
+  <data name="Settings_Info" xml:space="preserve">
+    <value>Informace</value>
+  </data>
+  <data name="Settings_MyData" xml:space="preserve">
+    <value>Moje data</value>
+  </data>
+  <data name="Settings_MyDataText" xml:space="preserve">
+    <value>Smaže tvoji poličku, streak i historii seznamky z našeho serveru. Tento krok nelze vzít zpět.</value>
+  </data>
+  <data name="Settings_ShowDeviceId" xml:space="preserve">
+    <value>Zobrazit ID zařízení</value>
+  </data>
+  <data name="Settings_Slogan" xml:space="preserve">
+    <value>sedni si, čti, buď vidět</value>
+  </data>
+  <data name="Settings_Source1" xml:space="preserve">
+    <value>Kosmas a Euromedia (primární data a obálky)</value>
+  </data>
+  <data name="Settings_Source2" xml:space="preserve">
+    <value>Národní knihovna ČR (bibliografická data)</value>
+  </data>
+  <data name="Settings_Source3" xml:space="preserve">
+    <value>ObalkyKnih.cz (náhledy obálek)</value>
+  </data>
+  <data name="Settings_Source4" xml:space="preserve">
+    <value>Google Books API a OpenLibrary (doplňkové obálky)</value>
+  </data>
+  <data name="Settings_Sources" xml:space="preserve">
+    <value>Zdroje dat a obálek</value>
+  </data>
+  <data name="Settings_Support" xml:space="preserve">
+    <value>Kontaktovat podporu</value>
+  </data>
+  <data name="Settings_SupportBodyFormat" xml:space="preserve">
+    <value>
+
+
+--- Pro technickou podporu nemazat ---
+Device ID: {0}
+Device JWT: {1}
+Verze OS: {2}</value>
+  </data>
+  <data name="Settings_SupportSubject" xml:space="preserve">
+    <value>Podpora aplikace: Čtu ve městě</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Motiv</value>
+  </data>
+  <data name="Settings_ThemeAuto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Tmavý</value>
+  </data>
+  <data name="Settings_ThemeHint" xml:space="preserve">
+    <value>Auto se řídí nastavením telefonu.</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Světlý</value>
+  </data>
+  <data name="Settings_UnexpectedErrorFormat" xml:space="preserve">
+    <value>Došlo k neočekávané chybě: {0}</value>
+  </data>
+  <data name="Settings_UnknownId" xml:space="preserve">
+    <value>Neznámé</value>
+  </data>
+  <data name="Settings_UnknownToken" xml:space="preserve">
+    <value>Neznámé ID</value>
+  </data>
+  <data name="Settings_VersionFormat" xml:space="preserve">
+    <value>Verze {0}</value>
+  </data>
+  <data name="Shelf_AddButton" xml:space="preserve">
+    <value>+ Přidat</value>
+  </data>
+  <data name="Shelf_AlreadyOnShelf" xml:space="preserve">
+    <value>Hledané knihy už máš v poličce nahoře</value>
+  </data>
+  <data name="Shelf_DeleteFailed" xml:space="preserve">
+    <value>Nepodařilo se smazat knihu ze serveru.</value>
+  </data>
+  <data name="Shelf_DeleteText" xml:space="preserve">
+    <value>Opravdu chceš tuto knihu trvale odstranit z poličky?</value>
+  </data>
+  <data name="Shelf_DeleteTitle" xml:space="preserve">
+    <value>Smazat knihu?</value>
+  </data>
   <data name="Shelf_EmptyText" xml:space="preserve">
     <value>Najdi knihu ve vyhledávání nahoře, nebo si nějakou vyber v Seznamce.</value>
   </data>
   <data name="Shelf_EmptyTitle" xml:space="preserve">
     <value>Polička je zatím prázdná</value>
+  </data>
+  <data name="Shelf_FilterAll" xml:space="preserve">
+    <value>Vše</value>
   </data>
   <data name="Shelf_FilterEmptyText" xml:space="preserve">
     <value>V tomhle filtru nemáš žádnou knihu. Zkus jiný filtr.</value>
@@ -51,10 +490,77 @@
   <data name="Shelf_FilterEmptyTitle" xml:space="preserve">
     <value>Tady zatím nic není</value>
   </data>
+  <data name="Shelf_FilterReading" xml:space="preserve">
+    <value>Čtu</value>
+  </data>
+  <data name="Shelf_FromDatabase" xml:space="preserve">
+    <value>Z databáze</value>
+  </data>
   <data name="Shelf_LoadFailedText" xml:space="preserve">
     <value>Nepodařilo se spojit se serverem. Zkontroluj připojení k internetu, nebo to zkus za chvíli.</value>
   </data>
   <data name="Shelf_LoadFailedTitle" xml:space="preserve">
     <value>Polička se nenačetla</value>
+  </data>
+  <data name="Shelf_NotFoundWildcardTip" xml:space="preserve">
+    <value>Kniha nenalezena.
+Tip: Znaky '%' a '_' jsou při vyhledávání ignorovány, zkuste to bez nich.</value>
+  </data>
+  <data name="Shelf_NotInDatabase" xml:space="preserve">
+    <value>Tato kniha není v databázi.</value>
+  </data>
+  <data name="Shelf_QueryTooLong" xml:space="preserve">
+    <value>Hledaný výraz je příliš dlouhý (maximum je 100 znaků).</value>
+  </data>
+  <data name="Shelf_QueryWildcardsOnly" xml:space="preserve">
+    <value>Zadejte konkrétní název. Znaky '%' a '_' slouží v databázi jako zástupné a nelze vyhledávat pouze pomocí nich.</value>
+  </data>
+  <data name="Shelf_ReportedTextFormat" xml:space="preserve">
+    <value>Díky, knihu „{0}“ prověříme a pokusíme se ji doplnit.</value>
+  </data>
+  <data name="Shelf_ReportedTitle" xml:space="preserve">
+    <value>Nahlášeno</value>
+  </data>
+  <data name="Shelf_ReportFailed" xml:space="preserve">
+    <value>Nepodařilo se odeslat hlášení. Zkontrolujte připojení k internetu.</value>
+  </data>
+  <data name="Shelf_ReportMissing" xml:space="preserve">
+    <value>Nahlásit chybějící knihu</value>
+  </data>
+  <data name="Shelf_SavedBooks" xml:space="preserve">
+    <value>Uložené knihy</value>
+  </data>
+  <data name="Shelf_SearchDescription" xml:space="preserve">
+    <value>Hledat knihu</value>
+  </data>
+  <data name="Shelf_SearchPlaceholder" xml:space="preserve">
+    <value>Hledej v poličce nebo v databázi…</value>
+  </data>
+  <data name="Shelf_StatusPickerTitle" xml:space="preserve">
+    <value>Stav knihy</value>
+  </data>
+  <data name="Shelf_StatusSaveFailed" xml:space="preserve">
+    <value>Nepodařilo se uložit status.</value>
+  </data>
+  <data name="Shelf_Title" xml:space="preserve">
+    <value>Moje knihy</value>
+  </data>
+  <data name="Shelf_TutorialText" xml:space="preserve">
+    <value>Vyhledávej v knihách, které už máš přidané. Pokud hledáš novou knihu, stačí napsat její název. Kliknutím na knihu zobrazíš její detail.</value>
+  </data>
+  <data name="Shelf_TutorialTitle" xml:space="preserve">
+    <value>Tvoje polička a databáze</value>
+  </data>
+  <data name="Tab_Dating" xml:space="preserve">
+    <value>Seznamka</value>
+  </data>
+  <data name="Tab_Diary" xml:space="preserve">
+    <value>Deník</value>
+  </data>
+  <data name="Tab_Events" xml:space="preserve">
+    <value>Akce</value>
+  </data>
+  <data name="Tab_Shelf" xml:space="preserve">
+    <value>Polička</value>
   </data>
 </root>

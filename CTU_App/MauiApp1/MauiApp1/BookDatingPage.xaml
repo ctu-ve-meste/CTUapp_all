@@ -3,26 +3,27 @@
      Tlačítka ✕ / ♥ pod kartou dělají totéž (alternativa ke gestu). Ťuknutí na kartu = detail knihy. -->
 <controls:TabRootPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:strings="clr-namespace:CtuApp.Resources.Strings"
                       xmlns:controls="clr-namespace:CtuApp.Controls"
                       xmlns:maui="clr-namespace:Microsoft.Maui.Controls;assembly=Microsoft.Maui.Controls"
                       x:Class="CtuApp.BookDatingPage"
-                      Title="Seznamka"
+                      Title="{x:Static strings:AppResources.Tab_Dating}"
                       ActiveTab="2">
 
     <controls:TabRootPage.Tutorial>
         <controls:TutorialOverlay x:Name="TutorialOverlay"
                                   Icon="{StaticResource IcHeart}"
-                                  Kicker="Seznamka"
-                                  Title="Přejetím doleva nebo doprava objevuj knihy"
-                                  Text="Knihy, které chceš číst, přidáme rovnou do tvého seznamu. Kliknutím na obálku zobrazíš podrobnější popis knihy."
+                                  Kicker="{x:Static strings:AppResources.Tab_Dating}"
+                                  Title="{x:Static strings:AppResources.Dating_TutorialTitle}"
+                                  Text="{x:Static strings:AppResources.Dating_TutorialText}"
                                   Dismissed="OnTutorialDismissed">
             <controls:TutorialOverlay.Extra>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,0,0">
                     <Border Grid.Column="0" StrokeShape="RoundRectangle 22" Stroke="{StaticResource White}" StrokeThickness="2" Padding="12,10">
-                        <Label Text="← ZAHODIT" FontFamily="BricolageBold" FontSize="15" CharacterSpacing="1.5" TextColor="{StaticResource White}" HorizontalOptions="Center" />
+                        <Label Text="{x:Static strings:AppResources.Dating_TutorialNope}" FontFamily="BricolageBold" FontSize="15" CharacterSpacing="1.5" TextColor="{StaticResource White}" HorizontalOptions="Center" />
                     </Border>
                     <Border Grid.Column="1" StrokeShape="RoundRectangle 22" StrokeThickness="0" BackgroundColor="{StaticResource Accent}" Padding="12,10">
-                        <Label Text="CHCI ČÍST →" FontFamily="BricolageBold" FontSize="15" CharacterSpacing="1.5" TextColor="{StaticResource OnAccent}" HorizontalOptions="Center" />
+                        <Label Text="{x:Static strings:AppResources.Dating_TutorialLike}" FontFamily="BricolageBold" FontSize="15" CharacterSpacing="1.5" TextColor="{StaticResource OnAccent}" HorizontalOptions="Center" />
                     </Border>
                 </Grid>
             </controls:TutorialOverlay.Extra>
@@ -36,12 +37,12 @@
                 <controls:AppHeader.Trailing>
                     <controls:IconButton x:Name="RefreshButton"
                                          Icon="{StaticResource IcRefresh}"
-                                         Description="Načíst novou várku knih"
+                                         Description="{x:Static strings:AppResources.Dating_Refresh}"
                                          AutomationId="DatingRefresh"
                                          Clicked="OnRefreshBooksClicked" />
                 </controls:AppHeader.Trailing>
             </controls:AppHeader>
-            <controls:SectionHeading Kicker="Seznamka" Title="Dnešní rande" TitleSize="30" Margin="20,4,20,0" />
+            <controls:SectionHeading Kicker="{x:Static strings:AppResources.Tab_Dating}" Title="{x:Static strings:AppResources.Dating_Title}" TitleSize="30" Margin="20,4,20,0" />
         </VerticalStackLayout>
 
         <!-- Karty -->
@@ -57,8 +58,8 @@
             <controls:EmptyState x:Name="EmptyStateView"
                                  IsVisible="False"
                                  VerticalOptions="Center"
-                                 Title="Pro dnešek vyčerpáno"
-                                 Text="Vrať se zítra pro novou dávku, nebo načti novou várku tlačítkem obnovit nahoře."
+                                 Title="{x:Static strings:AppResources.Dating_EmptyTitle}"
+                                 Text="{x:Static strings:AppResources.Dating_EmptyText}"
                                  ZIndex="0" />
 
             <Grid x:Name="CardStackGrid" ZIndex="2" maui:HandlerProperties.DisconnectPolicy="Automatic" />
@@ -68,7 +69,7 @@
         <HorizontalStackLayout x:Name="SwipeActions" Grid.Row="2" IsVisible="False" Spacing="32" HorizontalOptions="Center" Margin="0,0,0,16">
             <Border StrokeShape="Ellipse" WidthRequest="64" HeightRequest="64" StrokeThickness="2"
                     Stroke="{AppThemeBinding Light={StaticResource InkLight}, Dark={StaticResource InkDark}}"
-                    SemanticProperties.Description="Zahodit knihu" AutomationId="DatingNope">
+                    SemanticProperties.Description="{x:Static strings:AppResources.Dating_NopeDescription}" AutomationId="DatingNope">
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnNopeTapped" />
                 </Border.GestureRecognizers>
@@ -78,7 +79,7 @@
                     BackgroundColor="{StaticResource Accent}"
                     Stroke="{AppThemeBinding Light={StaticResource AccentEdgeLight}, Dark={StaticResource AccentEdgeDark}}"
                     StrokeThickness="{AppThemeBinding Light=1.5, Dark=0}"
-                    SemanticProperties.Description="Chci číst: přidat do poličky" AutomationId="DatingLike">
+                    SemanticProperties.Description="{x:Static strings:AppResources.Dating_LikeDescription}" AutomationId="DatingLike">
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnLikeTapped" />
                 </Border.GestureRecognizers>

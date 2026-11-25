@@ -1,5 +1,6 @@
 using CtuApp.Services;
 using Microsoft.Maui.Controls.Shapes;
+using CtuApp.Resources.Strings;
 
 namespace CtuApp.Controls;
 
@@ -11,10 +12,10 @@ public class BottomTabBar : ContentView
 {
     private static readonly (string Route, string Label, string Icon)[] Tabs =
     [
-        ("//Denik", "Deník", "IcDiary"),
-        ("//Policka", "Polička", "IcShelf"),
-        ("//Seznamka", "Seznamka", "IcHeart"),
-        ("//Akce", "Akce", "IcPin"),
+        ("//Denik", AppResources.Tab_Diary, "IcDiary"),
+        ("//Policka", AppResources.Tab_Shelf, "IcShelf"),
+        ("//Seznamka", AppResources.Tab_Dating, "IcHeart"),
+        ("//Akce", AppResources.Tab_Events, "IcPin"),
     ];
 
     public static readonly BindableProperty ActiveTabProperty =
