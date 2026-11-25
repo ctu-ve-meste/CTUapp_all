@@ -108,6 +108,10 @@ public partial class App : Application
             Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
             return;
         }
+
+        // Registrace zařízení (JWT + FCM token) při startu: aplikace se po obnovení poslední záložky
+        // nemusí otevřít na Deníku, kde se dosud spouštěla. Běží na pozadí, nic neblokuje.
+        _ = _deviceRegistrationService.EnsureRegisteredAsync();
     }
 
     protected override void OnResume()

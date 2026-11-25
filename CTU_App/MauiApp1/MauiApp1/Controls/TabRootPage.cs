@@ -33,4 +33,13 @@ public class TabRootPage : ContentPage
         if (Application.Current!.Resources.TryGetValue("TabPageTemplate", out var t) && t is ControlTemplate template)
             ControlTemplate = template;
     }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+
+        // Zapamatovat poslední záložku pro studený start (AppShell.RestoreLastTab)
+        if (ActiveTab >= 0 && ActiveTab < AppShell.TabRoutes.Length)
+            Preferences.Set(AppShell.LastTabRouteKey, AppShell.TabRoutes[ActiveTab]);
+    }
 }
