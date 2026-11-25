@@ -337,7 +337,15 @@ public partial class MapPage : TabRootPage
         {
             return;
         }
-        await LoadEventsAsync(force: false);
+        try
+        {
+            await LoadEventsAsync(force: false);
+        }
+        catch (Exception ex)
+        {
+            // async void: chyba načtení nesmí ukončit aplikaci
+            CrashLog.Write("MapPage.LoadEvents", ex);
+        }
     }
 
     // ── Načtení akcí a filtrů (s cache, bod 11) ─────────────────────────────

@@ -92,6 +92,7 @@ public partial class MojeKnihyPage : TabRootPage
     private void ShowShelf(List<Models.Book> books)
     {
         _shelfLoaded = true;
+        _shelfLoadFailed = false;
         _allMyBooks = books;
         if (string.IsNullOrWhiteSpace(BookSearchEntry.Text))
             ApplyFilter(_activeFilterIndex);
