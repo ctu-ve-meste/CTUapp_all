@@ -80,8 +80,8 @@ dotnet ef database update
 
 ### Požadavky
 
-- .NET 8 SDK s workloadem MAUI (`dotnet workload install maui`)
-- Visual Studio 2022 (17.8+) s komponentou „.NET Multi-platform App UI development“, nebo Visual Studio Code s MAUI rozšířením
+- .NET 10 SDK s workloadem MAUI pro Android (`dotnet workload install maui-android`); projekt cílí na `net10.0-android36.0` (MAUI 10.0.110)
+- Visual Studio 2026 (nebo aktuální Visual Studio 2022 s podporou .NET 10) s komponentou „.NET Multi-platform App UI development“, nebo Visual Studio Code s MAUI rozšířením
 - Pro Android build: Android SDK (instaluje se automaticky s workloadem)
 
 ### Nastavení proměnných a klíčů
@@ -109,7 +109,14 @@ Do zkopírovaných souborů (`Secrets.cs`, `secrets.xml`, `google-services.json`
 - **Google Maps API klíč** – z [Google Cloud Console](https://console.cloud.google.com/) (povolené Maps SDK for Android)
 - **Firebase konfigurace** – stažením `google-services.json` z Firebase Console pro daný Android projekt (`com.companyname.CtuApp`)
 
-Všechny tři soubory jsou v `.gitignore` a nesmí se commitovat.
+Všechny tři soubory jsou v `.gitignore` a nesmí se commitovat. Aplikace se spustí i bez nich (bez map, push notifikací a Sentry) –
+chybějící `google-services.json` ani zástupný Sentry DSN start neshodí.
+
+V GitHub Actions (`.github/workflows/android-apk.yml`) se soubory vytvoří z repozitářových secrets uložených jako base64
+celého souboru: `CTU_SECRETS_XML_B64`, `CTU_GOOGLE_SERVICES_JSON_B64`, `CTU_SECRETS_CS_B64` (volitelně podpis:
+`CTU_KEYSTORE_B64`, `CTU_KEYSTORE_PASSWORD`, `CTU_KEY_ALIAS`, `CTU_KEY_PASSWORD`). Base64 vyrobíš příkazem
+`base64 -w0 soubor` (Linux), `base64 -i soubor` (macOS) nebo v PowerShellu
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("soubor"))`.
 
 ### Adresa backendu
 
@@ -119,10 +126,12 @@ Adresa API pro lokální vývoj se nastavuje v konfiguraci HTTP klienta v MAUI p
 
 ```bash
 cd CTU_App/MauiApp1/MauiApp1
-dotnet build -t:Run -f net8.0-android
+dotnet build -t:Run -f net10.0-android36.0
 ```
 
-Nebo otevři `MauiApp1.slnx` ve Visual Studiu a spusť projekt pro cílovou platformu (Android/iOS/MacCatalyst).
+Nebo otevři `CtuApp.sln` ve Visual Studiu a spusť projekt pro Android.
+
+Texty uživatelského rozhraní jsou v `Resources/Strings/AppResources.resx` (viz TECHNICAL_DOCS, oddíl 1.3).
 
 ---
 
