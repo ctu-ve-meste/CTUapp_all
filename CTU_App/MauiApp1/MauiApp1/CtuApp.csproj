@@ -21,6 +21,9 @@
 
 		<WindowsPackageType>None</WindowsPackageType>
 
+		<!-- Texty UI jsou v Resources/Strings/AppResources.resx (neutrální jazyk = čeština). -->
+		<NeutralLanguage>cs</NeutralLanguage>
+
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
@@ -57,6 +60,18 @@
 
 	<ItemGroup>
 		<TrimmerDescriptor Include="TrimmerDsc.xml" />
+	</ItemGroup>
+
+	<!-- Texty UI: silně typovaná třída CtuApp.Resources.Strings.AppResources se generuje při buildu
+	     (funguje v VS i v CLI/CI, Designer.cs se necommituje). XAML: {x:Static strings:AppResources.Klic}. -->
+	<ItemGroup>
+		<EmbeddedResource Update="Resources\Strings\AppResources.resx">
+			<StronglyTypedFileName>$(IntermediateOutputPath)AppResources.Designer.cs</StronglyTypedFileName>
+			<StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+			<StronglyTypedNamespace>CtuApp.Resources.Strings</StronglyTypedNamespace>
+			<StronglyTypedClassName>AppResources</StronglyTypedClassName>
+			<PublicClass>true</PublicClass>
+		</EmbeddedResource>
 	</ItemGroup>
 	
 	<ItemGroup>

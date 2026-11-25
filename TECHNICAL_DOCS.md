@@ -44,6 +44,7 @@ Aplikace běží jako jediný ASP.NET Core proces (`Program.cs`), který zárove
 - **Models (`Models/`)** – POCO modely zrcadlící backendová DTO (`Book`, `Author`, `AkceModel`, `Filter`, `CustomPinModel`, `ClusterPin`).
 - **Navigace** – `.NET MAUI Shell` (`AppShell.xaml`), pevná sada 5 tabů/rout: `MainPage`, `MapPage`, `BookDatingPage`, `MojeKnihyPage`, `SettingsPage`. Před souhlasem s podmínkami (`ConstentPage`) se Shell vůbec nenačte – `App.xaml.cs` řídí, která stránka je root (`MainPage` aplikace, ne stránka `MainPage.xaml`).
 - **DI kontejner** – standardní `MauiAppBuilder.Services` (`MauiProgram.cs`), služby registrovány jako `Singleton`/`Transient`.
+- **Texty UI (`Resources/Strings/AppResources.resx`)** – všechny texty, které uživatel vidí, jsou v jednom resx souboru (neutrální jazyk = čeština, `NeutralLanguage=cs`). Silně typovaná třída `CtuApp.Resources.Strings.AppResources` se generuje při buildu (`StronglyTypedClassName` v `CtuApp.csproj`, `Designer.cs` se necommituje), takže funguje ve Visual Studiu i v CI. Použití: v XAML `xmlns:strings="clr-namespace:CtuApp.Resources.Strings"` a `Text="{x:Static strings:AppResources.Klic}"`, v C# `AppResources.Klic` (formátované texty přes `string.Format(AppResources.Klic, …)`). Klíče mají předponu podle obrazovky (`Diary_`, `Shelf_`, `Dating_`, `Events_`, `Settings_`, `BookDetail_`, `Consent_`, `Common_`, …). Případný překlad = přidat `AppResources.en.resx` se stejnými klíči. Do resx nepatří logy, URL a klíče `Preferences`.
 
 ---
 
