@@ -92,6 +92,9 @@
 		<PackageReference Include="Xamarin.AndroidX.SavedState" Version="1.3.1.1" />
 		<PackageReference Include="Xamarin.AndroidX.SavedState.SavedState.Ktx" Version="1.3.1.1" />
 		<PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core" Version="2.9.2.1" />
+		<!-- net10: typy android.annotation.* už obsahuje Mono.Android; tranzitivní balíček
+		     (Plugin.Firebase -> Xamarin.Grpc.Core) je duplikuje -> XA4215 v buildu bez trimmingu. -->
+		<PackageReference Include="Xamarin.GoogleAndroid.Annotations" Version="4.1.1.16" ExcludeAssets="all" />
 	</ItemGroup>
 
 	<ItemGroup>

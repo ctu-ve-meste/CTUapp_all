@@ -1,0 +1,136 @@
+name: Android APK (test build)
+
+# Ruční spuštění: Actions -> "Android APK (test build)" -> Run workflow (zvolit profil).
+# Tlačítko "Run workflow" GitHub ukáže, až bude tento soubor ve výchozí větvi (master);
+# do té doby se build spustí sám při push do větví redesign/** a fix/** (profil release).
+# Výsledek: artefakt "ctu-app-apk-<profil>" (podepsaný .apk) na stránce běhu workflow.
+#
+# Tajné soubory nejsou v repozitáři (.gitignore). Workflow je vytvoří z GitHub Secrets
+# (Settings -> Secrets and variables -> Actions), každý jako base64 celého souboru:
+#   CTU_SECRETS_XML_B64           -> Platforms/Android/Resources/values/secrets.xml (klíč Google Maps)
+#   CTU_GOOGLE_SERVICES_JSON_B64  -> Platforms/Android/google-services.json (Firebase / push)
+#   CTU_SECRETS_CS_B64            -> Secrets.cs (Sentry DSN)
+# Volitelně vlastní podpisový klíč (jinak jednorázový testovací – APK pak nejde nahrát do Google Play):
+#   CTU_KEYSTORE_B64, CTU_KEYSTORE_PASSWORD, CTU_KEY_ALIAS, CTU_KEY_PASSWORD
+# Chybějící secret = varování a zástupná hodnota; aplikace se spustí, jen bez map / push / Sentry.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "release = jako Google Play (trimming + AOT), release-fast = bez trimmingu/AOT (rychlejší), debug = Debug build proti produkčnímu API (podrobnější crash log)"
+        type: choice
+        options: [release, release-fast, debug]
+        default: release
+  push:
+    branches: ["redesign/**", "fix/**"]
+    paths:
+      - "CTU_App/**"
+      - ".github/workflows/android-apk.yml"
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PROFILE: ${{ inputs.profile || 'release' }}
+    defaults:
+      run:
+        working-directory: CTU_App/MauiApp1/MauiApp1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '17'
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Create config files from secrets
+        env:
+          CTU_SECRETS_XML_B64: ${{ secrets.CTU_SECRETS_XML_B64 }}
+          CTU_GOOGLE_SERVICES_JSON_B64: ${{ secrets.CTU_GOOGLE_SERVICES_JSON_B64 }}
+          CTU_SECRETS_CS_B64: ${{ secrets.CTU_SECRETS_CS_B64 }}
+        run: |
+          set -euo pipefail
+          # $1 = název proměnné se secretem (base64), $2 = cílový soubor; vrací 1, když secret chybí
+          decode() {
+            local value="${!1:-}"
+            if [ -z "$value" ]; then
+              echo "::warning::Secret $1 není nastavený – $2 se použije zástupný / vynechá se."
+              return 1
+            fi
+            printf '%s' "$value" | base64 -d > "$2"
+            echo "$2 vytvořen ze secretu $1"
+          }
+
+          decode CTU_SECRETS_CS_B64 Secrets.cs || cp Secrets.cs.example Secrets.cs
+          decode CTU_SECRETS_XML_B64 Platforms/Android/Resources/values/secrets.xml \
+            || cp Platforms/Android/Resources/values/secrets.xml.example Platforms/Android/Resources/values/secrets.xml
+          # Bez google-services.json se soubor nevytváří vůbec: csproj ho přidá jen když existuje
+          # a aplikace pak běží bez push notifikací (FirebaseService.IsAvailable = false).
+          decode CTU_GOOGLE_SERVICES_JSON_B64 Platforms/Android/google-services.json || true
+
+      - name: Prepare signing key
+        env:
+          CTU_KEYSTORE_B64: ${{ secrets.CTU_KEYSTORE_B64 }}
+          CTU_KEYSTORE_PASSWORD: ${{ secrets.CTU_KEYSTORE_PASSWORD }}
+          CTU_KEY_ALIAS: ${{ secrets.CTU_KEY_ALIAS }}
+          CTU_KEY_PASSWORD: ${{ secrets.CTU_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ks="$RUNNER_TEMP/signing.keystore"
+          if [ -n "${CTU_KEYSTORE_B64:-}" ]; then
+            printf '%s' "$CTU_KEYSTORE_B64" | base64 -d > "$ks"
+            {
+              echo "SIGN_ALIAS=$CTU_KEY_ALIAS"
+              echo "SIGN_STOREPASS=$CTU_KEYSTORE_PASSWORD"
+              echo "SIGN_KEYPASS=${CTU_KEY_PASSWORD:-$CTU_KEYSTORE_PASSWORD}"
+            } >> "$GITHUB_ENV"
+            echo "Podpis vlastním klíčem (secret CTU_KEYSTORE_B64)."
+          else
+            # Jednorázový klíč jen pro vlastní testování – ne pro distribuci
+            keytool -genkeypair -keystore "$ks" -alias test -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass testpass123 -keypass testpass123 -dname "CN=CTU test"
+            { echo "SIGN_ALIAS=test"; echo "SIGN_STOREPASS=testpass123"; echo "SIGN_KEYPASS=testpass123"; } >> "$GITHUB_ENV"
+            echo "::notice::Podepsáno jednorázovým testovacím klíčem (APK nejde nahrát do Google Play)."
+          fi
+          echo "SIGN_KEYSTORE=$ks" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          case "$PROFILE" in
+            release)      extra=(-c Release) ;;
+            release-fast) extra=(-c Release -p:PublishTrimmed=false -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false -p:AndroidLinkTool=) ;;
+            debug)        extra=(-c Debug -p:CtuUseProdApi=true -p:EmbedAssembliesIntoApk=true) ;;
+            *) echo "Neznámý profil $PROFILE"; exit 1 ;;
+          esac
+          dotnet publish CtuApp.csproj -f net10.0-android36.0 "${extra[@]}" \
+            -p:AndroidPackageFormat=apk \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="$SIGN_KEYSTORE" \
+            -p:AndroidSigningKeyAlias="$SIGN_ALIAS" \
+            -p:AndroidSigningKeyPass="$SIGN_KEYPASS" \
+            -p:AndroidSigningStorePass="$SIGN_STOREPASS" \
+            -o out
+
+      - name: Locate APK
+        run: find out -name "*.apk" -print
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ctu-app-apk-${{ env.PROFILE }}
+          path: CTU_App/MauiApp1/MauiApp1/out/*-Signed.apk
+          if-no-files-found: error
+          retention-days: 14
