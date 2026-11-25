@@ -15,4 +15,22 @@
   <data name="Common_Ok" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="Shelf_EmptyText" xml:space="preserve">
+    <value>Najdi knihu ve vyhledávání nahoře, nebo si nějakou vyber v Seznamce.</value>
+  </data>
+  <data name="Shelf_EmptyTitle" xml:space="preserve">
+    <value>Polička je zatím prázdná</value>
+  </data>
+  <data name="Shelf_FilterEmptyText" xml:space="preserve">
+    <value>V tomhle filtru nemáš žádnou knihu. Zkus jiný filtr.</value>
+  </data>
+  <data name="Shelf_FilterEmptyTitle" xml:space="preserve">
+    <value>Tady zatím nic není</value>
+  </data>
+  <data name="Shelf_LoadFailedText" xml:space="preserve">
+    <value>Nepodařilo se spojit se serverem. Zkontroluj připojení k internetu, nebo to zkus za chvíli.</value>
+  </data>
+  <data name="Shelf_LoadFailedTitle" xml:space="preserve">
+    <value>Polička se nenačetla</value>
+  </data>
 </root>

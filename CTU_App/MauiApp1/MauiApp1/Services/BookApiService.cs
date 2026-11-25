@@ -18,9 +18,12 @@ public class BookApiService
         PropertyNameCaseInsensitive = true
     };
 
-    public BookApiService(HttpClient httpClient)
+    private readonly DataCache _cache;
+
+    public BookApiService(HttpClient httpClient, DataCache cache)
     {
         _httpClient = httpClient;
+        _cache = cache;
     }
     public async Task EnsureAuthenticatedAsync()
     {
@@ -309,6 +312,7 @@ public class BookApiService
     {
         try
         {
+            await EnsureAuthenticatedAsync();
             var url = $"{BaseUrl}/userbooks/{bookId}/status";
             var response = await _httpClient.PutAsJsonAsync(url, new { StatusIndex = statusIndex });
 
@@ -316,6 +320,10 @@ public class BookApiService
             {
                 var error = await response.Content.ReadAsStringAsync();
                 System.Diagnostics.Debug.WriteLine($"Server vrátil chybu: {response.StatusCode} - {error}");
+            }
+            else
+            {
+                _cache.Invalidate(DataCache.ShelfKey);
             }
 
             return response.IsSuccessStatusCode;
@@ -332,6 +340,7 @@ public class BookApiService
         SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
+            await EnsureAuthenticatedAsync();
             var response = await _httpClient.GetAsync($"{BaseUrl}/books/search?query={Uri.EscapeDataString(query)}", ct);
             if (response.IsSuccessStatusCode)
             {
@@ -363,6 +372,7 @@ public class BookApiService
         SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
+            await EnsureAuthenticatedAsync();
             var response = await _httpClient.GetAsync($"{BaseUrl}/books/{id}");
             if (response.IsSuccessStatusCode)
             {
@@ -404,24 +414,38 @@ public class BookApiService
 
     public async Task<bool> AddToTbrAsync(int bookId)
     {
-        var url = $"{BaseUrl}/userbooks/add?bookId={bookId}";
-        var response = await _httpClient.PostAsync(url, null);
-        return response.IsSuccessStatusCode;
+        try
+        {
+            await EnsureAuthenticatedAsync();
+            var url = $"{BaseUrl}/userbooks/add?bookId={bookId}";
+            var response = await _httpClient.PostAsync(url, null);
+            if (response.IsSuccessStatusCode)
+                _cache.Invalidate(DataCache.ShelfKey);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            // Dřív výjimka (např. bez sítě) probublala až do async void obsluhy a shodila aplikaci
+            System.Diagnostics.Debug.WriteLine($"Chyba při přidávání do poličky: {ex.Message}");
+            return false;
+        }
     }
 
-    public async Task<List<Book>> GetTbrListAsync()
+    /// <summary>Polička ze serveru; při chybě <c>null</c> (aby se chyba nezaměnila s prázdnou poličkou).</summary>
+    public async Task<List<Book>?> GetTbrListAsync()
     {
         var transaction = SentrySdk.StartTransaction("BookApiService.GetTbrListAsync", "http.client");
         SentrySdk.ConfigureScope(scope => scope.Transaction = transaction);
         try
         {
+            await EnsureAuthenticatedAsync();
             var url = $"{BaseUrl}/userbooks/list";
             return await _httpClient.GetFromJsonAsync<List<Book>>(url, _jsonOptions) ?? new List<Book>();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Chyba při stahování TBR listu: {ex.Message}");
-            return new List<Book>();
+            return null;
         }
         finally
         {
@@ -434,6 +458,8 @@ public class BookApiService
         {
             await EnsureAuthenticatedAsync();
             var response = await _httpClient.DeleteAsync($"{BaseUrl}/userbooks/{bookId}");
+            if (response.IsSuccessStatusCode)
+                _cache.Invalidate(DataCache.ShelfKey);
             return response.IsSuccessStatusCode;
         }
         catch { return false; }
@@ -442,6 +468,7 @@ public class BookApiService
     {
         try
         {
+            await EnsureAuthenticatedAsync();
             var url = $"{BaseUrl}/userbooks/check?bookId={bookId}";
             var response = await _httpClient.GetAsync(url);
 

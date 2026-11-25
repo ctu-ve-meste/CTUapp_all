@@ -1,6 +1,7 @@
 using Android.Content;
 using CtuApp.Services;
 using CtuApp.Controls;
+using CtuApp.Resources.Strings;
 using System.Collections.ObjectModel;
 
 namespace CtuApp;
@@ -8,6 +9,7 @@ namespace CtuApp;
 public partial class MojeKnihyPage : TabRootPage
 {
     private readonly BookApiService _bookApiService;
+    private readonly DataCache _dataCache;
     private CancellationTokenSource _searchCancellationTokenSource;
 
     // Master list — never modified by filtering; only by add/remove operations
@@ -21,11 +23,15 @@ public partial class MojeKnihyPage : TabRootPage
 
     // true po prvním úspěšném načtení poličky ze serveru
     private bool _shelfLoaded;
+    // true, když se polička nenačetla a nemáme ani starší data (server nedostupný / bez sítě)
+    private bool _shelfLoadFailed;
+    private bool _shelfLoading;
 
-    public MojeKnihyPage(BookApiService bookApiService)
+    public MojeKnihyPage(BookApiService bookApiService, DataCache dataCache)
     {
         InitializeComponent();
         _bookApiService = bookApiService;
+        _dataCache = dataCache;
         MyBooksCollection.ItemsSource = _displayedBooks;
     }
 
@@ -40,36 +46,63 @@ public partial class MojeKnihyPage : TabRootPage
         // Tutoriál hned (jen Preferences), ne až po načtení poličky ze sítě
         TutorialOverlay.IsVisible = !Preferences.Get("HasSeenLibraryTutorial", false);
 
+        // Čerstvá data z cache (přepnutí záložek během pár minut) → jen překreslit, bez sítě
+        if (_dataCache.TryGetFresh<List<Models.Book>>(DataCache.ShelfKey, out var fresh) && fresh != null)
+        {
+            ShowShelf(fresh);
+            SetShelfLoading(false);
+            UpdateEmptyShelf();
+            return;
+        }
+
+        // Starší data ukázat hned a obnovit na pozadí (polička po návratu z detailu, po TTL)
+        var stale = _dataCache.GetAny<List<Models.Book>>(DataCache.ShelfKey);
+        if (stale != null) ShowShelf(stale);
+
+        if (_shelfLoading) return;
+        _shelfLoading = true;
+        SetShelfLoading(true);
         try
         {
             var mySavedBooks = await _bookApiService.GetTbrListAsync();
-
             if (mySavedBooks != null)
             {
-                _shelfLoaded = true;
-                _allMyBooks = mySavedBooks;
-
-                if (string.IsNullOrWhiteSpace(BookSearchEntry.Text))
-                {
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        ApplyFilter(_activeFilterIndex);
-                    });
-                }
+                _dataCache.Set(DataCache.ShelfKey, mySavedBooks);
+                _shelfLoadFailed = false;
+                ShowShelf(mySavedBooks);
+            }
+            else
+            {
+                _shelfLoadFailed = !_shelfLoaded;
             }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Kritická chyba v OnAppearing: {ex.Message}");
+            _shelfLoadFailed = !_shelfLoaded;
         }
         finally
         {
-            ShelfLoading.IsRunning = false;
-            ShelfLoading.IsVisible = false;
+            _shelfLoading = false;
+            SetShelfLoading(false);
         }
-        // Prázdný stav jen když se polička skutečně načetla (offline by hlásil nepravdu)
-        if (_shelfLoaded) UpdateEmptyShelf();
+        UpdateEmptyShelf();
     }
+
+    private void ShowShelf(List<Models.Book> books)
+    {
+        _shelfLoaded = true;
+        _allMyBooks = books;
+        if (string.IsNullOrWhiteSpace(BookSearchEntry.Text))
+            ApplyFilter(_activeFilterIndex);
+    }
+
+    private void SetShelfLoading(bool loading)
+    {
+        ShelfLoading.IsRunning = loading;
+        ShelfLoading.IsVisible = loading;
+    }
+
     private void OnTutorialDismissed(object sender, EventArgs e)
     {
         Preferences.Set("HasSeenLibraryTutorial", true);
@@ -101,25 +134,25 @@ public partial class MojeKnihyPage : TabRootPage
     private void UpdateEmptyShelf()
     {
         bool searching = !string.IsNullOrWhiteSpace(BookSearchEntry.Text);
-        bool empty = _shelfLoaded && _displayedBooks.Count == 0 && !searching && !ShelfLoading.IsRunning;
+        bool empty = (_shelfLoaded || _shelfLoadFailed) && _displayedBooks.Count == 0 && !searching && !ShelfLoading.IsRunning;
         EmptyShelf.IsVisible = empty;
         if (!empty) return;
 
-        if (_allMyBooks.Count == 0 && Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        if (_shelfLoadFailed && _allMyBooks.Count == 0)
         {
-            // služba při chybě vrací prázdný seznam – offline proto netvrdíme, že je polička prázdná
-            EmptyShelf.Title = "Polička se nenačetla";
-            EmptyShelf.Text = "Zkontroluj připojení k internetu a vrať se sem.";
+            // server nedostupný nebo bez sítě – netvrdíme, že je polička prázdná
+            EmptyShelf.Title = AppResources.Shelf_LoadFailedTitle;
+            EmptyShelf.Text = AppResources.Shelf_LoadFailedText;
         }
         else if (_allMyBooks.Count == 0)
         {
-            EmptyShelf.Title = "Polička je zatím prázdná";
-            EmptyShelf.Text = "Najdi knihu ve vyhledávání nahoře, nebo si nějakou vyber v Seznamce.";
+            EmptyShelf.Title = AppResources.Shelf_EmptyTitle;
+            EmptyShelf.Text = AppResources.Shelf_EmptyText;
         }
         else
         {
-            EmptyShelf.Title = "Tady zatím nic není";
-            EmptyShelf.Text = "V tomhle filtru nemáš žádnou knihu. Zkus jiný filtr.";
+            EmptyShelf.Title = AppResources.Shelf_FilterEmptyTitle;
+            EmptyShelf.Text = AppResources.Shelf_FilterEmptyText;
         }
     }
 

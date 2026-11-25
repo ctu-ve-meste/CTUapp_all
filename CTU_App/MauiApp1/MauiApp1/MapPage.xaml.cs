@@ -16,6 +16,7 @@ namespace CtuApp;
 public partial class MapPage : TabRootPage
 {
     private readonly BookApiService _apiService;
+    private readonly DataCache _dataCache;
     private readonly HttpClient _httpClient;
     private const string BaseUrl = MauiProgram.ApiBaseUrl;
 
@@ -46,11 +47,12 @@ public partial class MapPage : TabRootPage
     // Identifikátory právě zapnutých filtrů (ročníky i filtry z DB) – jediný zdroj pravdy
     private readonly HashSet<string> _activeFilters = new(StringComparer.OrdinalIgnoreCase);
 
-    public MapPage(HttpClient httpClient, BookApiService apiService)
+    public MapPage(HttpClient httpClient, BookApiService apiService, DataCache dataCache)
     {
         InitializeComponent();
         _httpClient = httpClient;
         _apiService = apiService;
+        _dataCache = dataCache;
         CTUMap.HandlerChanged += OnMapHandlerChanged;
         CTUMap.PropertyChanged += OnMapPropertyChanged;
 
@@ -333,16 +335,111 @@ public partial class MapPage : TabRootPage
         {
             return;
         }
-        // 1. Kontrola oprávnìní
-        // Akce a filtry stahujeme souběžně
-        var akceTask = NactiAkceZBackendu();
-        var filtryTask = _apiService.getFiltersFromDB();
-        await Task.WhenAll(akceTask, filtryTask);
+        await LoadEventsAsync(force: false);
+    }
 
-        var vsechnyAkce = await akceTask;
-        RenderDbFilters(await filtryTask);
+    // ── Načtení akcí a filtrů (s cache, bod 11) ─────────────────────────────
 
+    /// <summary>Odkud pochází zobrazený seznam akcí (rozlišení „server nedostupný“ od „žádné akce“).</summary>
+    private enum EventsSource { NotLoaded, Network, OfflineFile, None }
+
+    private sealed record EventsSnapshot(List<AkceModel> Events, string Json, EventsSource Source);
+
+    private EventsSource _eventsSource = EventsSource.NotLoaded;
+    private string? _renderedEventsJson;
+    private string? _renderedFiltersKey;
+    private bool _eventsLoading;
+
+    private async Task LoadEventsAsync(bool force)
+    {
+        // Čerstvá data z cache (přepnutí záložek) → bez sítě a bez nového vytváření pinů
+        if (!force
+            && _dataCache.TryGetFresh<EventsSnapshot>(DataCache.EventsKey, out var cached) && cached != null
+            && _dataCache.TryGetFresh<List<Filter>>(DataCache.EventFiltersKey, out var cachedFilters) && cachedFilters != null)
+        {
+            ApplyEvents(cached, cachedFilters);
+            return;
+        }
+
+        // Starší data (po TTL) ukázat hned, síť je jen obnoví
+        var stale = _dataCache.GetAny<EventsSnapshot>(DataCache.EventsKey);
+        if (stale != null && _renderedEventsJson == null)
+            ApplyEvents(stale, _dataCache.GetAny<List<Filter>>(DataCache.EventFiltersKey) ?? new List<Filter>());
+
+        if (_eventsLoading) return;
+        _eventsLoading = true;
+        try
+        {
+            // Akce a filtry stahujeme souběžně
+            var akceTask = NactiAkceZBackendu();
+            var filtryTask = _apiService.getFiltersFromDB();
+            await Task.WhenAll(akceTask, filtryTask);
+
+            var snapshot = await akceTask;
+            var filters = await filtryTask;
+
+            // Do cache jen to, co přišlo ze serveru (chyba se nesmí „zapamatovat“ na celé TTL)
+            if (snapshot.Source == EventsSource.Network)
+            {
+                _dataCache.Set(DataCache.EventsKey, snapshot);
+                _dataCache.Set(DataCache.EventFiltersKey, filters);
+            }
+            else if (stale != null)
+            {
+                // Server nedostupný: zůstat u posledních dat z paměti, jsou novější než soubor
+                snapshot = stale;
+                filters = _dataCache.GetAny<List<Filter>>(DataCache.EventFiltersKey) ?? filters;
+            }
+
+            ApplyEvents(snapshot, filters);
+        }
+        finally
+        {
+            _eventsLoading = false;
+        }
+    }
+
+    private void ApplyEvents(EventsSnapshot snapshot, List<Filter> filters)
+    {
+        // Filtry z DB přestavět jen při změně (jinak by se chipy zbytečně vytvářely znovu)
+        string filtersKey = string.Join("|", filters.Select(f => $"{f.FilterValue}={f.FilterName}"));
+        if (filtersKey != _renderedFiltersKey)
+        {
+            RenderDbFilters(filters);
+            _renderedFiltersKey = filtersKey;
+        }
+
+        _eventsSource = snapshot.Source;
+
+        // Piny vytvořit znovu jen když se akce změnily (porovnání JSON ze serveru)
+        if (snapshot.Json != _renderedEventsJson)
+        {
+            bool firstRender = _renderedEventsJson == null;
+            RebuildPins(snapshot.Events);
+            _renderedEventsJson = snapshot.Json;
+            _allEvents = snapshot.Events;
+
+            // Kameru nastavit jen poprvé – při návratu na záložku nebo obnově dat ji uživateli neresetovat
+            if (firstRender && snapshot.Events.Any())
+            {
+                // 3. Zaměření mapy na načtená data (Ostrava/ČR)
+                CTUMap.MoveToRegion(MapSpan.FromCenterAndRadius(new Location(49.7439, 15.3386), Distance.FromKilometers(300)));
+            }
+
+            // Piny se nevkládají hromadně - render doplní VisibleRegion.PropertyChanged po ustálení kamery.
+            // Okamžitý (nedebounced) render zde je pojistka, kdyby se region nezměnil (a event nepřišel).
+            ScheduleVisiblePinsRender(debounce: false);
+        }
+
+        // Seznam je levný: stav akcí („ZA 5 MIN“, „PROBĚHLO“) se mění s časem
+        RefreshEventsList();
+    }
+
+    private void RebuildPins(List<AkceModel> vsechnyAkce)
+    {
         CTUMap.Pins.Clear();
+        foreach (var pin in VsechnyPiny)
+            pin.MarkerClicked -= OnPinMarkerClicked;
         VsechnyPiny.Clear();
 
         foreach (var akce in vsechnyAkce)
@@ -355,32 +452,16 @@ public partial class MapPage : TabRootPage
                 RocnikAkce = akce.Rocnik
             };
             pin.MarkerClicked += OnPinMarkerClicked;
-
             VsechnyPiny.Add(pin);
         }
-        // 3. Zamìøení mapy na naètená data (Ostrava/ÈR)
-        if (vsechnyAkce.Any())
-        {
-            var span = MapSpan.FromCenterAndRadius(
-                new Location(49.7439, 15.3386),
-                Distance.FromKilometers(300)
-            );
-            CTUMap.MoveToRegion(span);
-        }
-
-        _allEvents = vsechnyAkce;
-        RefreshEventsList();
-
-        // Piny se nevkládají hromadně - render doplní VisibleRegion.PropertyChanged po ustálení kamery.
-        // Okamžitý (nedebounced) render zde je pojistka, kdyby se region nezměnil (a event nepřišel).
-        ScheduleVisiblePinsRender(debounce: false);
     }
+
     private void OnTutorialDismissed(object sender, EventArgs e)
     {
         Preferences.Set("HasSeenMapTutorial", true);
         TutorialOverlay.IsVisible = false;
     }
-    private async Task<List<AkceModel>> NactiAkceZBackendu()
+    private async Task<EventsSnapshot> NactiAkceZBackendu()
     {
         string fileName = "akce_cache.json";
         string targetPath = Path.Combine(FileSystem.AppDataDirectory, fileName);
@@ -394,28 +475,36 @@ public partial class MapPage : TabRootPage
             if (response.IsSuccessStatusCode)
             {
                 var json = await response.Content.ReadAsStringAsync();
+                var akce = DeserializujAkce(json);   // nejdřív ověřit, že JSON je platný
 
                 // 2. Uložení do lokálního souboru (Cache)
                 await File.WriteAllTextAsync(targetPath, json);
 
-                Debug.WriteLine("Data úspìšnì stažena a uložena do cache.");
-                return DeserializujAkce(json);
+                Debug.WriteLine("Data úspěšně stažena a uložena do cache.");
+                return new EventsSnapshot(akce, json, EventsSource.Network);
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Chyba sítì: {ex.Message}. Zkouším naèíst cache...");
+            Debug.WriteLine($"Chyba sítě: {ex.Message}. Zkouším načíst cache...");
         }
 
         // 3. Fallback: Pokud se stažení nepovedlo, koukneme na disk
-        if (File.Exists(targetPath))
+        try
         {
-            string lokaniJson = await File.ReadAllTextAsync(targetPath);
-            Debug.WriteLine("Naèítám data z lokální cache (offline režim).");
-            return DeserializujAkce(lokaniJson);
+            if (File.Exists(targetPath))
+            {
+                string lokaniJson = await File.ReadAllTextAsync(targetPath);
+                Debug.WriteLine("Načítám data z lokální cache (offline režim).");
+                return new EventsSnapshot(DeserializujAkce(lokaniJson), lokaniJson, EventsSource.OfflineFile);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Offline cache akcí nejde přečíst: {ex.Message}");
         }
 
-        return new List<AkceModel>();
+        return new EventsSnapshot(new List<AkceModel>(), string.Empty, EventsSource.None);
     }
 
     // Pomocná metoda, a nemáš v kódu duplicity
