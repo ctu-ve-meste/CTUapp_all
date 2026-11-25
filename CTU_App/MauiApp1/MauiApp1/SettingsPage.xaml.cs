@@ -30,7 +30,17 @@ public partial class SettingsPage : ContentPage
     {
         base.OnAppearing();
 
-        string token = await SecureStorage.Default.GetAsync("DeviceJwtToken") ?? "Neznámé ID";
+        // async void: jakákoli výjimka by ukončila aplikaci. SecureStorage na některých zařízeních
+        // (Android Keystore, např. Xiaomi po obnovení zálohy) umí vyhodit výjimku.
+        string token = "Neznámé ID";
+        try
+        {
+            token = await SecureStorage.Default.GetAsync("DeviceJwtToken") ?? token;
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("SettingsPage.SecureStorage", ex);
+        }
         DeviceIdLabel.Text = token;
         DeviceIdRawLabel.Text = JwtHelper.GetDeviceIdFromJwt(token) ?? "Neznámé";
         VersionLabel.Text = $"Verze {AppInfo.Current.VersionString}";

@@ -42,9 +42,22 @@ public partial class BookDetailPage : ContentPage
 
     // ── Status button handlers ─────────────────────────────────────────────
 
-    private async void OnChciCistClicked(object sender, EventArgs e) => await ToggleStatusAsync(0, ChciCistButton);
-    private async void OnPraveCtuClicked(object sender, EventArgs e) => await ToggleStatusAsync(1, PraveCtuButton);
-    private async void OnPrectenoClicked(object sender, EventArgs e) => await ToggleStatusAsync(2, PrectenoButton);
+    private async void OnChciCistClicked(object sender, EventArgs e) => await SafeToggleStatusAsync(0, ChciCistButton);
+    private async void OnPraveCtuClicked(object sender, EventArgs e) => await SafeToggleStatusAsync(1, PraveCtuButton);
+    private async void OnPrectenoClicked(object sender, EventArgs e) => await SafeToggleStatusAsync(2, PrectenoButton);
+
+    // async void obsluhy: výjimka (síť, Toast) nesmí ukončit aplikaci
+    private async Task SafeToggleStatusAsync(int targetStatus, ChipButton btn)
+    {
+        try
+        {
+            await ToggleStatusAsync(targetStatus, btn);
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("BookDetailPage.ToggleStatus", ex);
+        }
+    }
 
     private async Task ToggleStatusAsync(int targetStatus, ChipButton btn)
     {

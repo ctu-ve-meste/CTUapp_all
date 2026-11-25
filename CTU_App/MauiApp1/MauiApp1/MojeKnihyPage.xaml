@@ -4,6 +4,7 @@
                       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                       xmlns:controls="clr-namespace:CtuApp.Controls"
                       xmlns:maui="clr-namespace:Microsoft.Maui.Controls;assembly=Microsoft.Maui.Controls"
+                      xmlns:models="clr-namespace:CtuApp.Models"
                       x:Class="CtuApp.MojeKnihyPage"
                       Title="Polička"
                       ActiveTab="1">
@@ -77,7 +78,7 @@
                                     VerticalOptions="Start"
                                     maui:HandlerProperties.DisconnectPolicy="Automatic">
                         <CollectionView.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:DataType="models:Book">
                                 <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnBookTapped" />
@@ -144,7 +145,7 @@
                                 IsVisible="False"
                                 maui:HandlerProperties.DisconnectPolicy="Automatic">
                     <CollectionView.ItemTemplate>
-                        <DataTemplate>
+                        <DataTemplate x:DataType="models:Book">
                             <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12">
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Tapped="OnBookTapped" />

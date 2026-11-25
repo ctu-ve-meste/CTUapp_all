@@ -20,6 +20,9 @@ public static class MauiProgram
 
     public static MauiApp CreateMauiApp()
     {
+        // Neošetřené výjimky do logcatu (tag CtuApp) – diagnostika pádů bez Sentry
+        CrashLog.Register();
+
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
