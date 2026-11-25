@@ -18,12 +18,16 @@
                                   Dismissed="OnTutorialDismissed" />
     </controls:TabRootPage.Tutorial>
 
-    <Grid RowDefinitions="Auto, *">
+    <!-- Řádky: 0 hlavička s logem, 1 nadpis + přepínač + filtry, 2 mapa/seznam.
+         Detail akce (sheet) leží ve vrstvě přes řádky 1–2: vysunutý zakryje i filtry (bug list bod 8). -->
+    <Grid RowDefinitions="Auto, Auto, *">
 
-        <!-- Hlavička: logo, přepínač Mapa/Seznam, filtry -->
-        <VerticalStackLayout Grid.Row="0" Spacing="0"
+        <controls:AppHeader Grid.Row="0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource BgDark}}" />
+
+        <!-- Nadpis, přepínač Mapa/Seznam, filtry -->
+        <VerticalStackLayout Grid.Row="1" Spacing="0"
                              BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource BgDark}}">
-            <controls:AppHeader />
             <Grid ColumnDefinitions="*,Auto" Padding="20,0,20,4">
                 <Label VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1">
                     <Label.FormattedText>
@@ -52,8 +56,8 @@
             <BoxView Style="{StaticResource Divider}" />
         </VerticalStackLayout>
 
-        <!-- Obsah: mapa / seznam + sheet -->
-        <Grid x:Name="MapRoot" Grid.Row="1">
+        <!-- Obsah: mapa / seznam -->
+        <Grid x:Name="MapRoot" Grid.Row="2">
 
             <maps:Map x:Name="CTUMap"
                       MapType="Street"
@@ -106,95 +110,107 @@
                 </ScrollView>
             </Grid>
 
-            <!-- Bottom sheet s detailem akce (gesta a prahy beze změny) -->
-            <Border x:Name="Sheet"
-                    IsVisible="False"
-                    TranslationY="1000"
-                    VerticalOptions="End"
-                    HorizontalOptions="Fill"
-                    StrokeThickness="1"
-                    Stroke="{AppThemeBinding Light={StaticResource LineLight}, Dark={StaticResource LineDark}}"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource CardDark}}"
-                    ZIndex="2">
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="20,20,0,0" />
-                </Border.StrokeShape>
+        </Grid>
 
-                <Grid>
-                    <ScrollView Padding="20,40,20,28">
-                        <VerticalStackLayout Spacing="12">
+        <!-- Vrstva pro detail akce přes filtry i obsah; sama dotyky nepřijímá (jen Sheet) -->
+        <Grid x:Name="SheetLayer" Grid.Row="1" Grid.RowSpan="2" ZIndex="2"
+              InputTransparent="True" CascadeInputTransparent="False">
+                <!-- Bottom sheet s detailem akce: plná výška vrstvy, neprůhledný, bez obrysu.
+                     Náhled = posun dolů (TranslationY), vysunutí nahoru zakryje filtry. -->
+                <Border x:Name="Sheet"
+                        IsVisible="False"
+                        TranslationY="2000"
+                        VerticalOptions="Fill"
+                        HorizontalOptions="Fill"
+                        StrokeThickness="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource CardDark}}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="20,20,0,0" />
+                    </Border.StrokeShape>
 
-                            <HorizontalStackLayout Spacing="8">
-                                <Ellipse x:Name="SheetTagDot" WidthRequest="12" HeightRequest="12" VerticalOptions="Center" />
-                                <Label x:Name="SheetTag" Style="{StaticResource Kicker}" VerticalOptions="Center" />
-                            </HorizontalStackLayout>
+                    <Grid>
+                        <ScrollView Padding="20,48,20,28">
+                            <VerticalStackLayout Spacing="12">
 
-                            <Label x:Name="SheetTitle"
-                                   Style="{StaticResource H2}"
-                                   LineBreakMode="WordWrap"
-                                   SemanticProperties.HeadingLevel="Level2" />
+                                <HorizontalStackLayout Spacing="8">
+                                    <Ellipse x:Name="SheetTagDot" WidthRequest="12" HeightRequest="12" VerticalOptions="Center" />
+                                    <Label x:Name="SheetTag" Style="{StaticResource Kicker}" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
 
-                            <HorizontalStackLayout Spacing="10">
-                                <Label x:Name="SheetDate"
-                                       FontFamily="MerriweatherItalic"
-                                       FontSize="15"
-                                       VerticalOptions="Center"
-                                       TextColor="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" />
-                                <Border x:Name="SheetStatusBadge"
-                                        Padding="8,3"
-                                        StrokeShape="RoundRectangle 4"
-                                        VerticalOptions="Center"
-                                        IsVisible="False">
-                                    <Label x:Name="SheetStatusLabel"
-                                           FontFamily="BricolageBold"
-                                           FontSize="12"
-                                           CharacterSpacing="1" />
+                                <Label x:Name="SheetTitle"
+                                       Style="{StaticResource H2}"
+                                       LineBreakMode="WordWrap"
+                                       SemanticProperties.HeadingLevel="Level2" />
+
+                                <HorizontalStackLayout Spacing="10">
+                                    <Label x:Name="SheetDate"
+                                           FontFamily="MerriweatherItalic"
+                                           FontSize="15"
+                                           VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource InkMutedLight}, Dark={StaticResource InkMutedDark}}" />
+                                    <Border x:Name="SheetStatusBadge"
+                                            Padding="8,3"
+                                            StrokeShape="RoundRectangle 4"
+                                            VerticalOptions="Center"
+                                            IsVisible="False">
+                                        <Label x:Name="SheetStatusLabel"
+                                               FontFamily="BricolageBold"
+                                               FontSize="12"
+                                               CharacterSpacing="1" />
+                                    </Border>
+                                </HorizontalStackLayout>
+
+                                <Border Style="{StaticResource Cover}" StrokeShape="RoundRectangle 12" HeightRequest="196" Margin="0,4,0,0">
+                                    <Grid>
+                                        <!-- značkový zástupný obrázek, když se fotka akce nenačte -->
+                                        <Image Source="placeholder.png" Aspect="AspectFill" />
+                                        <Image x:Name="SheetImage"
+                                               Aspect="AspectFill"
+                                               Source="placeholder.png" />
+                                    </Grid>
                                 </Border>
-                            </HorizontalStackLayout>
 
-                            <Border Style="{StaticResource Cover}" StrokeShape="RoundRectangle 12" HeightRequest="196" Margin="0,4,0,0">
-                                <Grid>
-                                    <!-- značkový zástupný obrázek, když se fotka akce nenačte -->
-                                    <Image Source="placeholder.png" Aspect="AspectFill" />
-                                    <Image x:Name="SheetImage"
-                                           Aspect="AspectFill"
-                                           Source="placeholder.png" />
-                                </Grid>
-                            </Border>
+                                <Label x:Name="SheetDescription" Style="{StaticResource BodyMuted}" />
 
-                            <Label x:Name="SheetDescription" Style="{StaticResource BodyMuted}" />
+                                <Button Text="Navigovat k akci"
+                                        AutomationId="SheetNavigate"
+                                        Clicked="OnNavigateButtonClicked"
+                                        Margin="0,8,0,0" />
 
-                            <Button Text="Navigovat k akci"
-                                    AutomationId="SheetNavigate"
-                                    Clicked="OnNavigateButtonClicked"
-                                    Margin="0,8,0,0" />
+                                <Button Text="Více informací →"
+                                        AutomationId="SheetWeb"
+                                        Style="{StaticResource GhostButton}"
+                                        Clicked="OnWebButtonClicked" />
+                            </VerticalStackLayout>
+                        </ScrollView>
 
-                            <Button Text="Více informací →"
-                                    AutomationId="SheetWeb"
-                                    Style="{StaticResource GhostButton}"
-                                    Clicked="OnWebButtonClicked" />
-                        </VerticalStackLayout>
-                    </ScrollView>
-
-                    <!-- Madlo pro tažení -->
-                    <Grid HeightRequest="44"
-                          VerticalOptions="Start"
-                          BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource CardDark}}"
-                          AutomationId="SheetHandle">
-                        <Grid.GestureRecognizers>
-                            <PanGestureRecognizer PanUpdated="OnPanUpdated" />
-                        </Grid.GestureRecognizers>
-                        <BoxView HeightRequest="4"
-                                 WidthRequest="44"
-                                 CornerRadius="2"
-                                 Color="{AppThemeBinding Light={StaticResource DecorLight}, Dark={StaticResource DecorDark}}"
-                                 HorizontalOptions="Center"
-                                 VerticalOptions="Start"
-                                 Margin="0,10,0,0"
-                                 InputTransparent="True" />
+                        <!-- Madlo pro tažení -->
+                        <Grid HeightRequest="48"
+                              VerticalOptions="Start"
+                              BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource CardDark}}"
+                              AutomationId="SheetHandle">
+                            <Grid.GestureRecognizers>
+                                <PanGestureRecognizer PanUpdated="OnPanUpdated" />
+                            </Grid.GestureRecognizers>
+                            <BoxView HeightRequest="4"
+                                     WidthRequest="44"
+                                     CornerRadius="2"
+                                     Color="{AppThemeBinding Light={StaticResource DecorLight}, Dark={StaticResource DecorDark}}"
+                                     HorizontalOptions="Center"
+                                     VerticalOptions="Start"
+                                     Margin="0,10,0,0"
+                                     InputTransparent="True" />
+                            <!-- Jasné zavření (kromě tažení dolů) -->
+                            <controls:IconButton Icon="{StaticResource IcClose}"
+                                                 Description="{x:Static strings:AppResources.Events_SheetClose}"
+                                                 AutomationId="SheetClose"
+                                                 HorizontalOptions="End"
+                                                 VerticalOptions="Start"
+                                                 Margin="0,0,8,0"
+                                                 Clicked="OnSheetCloseClicked" />
+                        </Grid>
                     </Grid>
-                </Grid>
-            </Border>
+                </Border>
         </Grid>
     </Grid>
 </controls:TabRootPage>

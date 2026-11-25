@@ -605,8 +605,7 @@ public partial class MapPage : TabRootPage
                 // Logika zavøení (smìr dolù: _lastTotalY > 0)
                 if (_lastTotalY > 0 && (isFlick || Sheet.TranslationY > 400))
                 {
-                    await Sheet.TranslateTo(0, MapRoot.Height, 200, Easing.CubicIn);
-                    Sheet.IsVisible = false;
+                    await HideSheetAsync();
                 }
                 // Logika otevøení (smìr nahoru: _lastTotalY < 0)
                 else if (_lastTotalY < 0 && (isFlick || Sheet.TranslationY < 400))
@@ -679,8 +678,16 @@ public partial class MapPage : TabRootPage
         Sheet.IsVisible = true;
         // Animace vysunutí do náhledu: pevná výška náhledu (štítek, název, datum), aby byl název vidět
         // i na malých displejích, kde je oblast mapy pod hlavičkou nízká (dřív 0.818 × výška stránky)
-        await Sheet.TranslateTo(0, Math.Max(0, MapRoot.Height - SheetPeekHeight), 250, Easing.SpringOut);
+        await Sheet.TranslateTo(0, Math.Max(0, SheetLayer.Height - SheetPeekHeight), 250, Easing.SpringOut);
     }
+
+    private async Task HideSheetAsync()
+    {
+        await Sheet.TranslateTo(0, SheetLayer.Height, 200, Easing.CubicIn);
+        Sheet.IsVisible = false;
+    }
+
+    private async void OnSheetCloseClicked(object? sender, EventArgs e) => await HideSheetAsync();
 
     private const double SheetPeekHeight = 176;
 

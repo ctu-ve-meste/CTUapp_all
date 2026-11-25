@@ -36,6 +36,9 @@
   <data name="Events_NoneTitle" xml:space="preserve">
     <value>Zatím žádné akce</value>
   </data>
+  <data name="Events_SheetClose" xml:space="preserve">
+    <value>Zavřít detail akce</value>
+  </data>
   <data name="Shelf_EmptyText" xml:space="preserve">
     <value>Najdi knihu ve vyhledávání nahoře, nebo si nějakou vyber v Seznamce.</value>
   </data>
