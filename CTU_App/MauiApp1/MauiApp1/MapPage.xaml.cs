@@ -1,6 +1,7 @@
 using CtuApp.Models;
 using CtuApp.Services;
 using CtuApp.Controls;
+using CtuApp.Resources.Strings;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Devices.Sensors;
@@ -752,12 +753,54 @@ public partial class MapPage : TabRootPage
             .ToList();
 
         EventsList.ItemsSource = items;
+        UpdateEventsEmptyState(items.Count);
         EventsCountLabel.Text = items.Count switch
         {
             1 => "Zobrazena 1 akce",
             >= 2 and <= 4 => $"Zobrazeny {items.Count} akce",
             _ => $"Zobrazeno {items.Count} akcí",
         };
+    }
+
+    // Prázdný stav seznamu: odlišit nedostupný server od „žádné akce“ a od „nic pro tyto filtry“
+    private void UpdateEventsEmptyState(int visibleCount)
+    {
+        bool empty = visibleCount == 0 && _eventsSource != EventsSource.NotLoaded;
+        EventsEmptyHost.IsVisible = empty;
+        if (!empty) return;
+
+        if (_eventsSource == EventsSource.None)
+        {
+            EventsEmptyState.Title = AppResources.Events_LoadFailedTitle;
+            EventsEmptyState.Text = AppResources.Events_LoadFailedText;
+            EventsEmptyState.ButtonText = AppResources.Common_Retry;
+        }
+        else if (_allEvents.Count == 0)
+        {
+            EventsEmptyState.Title = AppResources.Events_NoneTitle;
+            EventsEmptyState.Text = AppResources.Events_NoneText;
+            EventsEmptyState.ButtonText = string.Empty;
+        }
+        else
+        {
+            EventsEmptyState.Title = AppResources.Events_FilterEmptyTitle;
+            EventsEmptyState.Text = AppResources.Events_FilterEmptyText;
+            EventsEmptyState.ButtonText = string.Empty;
+        }
+    }
+
+    private async void OnEventsRetryClicked(object? sender, EventArgs e)
+    {
+        EventsEmptyState.ButtonText = string.Empty;   // žádné opakované ťukání během načítání
+        try
+        {
+            await LoadEventsAsync(force: true);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Opakované načtení akcí selhalo: {ex.Message}");
+        }
+        UpdateEventsEmptyState(EventsList.ItemsSource is System.Collections.ICollection c ? c.Count : 0);
     }
 
     private void OnModeMapTapped(object sender, TappedEventArgs e) => SetListMode(false);

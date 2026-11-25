@@ -15,6 +15,27 @@
   <data name="Common_Ok" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="Common_Retry" xml:space="preserve">
+    <value>Zkusit znovu</value>
+  </data>
+  <data name="Events_FilterEmptyText" xml:space="preserve">
+    <value>Pro zvolené filtry teď nemáme žádnou akci. Zkus zapnout jiný ročník.</value>
+  </data>
+  <data name="Events_FilterEmptyTitle" xml:space="preserve">
+    <value>Žádné akce</value>
+  </data>
+  <data name="Events_LoadFailedText" xml:space="preserve">
+    <value>Nepodařilo se spojit se serverem a v telefonu zatím nejsou uložené žádné akce. Zkontroluj připojení k internetu a zkus to znovu.</value>
+  </data>
+  <data name="Events_LoadFailedTitle" xml:space="preserve">
+    <value>Akce se nenačetly</value>
+  </data>
+  <data name="Events_NoneText" xml:space="preserve">
+    <value>Na serveru teď nejsou žádné akce. Podívej se sem později.</value>
+  </data>
+  <data name="Events_NoneTitle" xml:space="preserve">
+    <value>Zatím žádné akce</value>
+  </data>
   <data name="Shelf_EmptyText" xml:space="preserve">
     <value>Najdi knihu ve vyhledávání nahoře, nebo si nějakou vyber v Seznamce.</value>
   </data>

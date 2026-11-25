@@ -5,6 +5,7 @@
                       xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps"
                       xmlns:controls="clr-namespace:CtuApp.Controls"
                       xmlns:local="clr-namespace:CtuApp"
+                      xmlns:strings="clr-namespace:CtuApp.Resources.Strings"
                       x:Class="CtuApp.MapPage"
                       ActiveTab="3">
 
@@ -67,10 +68,9 @@
             <Grid x:Name="EventsListView" IsVisible="False" ZIndex="1" RowDefinitions="Auto,*"
                   BackgroundColor="{AppThemeBinding Light={StaticResource BgLight}, Dark={StaticResource BgDark}}">
                 <Label x:Name="EventsCountLabel" Grid.Row="0" Style="{StaticResource Meta}" Margin="20,16,20,12" />
+                <!-- Prázdný stav je mimo CollectionView.EmptyView: Android změří EmptyView před zalomením
+                     textu a druhý řádek ořízne (bug list bod 4). Viditelnost řídí RefreshEventsList. -->
                 <CollectionView x:Name="EventsList" Grid.Row="1" Margin="20,0">
-                    <CollectionView.EmptyView>
-                        <controls:EmptyState Title="Žádné akce" Text="Pro zvolené filtry teď nemáme žádnou akci. Zkus zapnout jiný ročník." />
-                    </CollectionView.EmptyView>
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="local:EventListItem">
                             <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="16,14"
@@ -100,6 +100,10 @@
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>
+                <ScrollView x:Name="EventsEmptyHost" Grid.Row="1" IsVisible="False">
+                    <controls:EmptyState x:Name="EventsEmptyState" Margin="20,0"
+                                         ButtonClicked="OnEventsRetryClicked" />
+                </ScrollView>
             </Grid>
 
             <!-- Bottom sheet s detailem akce (gesta a prahy beze změny) -->
