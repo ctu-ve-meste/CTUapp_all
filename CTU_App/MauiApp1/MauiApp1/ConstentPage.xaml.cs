@@ -25,7 +25,7 @@ public partial class ConsentPage : ContentPage
         var activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;
         if (activity != null)
         {
-            Firebase.FirebaseApp.InitializeApp(activity);
+            FirebaseService.TryInitialize(activity);
         }
 #endif
 

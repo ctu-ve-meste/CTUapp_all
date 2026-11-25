@@ -28,7 +28,10 @@ public static class MauiProgram
             .UseLocalNotification()
             .UseSentry(options =>
             {
-                options.Dsn = Secrets.SentryDsn;
+                // Zástupný nebo prázdný DSN (build bez Secrets.cs, CI bez secrets) = Sentry vypnuté,
+                // jinak by neplatný DSN shodil start aplikace.
+                bool dsnValid = IsValidSentryDsn(Secrets.SentryDsn);
+                options.Dsn = dsnValid ? Secrets.SentryDsn : string.Empty;
                 options.CaptureFailedRequests = true;
                 options.TracesSampleRate = 1.0;
 #if DEBUG
@@ -41,7 +44,7 @@ public static class MauiProgram
 
                 // Sentry se spustí pouze tehdy, pokud uživatel dříve souhlasil
                 bool hasConsent = Preferences.Get("AgreedToLegal", false);
-                options.InitializeSdk = hasConsent;
+                options.InitializeSdk = hasConsent && dsnValid;
 
                 options.SetBeforeSend((sentryEvent, hint) =>
                 {
@@ -125,6 +128,14 @@ public static class MauiProgram
 #endif
         return builder.Build();
     }
+    // Platný Sentry DSN: https://<klíč>@<host>/<id projektu>
+    private static bool IsValidSentryDsn(string? dsn) =>
+        !string.IsNullOrWhiteSpace(dsn)
+        && Uri.TryCreate(dsn, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+        && !string.IsNullOrEmpty(uri.UserInfo)
+        && uri.AbsolutePath.Trim('/').Length > 0;
+
     private static MauiAppBuilder RegisterFirebaseServices(this MauiAppBuilder builder)
     {
         builder.ConfigureLifecycleEvents(events =>
@@ -134,7 +145,7 @@ public static class MauiProgram
                 // Spustit Firebase při startu aplikace POUZE pokud už uživatel souhlasil
                 if (Preferences.Get("AgreedToLegal", false))
                 {
-                    Firebase.FirebaseApp.InitializeApp(activity);
+                    FirebaseService.TryInitialize(activity);
                 }
             }));
         });
