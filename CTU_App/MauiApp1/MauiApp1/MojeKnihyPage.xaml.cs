@@ -37,6 +37,9 @@ public partial class MojeKnihyPage : TabRootPage
     {
         base.OnAppearing();
 
+        // Tutoriál hned (jen Preferences), ne až po načtení poličky ze sítě
+        TutorialOverlay.IsVisible = !Preferences.Get("HasSeenLibraryTutorial", false);
+
         try
         {
             var mySavedBooks = await _bookApiService.GetTbrListAsync();
@@ -66,8 +69,6 @@ public partial class MojeKnihyPage : TabRootPage
         }
         // Prázdný stav jen když se polička skutečně načetla (offline by hlásil nepravdu)
         if (_shelfLoaded) UpdateEmptyShelf();
-        bool hasSeenTutorial = Preferences.Get("HasSeenLibraryTutorial", false);
-        TutorialOverlay.IsVisible = !hasSeenTutorial;
     }
     private void OnTutorialDismissed(object sender, EventArgs e)
     {

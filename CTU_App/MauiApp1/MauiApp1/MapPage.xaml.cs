@@ -317,6 +317,10 @@ public partial class MapPage : TabRootPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+
+        // Tutoriál hned – před dotazem na polohu a stahováním akcí
+        TutorialOverlay.IsVisible = !Preferences.Get("HasSeenMapTutorial", false);
+
         Application.Current!.RequestedThemeChanged -= OnThemeChanged;
         Application.Current!.RequestedThemeChanged += OnThemeChanged;
         ApplyMapStyle();
@@ -370,8 +374,6 @@ public partial class MapPage : TabRootPage
         // Piny se nevkládají hromadně - render doplní VisibleRegion.PropertyChanged po ustálení kamery.
         // Okamžitý (nedebounced) render zde je pojistka, kdyby se region nezměnil (a event nepřišel).
         ScheduleVisiblePinsRender(debounce: false);
-        bool hasSeenTutorial = Preferences.Get("HasSeenMapTutorial", false);
-        TutorialOverlay.IsVisible = !hasSeenTutorial;
     }
     private void OnTutorialDismissed(object sender, EventArgs e)
     {

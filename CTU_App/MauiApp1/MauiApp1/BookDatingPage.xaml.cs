@@ -74,6 +74,10 @@ public partial class BookDatingPage : TabRootPage
     {
         base.OnAppearing();
 
+        // Tutoriál je rozhodnutý už v konstruktoru; pojistka pro případ, že Shell stránku znovu použije
+        // (rozhodnutí vždy před prvním await, tedy před načítáním knih)
+        InitTutorial();
+
         // Ošetření nového dne pro statickou paměť
         if (_batchDate.Date < DateTime.Today)
         {
