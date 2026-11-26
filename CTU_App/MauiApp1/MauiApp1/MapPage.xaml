@@ -59,6 +59,14 @@
         <!-- Obsah: mapa / seznam -->
         <Grid x:Name="MapRoot" Grid.Row="2">
 
+            <!-- Načítání akcí (bug list bod 15): malá pilulka nad mapou i seznamem, pod detailem akce -->
+            <Border x:Name="EventsLoaderHost" Style="{StaticResource Card}" IsVisible="False" ZIndex="3"
+                    StrokeShape="RoundRectangle 18" Padding="16,4,16,8" Margin="0,12,0,0"
+                    HorizontalOptions="Center" VerticalOptions="Start" InputTransparent="True">
+                <controls:SpinesLoader x:Name="EventsLoader" GlyphSize="16"
+                                       SlowText="{x:Static strings:AppResources.Common_SlowServer}" />
+            </Border>
+
             <maps:Map x:Name="CTUMap"
                       MapType="Street"
                       IsShowingUser="True"

@@ -378,6 +378,7 @@ public partial class MapPage : TabRootPage
 
         if (_eventsLoading) return;
         _eventsLoading = true;
+        SetEventsLoading(true);
         try
         {
             // Akce a filtry stahujeme souběžně
@@ -406,7 +407,14 @@ public partial class MapPage : TabRootPage
         finally
         {
             _eventsLoading = false;
+            SetEventsLoading(false);
         }
+    }
+
+    private void SetEventsLoading(bool loading)
+    {
+        EventsLoaderHost.IsVisible = loading;
+        EventsLoader.IsRunning = loading;
     }
 
     private void ApplyEvents(EventsSnapshot snapshot, List<Filter> filters)

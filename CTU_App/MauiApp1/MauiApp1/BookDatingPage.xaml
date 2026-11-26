@@ -48,12 +48,14 @@
         <!-- Karty -->
         <Grid Grid.Row="1" Margin="20,16,20,12">
 
-            <ActivityIndicator x:Name="LoadingIndicator"
-                               IsRunning="True"
-                               IsVisible="True"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center"
-                               ZIndex="1" />
+            <controls:SpinesLoader x:Name="LoadingIndicator"
+                                   IsRunning="True"
+                                   IsVisible="True"
+                                   GlyphSize="28"
+                                   SlowText="{x:Static strings:AppResources.Common_SlowServer}"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center"
+                                   ZIndex="1" />
 
             <controls:EmptyState x:Name="EmptyStateView"
                                  IsVisible="False"

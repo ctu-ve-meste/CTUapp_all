@@ -28,8 +28,10 @@
                 <controls:SectionHeading Kicker="{x:Static strings:AppResources.Tab_Shelf}" Title="{x:Static strings:AppResources.Shelf_Title}" TitleSize="30" Margin="0,4,0,0" />
 
                 <Border Style="{StaticResource FieldPill}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <Path Data="{StaticResource IcSearch}" Style="{StaticResource IconMuted}" />
+                        <!-- Hledání v databázi běží (bug list bod 15) -->
+                        <controls:SpinesLoader x:Name="SearchLoader" Grid.Column="2" IsVisible="False" GlyphSize="13" VerticalOptions="Center" />
                         <Entry x:Name="BookSearchEntry"
                                Grid.Column="1"
                                Placeholder="{x:Static strings:AppResources.Shelf_SearchPlaceholder}"
@@ -57,7 +59,7 @@
 
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,4,0,4">
                     <Label x:Name="LocalBooksLabel" Text="{x:Static strings:AppResources.Shelf_SavedBooks}" Style="{StaticResource Kicker}" VerticalOptions="Center" />
-                    <ActivityIndicator x:Name="ShelfLoading" Grid.Column="1" IsRunning="True" IsVisible="True" HeightRequest="20" WidthRequest="20" />
+                    <controls:SpinesLoader x:Name="ShelfLoading" Grid.Column="1" IsRunning="True" IsVisible="True" GlyphSize="14" VerticalOptions="Center" />
                 </Grid>
 
                 <!-- Filtry stavu -->

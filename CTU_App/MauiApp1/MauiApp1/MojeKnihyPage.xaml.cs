@@ -98,6 +98,20 @@ public partial class MojeKnihyPage : TabRootPage
             ApplyFilter(_activeFilterIndex);
     }
 
+    // Počítadlo běžících hledání: zrušené starší hledání nesmí schovat indikátor novějšího
+    private int _searchesRunning;
+
+    private void SetSearchLoading(int delta)
+    {
+        _searchesRunning = Math.Max(0, _searchesRunning + delta);
+        bool loading = _searchesRunning > 0;
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            SearchLoader.IsVisible = loading;
+            SearchLoader.IsRunning = loading;
+        });
+    }
+
     private void SetShelfLoading(bool loading)
     {
         ShelfLoading.IsRunning = loading;
@@ -264,7 +278,16 @@ public partial class MojeKnihyPage : TabRootPage
             return;
         }
 
-        var result = await _bookApiService.SearchBooksAsync(query, token);
+        List<Models.Book>? result;
+        SetSearchLoading(+1);
+        try
+        {
+            result = await _bookApiService.SearchBooksAsync(query, token);
+        }
+        finally
+        {
+            SetSearchLoading(-1);
+        }
 
         if (!token.IsCancellationRequested)
         {
