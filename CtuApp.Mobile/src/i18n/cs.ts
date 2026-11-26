@@ -45,10 +45,11 @@ export const t = {
     kicker: 'Vítej v aplikaci',
     title: 'Než začneš, potřebujeme tvůj souhlas',
     lead:
-      'Aplikace funguje anonymně – nepotřebuješ účet ani e-mail. Telefon dostane náhodný identifikátor, ke kterému se ukládá tvoje polička a série čtení.',
+      'Tvoje data jsou vždy anonymní a nikdy je nesdílíme s třetími stranami. Slouží jen k provozu tvé osobní poličky a čtenářské série – nepotřebuješ účet ani e-mail.',
+    logoLabel: 'Čtu ve městě, opravdu čtenářský festival',
     privacy: 'Zásady ochrany osobních údajů',
     tos: 'Podmínky použití',
-    note: 'Pokračováním potvrzuješ, že jsi se seznámil(a) se zásadami ochrany osobních údajů a podmínkami použití.',
+    note: 'Klepnutím na tlačítko potvrzuješ, že sis oba dokumenty přečetl(a) a souhlasíš s nimi.',
     agree: 'Souhlasím a pokračovat',
   },
 
