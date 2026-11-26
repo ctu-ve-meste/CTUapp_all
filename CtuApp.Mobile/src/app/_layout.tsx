@@ -1,0 +1,74 @@
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useFonts } from 'expo-font';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { queryClient, queryPersister, PERSIST_MAX_AGE } from '@/api/queryClient';
+import { useAppStore } from '@/state/app';
+import { useHydrated } from '@/state/hydration';
+import { useTheme } from '@/theme/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function RootStack() {
+  const agreed = useAppStore((s) => s.agreedToLegal);
+  const { c, scheme } = useTheme();
+
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(c.bg).catch(() => {});
+  }, [c.bg]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+        <Stack.Protected guard={agreed}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="nastaveni" />
+          <Stack.Screen name="kniha/[id]" />
+          <Stack.Screen name="akce/[id]" />
+        </Stack.Protected>
+        <Stack.Protected guard={!agreed}>
+          <Stack.Screen name="consent" />
+        </Stack.Protected>
+      </Stack>
+    </View>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Bricolage: require('../../assets/fonts/Bricolage.ttf'),
+    BricolageBold: require('../../assets/fonts/BricolageBold.ttf'),
+    Merriweather: require('../../assets/fonts/MerriweatherLight.ttf'),
+    MerriweatherItalic: require('../../assets/fonts/MerriweatherLightItalic.ttf'),
+    MerriweatherBold: require('../../assets/fonts/MerriweatherBold.ttf'),
+  });
+  // Lokální stav (souhlas, tutoriály, poslední tab, deník) musí být načtený před prvním vykreslením.
+  const hydrated = useHydrated(useAppStore);
+  const ready = (fontsLoaded || !!fontError) && hydrated;
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+
+  if (!ready) return null;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <PersistQueryClientProvider
+          client={queryClient}
+          persistOptions={{ persister: queryPersister, maxAge: PERSIST_MAX_AGE }}
+        >
+          <RootStack />
+        </PersistQueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

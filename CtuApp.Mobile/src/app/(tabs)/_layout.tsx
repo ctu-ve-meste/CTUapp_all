@@ -1,0 +1,44 @@
+import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
+import { BottomTabBar } from '@/components/BottomTabBar';
+import { useAppStore, type TabName } from '@/state/app';
+import { useTheme } from '@/theme/theme';
+
+const TAB_PATHS: Record<TabName, '/' | '/policka' | '/seznamka' | '/akce'> = {
+  index: '/',
+  policka: '/policka',
+  seznamka: '/seznamka',
+  akce: '/akce',
+};
+
+export default function TabsLayout() {
+  const { c } = useTheme();
+  const setLastTab = useAppStore((s) => s.setLastTab);
+  // Poslední tab čteme při prvním renderu – dřív, než focus prvního tabu přepíše uloženou hodnotu.
+  const [initialTab] = useState(() => useAppStore.getState().lastTab);
+
+  // Po zabití procesu na pozadí se vrátíme na poslední tab (BUGS B10).
+  useEffect(() => {
+    if (initialTab === 'index' || !TAB_PATHS[initialTab]) return;
+    const id = setTimeout(() => router.replace(TAB_PATHS[initialTab]), 0);
+    return () => clearTimeout(id);
+  }, [initialTab]);
+
+  return (
+    <Tabs
+      tabBar={(props) => <BottomTabBar {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg }, lazy: true }}
+      screenListeners={({ route }) => ({
+        focus: () => {
+          if (route.name in TAB_PATHS) setLastTab(route.name as TabName);
+        },
+      })}
+    >
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="policka" />
+      <Tabs.Screen name="seznamka" />
+      <Tabs.Screen name="akce" />
+    </Tabs>
+  );
+}
