@@ -24,7 +24,9 @@
                         Margin="0,4,0,24">
                     <Grid>
                         <Label Text="/|||/||/" x:Name="CoverPlaceholder" Style="{StaticResource SpinesDecor}" FontSize="32" HorizontalOptions="Center" VerticalOptions="Center" />
-                        <Image controls:CoverLoadingPulse.Placeholder="{x:Reference CoverPlaceholder}" Source="{Binding DisplayCover}" Aspect="AspectFill" SemanticProperties.Description="{x:Static strings:AppResources.BookDetail_CoverDescription}" />
+                        <Label x:Name="CoverUnavailable" Text="{x:Static strings:AppResources.Common_CoverUnavailable}" Style="{StaticResource Meta}"
+                               IsVisible="False" HorizontalTextAlignment="Center" VerticalOptions="End" Margin="12,0,12,16" />
+                        <Image controls:CoverLoadingPulse.Placeholder="{x:Reference CoverPlaceholder}" controls:CoverLoadingPulse.FailedLabel="{x:Reference CoverUnavailable}" Source="{Binding DisplayCover}" Aspect="AspectFill" SemanticProperties.Description="{x:Static strings:AppResources.BookDetail_CoverDescription}" />
                     </Grid>
                 </Border>
 

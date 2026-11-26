@@ -51,6 +51,9 @@
   <data name="Common_Close" xml:space="preserve">
     <value>Zavřít</value>
   </data>
+  <data name="Common_CoverUnavailable" xml:space="preserve">
+    <value>Obálka není k dispozici</value>
+  </data>
   <data name="Common_Delete" xml:space="preserve">
     <value>Smazat</value>
   </data>

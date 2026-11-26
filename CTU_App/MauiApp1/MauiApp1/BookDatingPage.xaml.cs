@@ -311,6 +311,21 @@ public partial class BookDatingPage : TabRootPage
         };
         grid.Children.Add(coverPlaceholder);
 
+        // když server obálku nevrátí, řekneme to (karta je vždy tmavá → světlý text)
+        var coverUnavailable = new Label
+        {
+            Text = AppResources.Common_CoverUnavailable,
+            FontFamily = "Merriweather",
+            FontSize = 13,
+            TextColor = Color.FromArgb("#C4C4C4"),
+            HorizontalTextAlignment = TextAlignment.Center,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center,
+            TranslationY = 44,
+            IsVisible = false,
+        };
+        grid.Children.Add(coverUnavailable);
+
         var imageSource = new UriImageSource
         {
             Uri = new Uri(book.DisplayCover),
@@ -321,6 +336,7 @@ public partial class BookDatingPage : TabRootPage
         var image = new Image { Source = imageSource, Aspect = Aspect.AspectFill };
         grid.Children.Add(image);
         CoverLoadingPulse.SetPlaceholder(image, coverPlaceholder);
+        CoverLoadingPulse.SetFailedLabel(image, coverUnavailable);
 
         var overlay = new BoxView
         {
