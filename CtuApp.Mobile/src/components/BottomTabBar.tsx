@@ -45,14 +45,17 @@ export function BottomTabBar({ state, emitter, navigateToTab }: BottomTabBarProp
             }}
             style={{ flex: 1, alignItems: 'center', paddingVertical: 8, gap: 4 }}
           >
+            {/* Pilulka má vždy neprůhlednou barvu (neaktivní = barva lišty): na Androidu se při přepnutí
+                z 'transparent' vytvořilo pozadí bez zaoblení a z pilulky byl po návratu na tab obdélník. */}
             <View
               style={{
-                width: 56,
-                height: 30,
-                borderRadius: 15,
+                width: 64,
+                height: 32,
+                borderRadius: 16,
+                overflow: 'hidden',
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: focused ? fixed.accent : 'transparent',
+                backgroundColor: focused ? fixed.accent : c.bg,
               }}
             >
               <Icon name={tab.icon} color={focused ? fixed.onAccent : c.inkMuted} size={22} />

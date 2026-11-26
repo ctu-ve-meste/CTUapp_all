@@ -105,7 +105,7 @@ export default function Nastaveni() {
             <T variant="h4">{t.nastaveni.theme}</T>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {THEMES.map((th) => (
-                <Chip key={th.id} label={th.label} selected={themePref === th.id} onPress={() => setThemePref(th.id)} />
+                <Chip key={th.id} label={th.label} selected={themePref === th.id} onPress={() => setThemePref(th.id)} surface={c.card} />
               ))}
             </View>
           </Card>

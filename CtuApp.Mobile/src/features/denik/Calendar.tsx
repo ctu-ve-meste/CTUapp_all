@@ -68,7 +68,7 @@ export function Calendar({ readDays, freezedDays }: { readDays: DayKey[]; freeze
                     alignItems: 'center',
                     justifyContent: 'center',
                     opacity: cell.inMonth ? 1 : 0.4,
-                    backgroundColor: isRead ? fixed.accent : 'transparent',
+                    backgroundColor: isRead ? fixed.accent : c.card, // neprůhledná – viz BottomTabBar
                     borderWidth: isToday ? 2 : isRead ? c.accentEdgeWidth && 1 : isFrozen ? 1.5 : 0,
                     borderStyle: isFrozen && !isToday ? 'dashed' : 'solid',
                     borderColor: isToday ? (isRead ? c.accentEdge : c.ink) : isRead ? c.accentEdge : c.inkMuted,

@@ -38,7 +38,7 @@ export function StatusPill({ value, onChange }: { value: ReadingStatus; onChange
           borderRadius: 18,
           borderWidth: 1.5,
           borderColor: value === ReadingStatus.PraveCtu ? c.accentEdge : c.decor,
-          backgroundColor: value === ReadingStatus.PraveCtu ? fixed.accent : 'transparent',
+          backgroundColor: value === ReadingStatus.PraveCtu ? fixed.accent : c.card, // neprůhledná – viz BottomTabBar
           flexDirection: 'row',
           alignItems: 'center',
           gap: 4,

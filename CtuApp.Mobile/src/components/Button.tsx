@@ -41,7 +41,9 @@ export function Button({ label, onPress, variant = 'primary', small, disabled, l
     borderColor = c.danger;
     borderWidth = 2;
   } else if (variant === 'readDone') {
-    bg = 'transparent';
+    // Stejné tlačítko se přepíná ze žluté výplně – neprůhledná barva podkladu, ne 'transparent'
+    // (na Androidu by se jinak ztratilo zaoblení, viz BottomTabBar).
+    bg = c.bg;
     fg = c.accentInk;
     borderColor = c.accentInk;
     borderWidth = 2;
@@ -122,7 +124,9 @@ export function IconButton({
         borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: filled ? fixed.accent : pressed ? c.cardRaised : 'transparent',
+        // Pozadí se při stisku nemění (na Androidu by z kulatého tlačítka mohl zbýt čtverec) – jen průhlednost.
+        backgroundColor: filled ? fixed.accent : 'transparent',
+        opacity: pressed ? 0.55 : 1,
         borderWidth: filled ? c.accentEdgeWidth : 0,
         borderColor: c.accentEdge,
       })}
@@ -138,11 +142,14 @@ export function Chip({
   selected,
   onPress,
   dotColor,
+  surface,
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
   dotColor?: string;
+  /** Barva podkladu, na kterém čip leží (nevybraný čip má tuto neprůhlednou barvu místo 'transparent'). */
+  surface?: string;
 }) {
   const { c } = useTheme();
   return (
@@ -157,7 +164,8 @@ export function Chip({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        backgroundColor: selected ? fixed.accent : 'transparent',
+        backgroundColor: selected ? fixed.accent : (surface ?? c.bg),
+        overflow: 'hidden',
         borderWidth: 1.5,
         borderColor: selected ? c.accentEdge : c.decor,
         opacity: pressed ? 0.85 : 1,
