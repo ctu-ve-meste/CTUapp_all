@@ -64,6 +64,13 @@ kde se našly bugy z 23. 11.).
 | O2 shluky na mapě | ✅ ponechány (mřížka v px), klepnutí přiblíží |
 | O3 barva ročníku na jednom místě | ✅ `rocnikColors` v `tokens.ts`, piny se kreslí z barvy |
 | O7 Google vs. Mapy.com | ✅ Mapy.com |
+| 14 jediná kniha v Poličce není nahoře | ✅ v RN se neprojevuje – seznam je zarovnaný nahoru |
+| 15 indikátory načítání | ✅ `SpinesLoader` (vlna hřbetů, po 5 s „Server odpovídá pomalu…“) místo všech koleček; obálky pulzují během načítání |
+| 16 JWT v e-mailu podpory | ✅ Device ID, verze + build, systém, „přihlášení platné do“, poslední sync – bez tokenu |
+| 17 moc dialogů po souhlasu | ✅ nabídka „Večerní připomínka“ až po tutoriálu, systémový dotaz jen po „Ano“, „Teď ne“ → ještě jednou po 1. Čtu – **na zařízení neověřeno** (web notifikace nemá) |
+| 18 chybí info o neúspěšné obálce | ✅ „Obálka není k dispozici“ v detailu a v Seznamce |
+| 19 negativní cache obálek | ✅ backend převzal opravu z `fix/bugs-2026-11-23`; **po nasazení smazat** `find ./covers -name '*.notfound' -delete` |
+| test APK 26. 11. | ✅ vlastní dialogy a toasty místo systémových (např. „Zkopírováno“), větší logo v ikoně |
 | ostatní | tykání všude, `cs-CZ` formáty dat, brandovaný výběr stavu místo nativního Pickeru, HTML popisy převedené na text |
 
 ## Návrh změn API (mimo Fázi 1 – pravidlo „API se kvůli appce nemění“)
