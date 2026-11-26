@@ -48,3 +48,4 @@ wwwroot/akce_fotky/
 docker-compose*.yml
 Dockerfile
 .dockerignore
+backup/

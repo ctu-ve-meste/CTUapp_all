@@ -24,7 +24,7 @@ CtuApp.Backend/              # ASP.NET Core Web API backend
 
 ### Požadavky
 
-- .NET 8 SDK
+- .NET 10 SDK
 - Docker + Docker Compose (doporučeno pro lokální běh s PostgreSQL)
 
 ### Nastavení proměnných prostředí
@@ -46,6 +46,7 @@ Backend čte citlivé hodnoty z proměnných prostředí (přes `docker-compose.
    - `FIREBASE_SERVICE_ACCOUNT_JSON` – JSON service account pro Firebase Cloud Messaging (volitelné)
    - `EUROMEDIA_LOGIN` / `EUROMEDIA_PASSWORD`, `KOSMAS_ID` – přístupy k B2B partnerům pro import knih
    - `ADMIN_DEVICE_ID`, `ADMIN_WEB_PASSWORD` – přístup do administrace
+   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` – noční záloha DB do Cloudflare R2 (volitelné)
 
 `.env` je v `.gitignore` a nesmí se commitovat.
 
@@ -57,6 +58,10 @@ docker compose up --build
 ```
 
 API poběží na `http://localhost:5000` (v kontejneru naslouchá na `0.0.0.0:8080`, mapováno na hostitele na port `5000`). PostgreSQL je dostupné navíc na `localhost:5432` (jen pro lokální ladění).
+
+Backend startuje až ve chvíli, kdy je Postgres zdravý (`healthcheck` + `depends_on: condition: service_healthy`), protože při startu aplikuje EF migrace.
+
+Služba `ctu-db-backup` (`backup/`) každou noc ve 3:00 (`BACKUP_HOUR`) udělá `pg_dump -Fc` a nahraje ho do R2 do `s3://$R2_BUCKET/db/`; zálohy starší než `BACKUP_KEEP_DAYS` (30) maže. Ruční záloha: `docker compose run --rm -e RUN_ONCE=1 ctu-db-backup`. Obnova: stáhnout dump a `pg_restore -d knihy_db --clean <soubor>`.
 
 ### Spuštění lokálně bez Dockeru
 
