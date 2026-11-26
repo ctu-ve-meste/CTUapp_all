@@ -81,3 +81,16 @@ kde se našly bugy z 23. 11.).
 - **upload keystore** MAUI appky + hesla → secrets `ANDROID_UPLOAD_*`
 - **Sentry DSN** (volitelně auth token pro source mapy)
 - případně novou schránku podpory (změna jen v `CtuApp.Mobile/src/config.ts`)
+
+## Poznámky k doladění (zatím neprovedeno – vlastník zkontroluje po testu APK)
+
+Sentry a „Smazat moje data“:
+
+- Do Sentry jde jen SHA-256 otisk Device ID (ne Device ID, jméno, e-mail ani token). Po smazání dat appka
+  vytvoří nové Device ID, takže stará hlášení už s nikým nepropojí. Z appky je smazat nejde (jen ručně v Sentry).
+- **Sentry (nastavení projektu):** zapnout „Prevent Storing of IP Addresses“ a nastavit krátké uchování dat (např. 30 dní).
+- **`privacy.html`:** doplnit, že chybová hlášení obsahují jen otisk Device ID, mažou se automaticky po X dnech
+  a tlačítko „Smazat data“ se na ně nevztahuje (teď text říká „uchováváme… dokud nám nezašlete žádost o výmaz“
+  a u Sentry „propojena s Device ID“).
+- **Appka:** v `src/lib/resetApp.ts` po smazání dat zavolat `Sentry.setUser(null)`, aby do restartu nešla hlášení
+  se starým otiskem.
