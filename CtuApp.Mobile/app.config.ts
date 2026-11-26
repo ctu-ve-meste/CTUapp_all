@@ -43,7 +43,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.ACCESS_FINE_LOCATION',
       'android.permission.POST_NOTIFICATIONS',
     ],
-    blockedPermissions: ['android.permission.RECORD_AUDIO'],
+    // Oprávnění, která přidávají knihovny, ale appka je nepotřebuje (Play – zabezpečení dat).
+    blockedPermissions: [
+      'android.permission.RECORD_AUDIO',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
     predictiveBackGestureEnabled: false,
   },
   web: {
@@ -82,6 +88,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     '@maplibre/maplibre-react-native',
     '@sentry/react-native/expo',
+    './plugins/withReleaseSigning',
     [
       'expo-build-properties',
       {
