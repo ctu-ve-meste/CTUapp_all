@@ -15,7 +15,8 @@ import { isReadToday, useDenikStore } from '@/features/denik/store';
 import { useDenikSyncStatus } from '@/features/denik/useDenikSync';
 import { dayProgress, todayKey } from '@/lib/dates';
 import { showMessage } from '@/lib/dialog';
-import { ensureNotificationPermission } from '@/lib/notifications';
+import { offerReminders } from '@/features/denik/reminderOffer';
+import { useAppStore } from '@/state/app';
 import { useTheme } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { t } from '@/i18n/cs';
@@ -49,20 +50,27 @@ export default function Denik() {
     }, []),
   );
 
-  // Oprávnění k notifikacím až po vykreslení (BUGS B1), pak naplánovat připomínky.
+  const tutorialSeen = useAppStore((s) => !!s.seenTutorials.denik);
+
+  // Žádný systémový dotaz hned po startu (BUGS 17). Kdo tutoriál už viděl (stávající uživatel),
+  // dostane nabídku jednou; nově se nabízí po „Rozumím“ v tutoriálu.
   useEffect(() => {
-    const id = setTimeout(async () => {
-      await ensureNotificationPermission();
-      scheduleReminders({ streak, freezes, readToday });
+    if (!tutorialSeen) return;
+    const id = setTimeout(() => {
+      offerReminders('tutorial').finally(() => scheduleReminders({ streak, freezes, readToday }));
     }, 800);
     return () => clearTimeout(id);
-  }, [streak, freezes, readToday]);
+  }, [tutorialSeen, streak, freezes, readToday]);
 
   const onRead = async () => {
     setSending(true);
     try {
       const dto = await endpoints.markRead();
       applyRead(dto, todayKey());
+      // Po „Teď ne“ se připomínka nabídne ještě jednou po prvním přečteném dni.
+      offerReminders('firstRead').then((ok) => {
+        if (ok) scheduleReminders({ streak: dto.currentStreak, freezes: dto.currentFreezes, readToday: true });
+      });
     } catch {
       showMessage(t.common.error, t.denik.readError);
     } finally {

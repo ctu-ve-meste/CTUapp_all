@@ -5,6 +5,8 @@ import { persistStorage } from './storage';
 export type ThemePref = 'auto' | 'light' | 'dark';
 export type TabName = 'index' | 'policka' | 'seznamka' | 'akce';
 export type TutorialKey = 'denik' | 'policka' | 'seznamka' | 'akce';
+/** Nabídka večerní připomínky (BUGS 17): pending = ještě nenabídnuto, later = „Teď ne“ (zkusit po 1. Čtu), done. */
+export type ReminderPrompt = 'pending' | 'later' | 'done';
 export type MapViewState = { lng: number; lat: number; zoom: number };
 
 type AppState = {
@@ -19,6 +21,7 @@ type AppState = {
   /** Aktivní filtry akcí (identifikátory). null = výchozí (aktuální ročník). */
   akceFilters: string[] | null;
   lastRegisteredPushToken: string | null;
+  reminderPrompt: ReminderPrompt;
 
   agree: () => void;
   setThemePref: (p: ThemePref) => void;
@@ -28,6 +31,7 @@ type AppState = {
   setAkceMode: (m: 'map' | 'list') => void;
   setAkceFilters: (f: string[]) => void;
   setLastRegisteredPushToken: (t: string | null) => void;
+  setReminderPrompt: (p: ReminderPrompt) => void;
   /** Smazání dat: zpět na výchozí stav (souhlas znovu). */
   reset: () => void;
 };
@@ -41,6 +45,7 @@ const initial = {
   akceMode: 'map' as const,
   akceFilters: null,
   lastRegisteredPushToken: null,
+  reminderPrompt: 'pending' as ReminderPrompt,
 };
 
 export const useAppStore = create<AppState>()(
@@ -55,6 +60,7 @@ export const useAppStore = create<AppState>()(
       setAkceMode: (akceMode) => set({ akceMode }),
       setAkceFilters: (akceFilters) => set({ akceFilters }),
       setLastRegisteredPushToken: (lastRegisteredPushToken) => set({ lastRegisteredPushToken }),
+      setReminderPrompt: (reminderPrompt) => set({ reminderPrompt }),
       reset: () => set({ ...initial }),
     }),
     { name: 'ctu-app', storage: persistStorage, version: 1 },

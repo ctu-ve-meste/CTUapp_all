@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
+import * as Application from 'expo-application';
 import * as Clipboard from 'expo-clipboard';
 import * as MailComposer from 'expo-mail-composer';
 import { endpoints } from '@/api/endpoints';
-import { getDeviceId } from '@/api/client';
+import { getDeviceId, getTokenExpiry } from '@/api/client';
+import { useDenikStore } from '@/features/denik/store';
 import { Button, Chip, IconButton } from '@/components/Button';
 import { AppHeader, Card, Divider, ListRow, SectionHeading, Spines } from '@/components/Layout';
 import { Screen } from '@/components/Screen';
@@ -47,9 +49,18 @@ export default function Nastaveni() {
     toast(t.common.copied, 'copy');
   };
 
-  // Do e-mailu jen Device ID, verze appky a systému – nikdy JWT (F2).
+  // Do e-mailu jen Device ID, verze, systém, platnost přihlášení a poslední sync – nikdy JWT (F2, BUGS 16).
   const contactSupport = async () => {
-    const body = t.nastaveni.supportBody(deviceId ?? '-', config.appVersion, osText());
+    const fmt = (d: Date) => d.toLocaleString('cs-CZ');
+    const exp = await getTokenExpiry();
+    const lastSyncAt = useDenikStore.getState().lastSyncAt;
+    const body = t.nastaveni.supportBody({
+      deviceId: deviceId ?? '-',
+      version: `${config.appVersion} (${Application.nativeBuildVersion ?? '?'})`,
+      os: osText(),
+      login: !exp ? t.nastaveni.loginNone : exp.getTime() > Date.now() ? t.nastaveni.loginValidUntil(fmt(exp)) : t.nastaveni.loginExpired,
+      lastSync: lastSyncAt ? fmt(new Date(lastSyncAt)) : t.nastaveni.never,
+    });
     try {
       if (await MailComposer.isAvailableAsync()) {
         await MailComposer.composeAsync({ recipients: [config.supportEmail], subject: t.nastaveni.supportSubject, body });

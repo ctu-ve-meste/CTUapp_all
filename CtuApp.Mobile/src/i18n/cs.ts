@@ -81,6 +81,13 @@ export const t = {
       text: 'Každý den si něco přečti a klepni na „Čtu“. Když den vynecháš, oheň uhasí záchranná kapka vody – pokud nějakou máš.',
       note: 'Další kapku získáš za každých 50 dní v řadě.',
     },
+    reminderOffer: {
+      title: 'Večerní připomínka',
+      text: 'Chceš, abychom ti večer připomněli čtení, ať ti neuhasne oheň? Pak tě telefon požádá o povolení oznámení.',
+      yes: 'Ano',
+      no: 'Teď ne',
+      enabled: 'Připomínka zapnutá',
+    },
     reminders: {
       smokeTitle: 'Cítíš ten kouř?',
       smokeBody: 'Plameny se blíží! Přečti si aspoň kousek, ať tvé úsilí nelehne popelem.',
@@ -203,8 +210,12 @@ export const t = {
     tos: 'Podmínky použití',
     support: 'Kontaktovat podporu',
     supportSubject: 'Podpora aplikace: Čtu ve městě',
-    supportBody: (deviceId: string, version: string, os: string) =>
-      `\n\n\n---\nDevice ID: ${deviceId}\nVerze aplikace: ${version}\nSystém: ${os}`,
+    supportBody: (p: { deviceId: string; version: string; os: string; login: string; lastSync: string }) =>
+      `\n\n\n---\nDevice ID: ${p.deviceId}\nVerze aplikace: ${p.version}\nSystém: ${p.os}\nPřihlášení: ${p.login}\nPoslední synchronizace série: ${p.lastSync}`,
+    loginValidUntil: (d: string) => `platné do ${d}`,
+    loginExpired: 'vypršelo',
+    loginNone: 'nepřihlášeno',
+    never: 'zatím nikdy',
     noMailApp: 'Nenašli jsme poštovní aplikaci. Adresu podpory jsme zkopírovali do schránky.',
     diagnostics: 'Diagnostika',
     deviceId: 'Device ID',

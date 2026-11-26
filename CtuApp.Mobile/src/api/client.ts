@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { config } from '@/config';
 import { KEYS, getSecure, setSecure, deleteSecure } from '@/auth/secureStorage';
-import { isTokenExpiring } from '@/auth/jwt';
+import { decodeJwt, isTokenExpiring } from '@/auth/jwt';
 import type { RegisterResponse } from './types';
 
 export type ApiErrorKind = 'network' | 'timeout' | 'http';
@@ -127,6 +127,13 @@ export async function ensureToken(force = false): Promise<string> {
 
 export async function getDeviceId(): Promise<string | null> {
   return getSecure(KEYS.deviceId);
+}
+
+/** Datum vypršení přihlášení (jen `exp` z JWT – samotný token se nikam neposílá ani nezobrazuje). */
+export async function getTokenExpiry(): Promise<Date | null> {
+  const token = await getSecure(KEYS.token);
+  const exp = token ? decodeJwt(token)?.exp : undefined;
+  return exp ? new Date(exp * 1000) : null;
 }
 
 // ------------------------------------------------------------- request ---

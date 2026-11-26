@@ -1,3 +1,4 @@
+import { nextReminderPrompt } from '@/features/denik/reminderOffer';
 import { frozenDaysAfterRead, monthGrid } from '@/features/denik/logic';
 
 import { pickBatch, swipeDecision } from '@/features/seznamka/store';
@@ -42,5 +43,13 @@ describe('seznamka', () => {
     expect(swipeDecision(-60, 0, 300)).toBe(-1);
     expect(swipeDecision(20, 1200, 300)).toBe(1);
     expect(swipeDecision(5, 1200, 300)).toBe(0);
+  });
+});
+
+describe('nabídka připomínky', () => {
+  it('Teď ne poprvé → later, podruhé → done; Ano → done', () => {
+    expect(nextReminderPrompt('pending', false)).toBe('later');
+    expect(nextReminderPrompt('later', false)).toBe('done');
+    expect(nextReminderPrompt('pending', true)).toBe('done');
   });
 });

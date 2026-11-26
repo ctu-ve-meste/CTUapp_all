@@ -20,6 +20,7 @@ export function TutorialOverlay({
   text,
   note,
   extra,
+  onDismiss,
 }: {
   id: TutorialKey;
   icon: IconName;
@@ -28,14 +29,20 @@ export function TutorialOverlay({
   text: string;
   note?: string;
   extra?: ReactNode;
+  /** Po „Rozumím“ (např. nabídka připomínky po tutoriálu Deníku). */
+  onDismiss?: () => void;
 }) {
   const seen = useAppStore((s) => !!s.seenTutorials[id]);
   const markSeen = useAppStore((s) => s.markTutorialSeen);
   const insets = useSafeAreaInsets();
   if (seen) return null;
+  const dismiss = () => {
+    markSeen(id);
+    onDismiss?.();
+  };
 
   return (
-    <Modal transparent animationType="fade" statusBarTranslucent onRequestClose={() => markSeen(id)}>
+    <Modal transparent animationType="fade" statusBarTranslucent onRequestClose={dismiss}>
       <View style={{ flex: 1, backgroundColor: fixed.scrim }}>
         <ScrollView
           contentContainerStyle={{
@@ -77,7 +84,7 @@ export function TutorialOverlay({
             </T>
           ) : null}
           {extra}
-          <Button label={t.common.gotIt} onPress={() => markSeen(id)} style={{ marginTop: 8, alignSelf: 'stretch' }} />
+          <Button label={t.common.gotIt} onPress={dismiss} style={{ marginTop: 8, alignSelf: 'stretch' }} />
         </ScrollView>
       </View>
     </Modal>
