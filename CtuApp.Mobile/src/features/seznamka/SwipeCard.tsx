@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -12,6 +12,7 @@ import { htmlToText } from '@/lib/html';
 import { fixed, fonts, spinesPattern } from '@/theme/tokens';
 import { t } from '@/i18n/cs';
 import { swipeDecision } from './store';
+import { CoverPlaceholder, type CoverState } from '@/features/books/CoverPlaceholder';
 
 export type SwipeCardHandle = { swipe: (dir: -1 | 1) => void };
 
@@ -87,6 +88,7 @@ export const SwipeCard = forwardRef<
   }));
 
   const url = coverUrl(book);
+  const [coverState, setCoverState] = useState<CoverState>(url ? 'loading' : 'none');
   const description = htmlToText(book.description);
 
   return (
@@ -116,13 +118,20 @@ export const SwipeCard = forwardRef<
           accessibilityLabel={`${book.title}, ${authorsText(book, t.common.unknownAuthor)}`}
           accessibilityHint={`${t.seznamka.tutorial.right}, ${t.seznamka.tutorial.left}`}
         >
-          <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-            <T style={{ fontFamily: fonts.head, fontSize: 40, lineHeight: 48, color: '#2E2E2E' }} numberOfLines={1}>
-              {spinesPattern}
-            </T>
+          {/* Zástupný štítek v horní části (dolní část zakrývá text karty) */}
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 200 }}>
+            <CoverPlaceholder state={coverState} size={40} color="#2E2E2E" textColor="#9A9A9A" showUnavailable glyphs={spinesPattern} />
           </View>
-          {url ? (
-            <Image source={{ uri: url }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" cachePolicy="disk" transition={150} />
+          {url && coverState !== 'failed' ? (
+            <Image
+              source={{ uri: url }}
+              style={{ position: 'absolute', inset: 0 }}
+              contentFit="cover"
+              cachePolicy="disk"
+              transition={150}
+              onLoad={() => setCoverState('loaded')}
+              onError={() => setCoverState('failed')}
+            />
           ) : null}
           <Svg style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} width={width} height={260}>
             <Defs>

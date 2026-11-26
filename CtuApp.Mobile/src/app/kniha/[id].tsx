@@ -1,17 +1,17 @@
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { authorsText } from '@/api/endpoints';
 import type { ReadingStatus } from '@/api/types';
 import { Button } from '@/components/Button';
 import { AppHeader, Card, Divider, EmptyState } from '@/components/Layout';
 import { Screen } from '@/components/Screen';
+import { SpinesLoader } from '@/components/SpinesLoader';
 import { T } from '@/components/Text';
 import { BookCover } from '@/features/books/BookCover';
 import { StatusChips } from '@/features/books/StatusPicker';
 import { useBook, useShelfMutation, useShelfStatus } from '@/features/books/hooks';
 import { confirm, showMessage, toast } from '@/lib/dialog';
 import { htmlToText } from '@/lib/html';
-import { useTheme } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { t } from '@/i18n/cs';
 
@@ -20,7 +20,6 @@ import { t } from '@/i18n/cs';
  * Stav a odebrání fungují stejně jako v Poličce (F3).
  */
 export default function BookDetail() {
-  const { c } = useTheme();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Number(params.id);
   const { data: book, isPending, isError, refetch } = useBook(id);
@@ -46,7 +45,7 @@ export default function BookDetail() {
       <Screen>
         <AppHeader back />
         {isPending ? (
-          <ActivityIndicator color={c.accentInk} style={{ marginTop: 48 }} />
+          <SpinesLoader style={{ marginTop: 48 }} />
         ) : isError ? (
           <EmptyState title={t.kniha.notFound} text={t.errors.network} actionLabel={t.common.retry} onAction={() => refetch()} />
         ) : null}
@@ -61,7 +60,7 @@ export default function BookDetail() {
       <AppHeader back />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: 40 }}>
         <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 20 }}>
-          <BookCover book={book} width={180} height={270} rounded={radius.card} />
+          <BookCover book={book} width={180} height={270} rounded={radius.card} showUnavailable />
         </View>
         <T variant="h2" center accessibilityRole="header">
           {book.title}

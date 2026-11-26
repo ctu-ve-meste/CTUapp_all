@@ -1,8 +1,9 @@
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { router } from 'expo-router';
 import { Chip } from '@/components/Button';
 import { AppHeader, Divider, EmptyState, Notice } from '@/components/Layout';
 import { Screen } from '@/components/Screen';
+import { SpinesLoader } from '@/components/SpinesLoader';
 import { Heading, T } from '@/components/Text';
 import { TutorialOverlay } from '@/components/TutorialOverlay';
 import { AkceMap } from '@/features/akce/AkceMap';
@@ -40,7 +41,7 @@ export default function Akce() {
           <EmptyState title={t.akce.loadErrorTitle} text={t.errors.network} actionLabel={t.common.retry} onAction={() => akce.refetch()} />
         </View>
       ) : akce.isPending ? (
-        <ActivityIndicator color={c.accentInk} style={{ marginTop: 48 }} />
+        <SpinesLoader style={{ marginTop: 48 }} />
       ) : mode === 'map' ? (
         <AkceMap akce={visible} />
       ) : (

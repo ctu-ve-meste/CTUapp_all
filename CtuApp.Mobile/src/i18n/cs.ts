@@ -21,9 +21,11 @@ export const t = {
     back: 'Zpět',
     settings: 'Nastavení',
     close: 'Zavřít',
-    loading: 'Načítám…',
+    loading: 'Načítání',
     unknownAuthor: 'Neznámý autor',
     copied: 'Zkopírováno do schránky',
+    slowServer: 'Server odpovídá pomalu, chvíli to potrvá…',
+    coverUnavailable: 'Obálka není k dispozici',
   },
 
   errors: {

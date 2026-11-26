@@ -3,25 +3,31 @@ import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { coverUrl } from '@/api/endpoints';
 import type { BookDto } from '@/api/types';
-import { Spines } from '@/components/Layout';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
+import { CoverPlaceholder, type CoverState } from './CoverPlaceholder';
 
-/** Obálka knihy z backendu (/books/cover/{ean}); bez obálky dekorativní hřbety. Cache na disku (expo-image). */
+/**
+ * Obálka knihy z backendu (/books/cover/{ean}), cache na disku (expo-image).
+ * Během načítání pulzuje štítek z hřbetů; `showUnavailable` (velké obálky) po chybě napíše
+ * „Obálka není k dispozici“ – v malých náhledech zůstane jen štítek.
+ */
 export function BookCover({
   book,
   width,
   height,
   rounded = radius.sm,
+  showUnavailable,
 }: {
   book: Pick<BookDto, 'ean' | 'title'>;
   width: number;
   height: number;
   rounded?: number;
+  showUnavailable?: boolean;
 }) {
   const { c } = useTheme();
   const url = coverUrl(book);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<CoverState>(url ? 'loading' : 'none');
   return (
     <View
       style={{
@@ -32,19 +38,18 @@ export function BookCover({
         borderColor: c.line,
         backgroundColor: c.cardRaised,
         overflow: 'hidden',
-        alignItems: 'center',
-        justifyContent: 'center',
       }}
     >
-      <Spines text="/||/" size={Math.max(14, width / 3)} />
-      {url && !failed ? (
+      <CoverPlaceholder state={state} size={Math.max(14, width / 3)} color={c.decor} textColor={c.inkMuted} showUnavailable={showUnavailable} />
+      {url && state !== 'failed' ? (
         <Image
           source={{ uri: url }}
           style={{ position: 'absolute', top: 0, left: 0, width, height }}
           contentFit="cover"
           cachePolicy="disk"
           transition={150}
-          onError={() => setFailed(true)}
+          onLoad={() => setState('loaded')}
+          onError={() => setState('failed')}
           accessibilityIgnoresInvertColors
         />
       ) : null}

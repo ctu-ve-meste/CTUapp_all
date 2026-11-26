@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
@@ -10,6 +10,7 @@ import { IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { AppHeader, EmptyState, SectionHeading } from '@/components/Layout';
 import { Screen } from '@/components/Screen';
+import { SpinesLoader } from '@/components/SpinesLoader';
 import { T } from '@/components/Text';
 import { TutorialOverlay } from '@/components/TutorialOverlay';
 import { primeBook, useShelfMutation } from '@/features/books/hooks';
@@ -23,7 +24,6 @@ import { t } from '@/i18n/cs';
 const CARD_RATIO = 1.45;
 
 export default function Seznamka() {
-  const { c } = useTheme();
   const qc = useQueryClient();
   const addMutation = useShelfMutation();
   const { day, swipedIds, batchIds, ensureToday, setBatch, markSwiped } = useSeznamkaStore();
@@ -101,7 +101,7 @@ export default function Seznamka() {
       );
     });
   } else if (dating.isPending || (dating.isFetching && deck.length === 0)) {
-    content = <ActivityIndicator color={c.accentInk} />;
+    content = <SpinesLoader size={24} />;
   } else if (err && !dating.data) {
     content = (
       <EmptyState

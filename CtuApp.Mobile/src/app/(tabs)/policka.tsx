@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { endpoints } from '@/api/endpoints';
@@ -9,6 +9,7 @@ import { Button, Chip, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { AppHeader, EmptyState, Notice, SectionHeading, Spines } from '@/components/Layout';
 import { Screen } from '@/components/Screen';
+import { SpinesLoader } from '@/components/SpinesLoader';
 import { T, Heading } from '@/components/Text';
 import { TutorialOverlay } from '@/components/TutorialOverlay';
 import { BookRow } from '@/features/books/BookRow';
@@ -129,7 +130,7 @@ export default function Policka() {
         {/* Uložené knihy */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T variant="kicker">{t.policka.saved}</T>
-          {shelf.isFetching ? <ActivityIndicator size="small" color={c.accentInk} /> : null}
+          {shelf.isFetching && shelf.data ? <SpinesLoader size={12} slowText={false} /> : null}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -space.gutter }}>
           <View style={{ width: space.gutter - 8 }} />
@@ -142,7 +143,7 @@ export default function Policka() {
         {shelf.isError && !shelf.data ? (
           <EmptyState title={t.errors.serverDownTitle} text={t.errors.network} actionLabel={t.common.retry} onAction={() => shelf.refetch()} />
         ) : shelf.isPending ? (
-          <ActivityIndicator color={c.accentInk} style={{ marginVertical: 24 }} />
+          <SpinesLoader style={{ marginVertical: 24 }} />
         ) : visible.length === 0 && !trimmed ? (
           books.length === 0 ? (
             <EmptyState title={t.policka.emptyTitle} text={t.policka.emptyText} />
@@ -172,7 +173,7 @@ export default function Policka() {
           <View style={{ gap: 10, marginTop: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <T variant="kicker">{t.policka.fromDb}</T>
-              {searching ? <ActivityIndicator size="small" color={c.accentInk} /> : null}
+              {searching ? <SpinesLoader size={12} /> : null}
             </View>
             {search.isError && !searching ? (
               <Notice text={searchErrorText} onPress={() => search.refetch()} />
