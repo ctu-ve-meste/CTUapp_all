@@ -1,0 +1,195 @@
+import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { authorsText, coverUrl } from '@/api/endpoints';
+import type { BookDto } from '@/api/types';
+import { T } from '@/components/Text';
+import { htmlToText } from '@/lib/html';
+import { fixed, fonts, spinesPattern } from '@/theme/tokens';
+import { t } from '@/i18n/cs';
+import { swipeDecision } from './store';
+
+export type SwipeCardHandle = { swipe: (dir: -1 | 1) => void };
+
+const MAX_ROTATION = 20;
+const STAMP_FULL_AT = 60;
+
+/**
+ * Karta knihy v Seznamce. Doprava = chci číst, doleva = zahodit.
+ * Práh ~15 % šířky karty nebo rychlé švihnutí, bez korekce hustoty (BUGS B5).
+ */
+export const SwipeCard = forwardRef<
+  SwipeCardHandle,
+  { book: BookDto; width: number; height: number; active: boolean; onSwiped: (dir: -1 | 1) => void; onOpen: () => void }
+>(function SwipeCard({ book, width, height, active, onSwiped, onOpen }, ref) {
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  // Po tažení se nesmí zároveň „kliknout“ na kartu (otevřít detail).
+  const dragging = useRef(false);
+  const setDragging = (v: boolean) => {
+    if (v) dragging.current = true;
+    else setTimeout(() => (dragging.current = false), 250);
+  };
+
+  const flyOut = (dir: -1 | 1) => {
+    'worklet';
+    tx.value = withTiming(dir * width * 1.6, { duration: 220 }, (done) => {
+      if (done) scheduleOnRN(onSwiped, dir);
+    });
+  };
+
+  useImperativeHandle(ref, () => ({ swipe: (dir) => flyOut(dir) }));
+
+  const pan = usePanGesture({
+    enabled: active,
+    activeOffsetX: [-12, 12],
+    failOffsetY: [-40, 40],
+    onActivate: () => {
+      'worklet';
+      scheduleOnRN(setDragging, true);
+    },
+    onFinalize: () => {
+      'worklet';
+      scheduleOnRN(setDragging, false);
+    },
+    onUpdate: (e) => {
+      'worklet';
+      tx.value = e.translationX;
+      ty.value = Math.min(50, Math.max(-50, e.translationY * 0.3));
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      const dir = swipeDecision(e.translationX, e.velocityX, width);
+      if (dir !== 0) flyOut(dir);
+      else {
+        tx.value = withSpring(0);
+        ty.value = withSpring(0);
+      }
+    },
+  });
+
+  const cardStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: tx.value },
+      { translateY: ty.value },
+      { rotate: `${interpolate(tx.value, [-width, 0, width], [-MAX_ROTATION, 0, MAX_ROTATION], Extrapolation.CLAMP)}deg` },
+    ],
+  }));
+  const likeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(tx.value, [0, STAMP_FULL_AT], [0, 1], Extrapolation.CLAMP),
+  }));
+  const nopeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(tx.value, [-STAMP_FULL_AT, 0], [1, 0], Extrapolation.CLAMP),
+  }));
+
+  const url = coverUrl(book);
+  const description = htmlToText(book.description);
+
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            width,
+            height,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: fixed.black,
+            backgroundColor: '#111111',
+            overflow: 'hidden',
+          },
+          cardStyle,
+        ]}
+      >
+        <Pressable
+          style={{ flex: 1 }}
+          onPress={() => {
+            if (!dragging.current) onOpen();
+          }}
+          disabled={!active}
+          accessibilityRole="button"
+          accessibilityLabel={`${book.title}, ${authorsText(book, t.common.unknownAuthor)}`}
+          accessibilityHint={`${t.seznamka.tutorial.right}, ${t.seznamka.tutorial.left}`}
+        >
+          <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+            <T style={{ fontFamily: fonts.head, fontSize: 40, lineHeight: 48, color: '#2E2E2E' }} numberOfLines={1}>
+              {spinesPattern}
+            </T>
+          </View>
+          {url ? (
+            <Image source={{ uri: url }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" cachePolicy="disk" transition={150} />
+          ) : null}
+          <Svg style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} width={width} height={260}>
+            <Defs>
+              <LinearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#000" stopOpacity="0" />
+                <Stop offset="0.35" stopColor="#000" stopOpacity="0.85" />
+                <Stop offset="1" stopColor="#000" stopOpacity="1" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width={width} height={260} fill="url(#g)" />
+          </Svg>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, gap: 4 }}>
+            <T style={{ fontFamily: fonts.head, fontSize: 26, lineHeight: 30, color: fixed.white }} numberOfLines={2}>
+              {book.title}
+            </T>
+            <T style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: '#C4C4C4' }} numberOfLines={1}>
+              {authorsText(book, t.common.unknownAuthor)}
+            </T>
+            {description ? (
+              <T style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: '#C4C4C4', marginTop: 4 }} numberOfLines={3}>
+                {description}
+              </T>
+            ) : null}
+          </View>
+        </Pressable>
+
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              top: 36,
+              left: 20,
+              transform: [{ rotate: '-15deg' }],
+              backgroundColor: fixed.accent,
+              borderWidth: 3,
+              borderColor: fixed.black,
+              borderRadius: 8,
+              paddingHorizontal: 12,
+              paddingVertical: 4,
+            },
+            likeStyle,
+          ]}
+        >
+          <T style={{ fontFamily: fonts.head, fontSize: 34, lineHeight: 40, color: fixed.black }}>{t.seznamka.stampLike}</T>
+        </Animated.View>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              top: 36,
+              right: 20,
+              transform: [{ rotate: '15deg' }],
+              backgroundColor: 'rgba(0,0,0,0.45)',
+              borderWidth: 4,
+              borderColor: fixed.white,
+              borderRadius: 8,
+              paddingHorizontal: 12,
+              paddingVertical: 4,
+            },
+            nopeStyle,
+          ]}
+        >
+          <T style={{ fontFamily: fonts.head, fontSize: 34, lineHeight: 40, color: fixed.white }}>{t.seznamka.stampNope}</T>
+        </Animated.View>
+      </Animated.View>
+    </GestureDetector>
+  );
+});

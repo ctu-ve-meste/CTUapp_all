@@ -1,5 +1,7 @@
 import { frozenDaysAfterRead, monthGrid } from '@/features/denik/logic';
 
+import { pickBatch, swipeDecision } from '@/features/seznamka/store';
+
 describe('frozenDaysAfterRead', () => {
   it('vynechané dny zachráněné kapkami', () => {
     expect(
@@ -24,5 +26,21 @@ describe('monthGrid', () => {
   });
   it('únor 2027 od pondělí = 4 týdny', () => {
     expect(monthGrid(2027, 1)).toHaveLength(28);
+  });
+});
+
+describe('seznamka', () => {
+  it('várka vynechá dnes viděné a má max 15', () => {
+    const ids = Array.from({ length: 40 }, (_, i) => i + 1);
+    const batch = pickBatch(ids, [1, 2, 3]);
+    expect(batch).toHaveLength(15);
+    expect(batch.some((id) => [1, 2, 3].includes(id))).toBe(false);
+  });
+  it('práh swipu ~15 % šířky nebo švihnutí', () => {
+    expect(swipeDecision(50, 0, 300)).toBe(1);
+    expect(swipeDecision(30, 0, 300)).toBe(0);
+    expect(swipeDecision(-60, 0, 300)).toBe(-1);
+    expect(swipeDecision(20, 1200, 300)).toBe(1);
+    expect(swipeDecision(5, 1200, 300)).toBe(0);
   });
 });
