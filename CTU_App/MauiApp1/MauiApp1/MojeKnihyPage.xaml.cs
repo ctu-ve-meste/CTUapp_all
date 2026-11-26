@@ -197,7 +197,6 @@ public partial class MojeKnihyPage : TabRootPage
             // Reset to full filtered list (no search term)
             ApplyFilter(_activeFilterIndex);
             MyBooksCollection.MaximumHeightRequest = double.PositiveInfinity;
-            ContentGrid.RowDefinitions[1].Height = new GridLength(1, GridUnitType.Star);
 
             GlobalResultsLabel.IsVisible = false;
             GlobalSearchCollection.IsVisible = false;
@@ -208,7 +207,6 @@ public partial class MojeKnihyPage : TabRootPage
         // Apply search on top of current status filter
         ApplyFilter(_activeFilterIndex);
         MyBooksCollection.MaximumHeightRequest = 310;
-        ContentGrid.RowDefinitions[1].Height = GridLength.Auto;
 
         if (searchText.Length > 2)
         {
@@ -248,7 +246,6 @@ public partial class MojeKnihyPage : TabRootPage
                 NotFoundLabel.Text = AppResources.Shelf_QueryTooLong;
                 NotFoundSection.IsVisible = true;
                 ReportButton.IsVisible = false;
-                ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
             });
             return;
         }
@@ -263,7 +260,6 @@ public partial class MojeKnihyPage : TabRootPage
                 NotFoundLabel.Text = AppResources.Shelf_QueryWildcardsOnly;
                 NotFoundSection.IsVisible = true;
                 ReportButton.IsVisible = false;
-                ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
             });
             return;
         }
@@ -281,7 +277,6 @@ public partial class MojeKnihyPage : TabRootPage
                     NotFoundLabel.Text = AppResources.Common_ServerUnreachable;
                     NotFoundSection.IsVisible = true;
                     ReportButton.IsVisible = false;
-                    ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
                     return;
                 }
 
@@ -304,19 +299,16 @@ public partial class MojeKnihyPage : TabRootPage
 
                     NotFoundSection.IsVisible = true;
                     ReportButton.IsVisible = true;
-                    ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
                 }
                 else if (existsInDb && !hasNewBooks)
                 {
                     NotFoundLabel.Text = AppResources.Shelf_AlreadyOnShelf;
                     NotFoundSection.IsVisible = true;
                     ReportButton.IsVisible = false;
-                    ContentGrid.RowDefinitions[3].Height = GridLength.Auto;
                 }
                 else
                 {
                     NotFoundSection.IsVisible = false;
-                    ContentGrid.RowDefinitions[3].Height = new GridLength(1, GridUnitType.Star);
                 }
             });
         }
@@ -353,7 +345,6 @@ public partial class MojeKnihyPage : TabRootPage
             {
                 GlobalResultsLabel.IsVisible = false;
                 GlobalSearchCollection.IsVisible = false;
-                ContentGrid.RowDefinitions[3].Height = new GridLength(0);
             }
         }
         else

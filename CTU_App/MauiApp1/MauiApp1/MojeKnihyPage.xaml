@@ -46,9 +46,10 @@
         </VerticalStackLayout>
 
         <ScrollView Grid.Row="1">
-            <!-- Řádky: 0 nadpis poličky, 1 filtry, 2 knihy, 3 výsledky/nenalezeno, 4 výsledky z databáze
-                 (indexy řádků 1 a 3 přepíná code-behind; řádek 4 je Auto, aby hvězdičkové řádky
-                 v ScrollView nepřebíraly výšku výsledků) -->
+            <!-- Řádky: 0 nadpis poličky, 1 filtry, 2 knihy, 3 výsledky/nenalezeno, 4 výsledky z databáze.
+                 Všechny řádky jsou Auto a code-behind je nemění: hvězdičkový řádek uvnitř ScrollView si bral
+                 volné místo a pod filtry vznikala mezera (bug list bod 14). Viditelnost řídí IsVisible,
+                 výšku seznamu při hledání MaximumHeightRequest. -->
             <Grid x:Name="ContentGrid"
                   Margin="20,8,20,24"
                   RowDefinitions="Auto, Auto, Auto, Auto, Auto"
