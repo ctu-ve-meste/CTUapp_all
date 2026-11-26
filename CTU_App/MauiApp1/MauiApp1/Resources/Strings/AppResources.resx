@@ -230,6 +230,18 @@
   <data name="Diary_ReadDone" xml:space="preserve">
     <value>Přečteno!</value>
   </data>
+  <data name="Diary_ReminderOfferNo" xml:space="preserve">
+    <value>Teď ne</value>
+  </data>
+  <data name="Diary_ReminderOfferText" xml:space="preserve">
+    <value>Chceš, abychom ti večer připomněli čtení, ať ti neuhasne oheň? Pak tě telefon požádá o povolení oznámení.</value>
+  </data>
+  <data name="Diary_ReminderOfferTitle" xml:space="preserve">
+    <value>Večerní připomínka</value>
+  </data>
+  <data name="Diary_ReminderOfferYes" xml:space="preserve">
+    <value>Ano</value>
+  </data>
   <data name="Diary_ReminderText" xml:space="preserve">
     <value>Plameny se blíží! Přečti si aspoň kousek, ať tvé úsilí nelehne popelem.</value>
   </data>

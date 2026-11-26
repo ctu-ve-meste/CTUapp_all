@@ -33,8 +33,9 @@ public partial class MainPage : TabRootPage
     /// <summary>Preferences: čas poslední úspěšné synchronizace streaku (UTC) – pro e-mail podpory.</summary>
     public const string LastStreakSyncKey = "LastStreakSyncUtc";
 
-    // Jednou za běh procesu (stránka se může vytvořit znovu)
-    private static bool _notificationPermissionAsked;
+    // Nabídka večerní připomínky (bug list bod 17): 0 = nenabídnuto, 1 = jednou „Teď ne“, 2 = vyřízeno
+    private const string ReminderPromptStateKey = "ReminderPromptState";
+    private static bool _reminderOfferedThisRun;
 
     public MainPage(BookApiService bookApiService, DeviceRegistrationService deviceRegistrationService, DataCache dataCache)
     {
@@ -136,12 +137,10 @@ public partial class MainPage : TabRootPage
             if (_dataCache.ShouldSyncStreak)
                 await SyncStreakAsync();
 
-            if (!_notificationPermissionAsked)
-            {
-                _notificationPermissionAsked = true;
-                if (await LocalNotificationCenter.Current.AreNotificationsEnabled() == false)
-                    await LocalNotificationCenter.Current.RequestNotificationPermission();
-            }
+            // Stávající uživatelé (tutoriál už viděli) dostanou nabídku jednou po aktualizaci;
+            // noví až po zavření tutoriálu (OnTutorialDismissed), ne naráz s ním
+            if (!TutorialOverlay.IsVisible && Preferences.Get(ReminderPromptStateKey, 0) == 0)
+                await OfferRemindersAsync();
         }
         catch (Exception ex)
         {
@@ -230,10 +229,50 @@ public partial class MainPage : TabRootPage
         DrawCalendar(CalendarYear, CalendarMonth);
     }
 
-    private void OnTutorialDismissed(object sender, EventArgs e)
+    private async void OnTutorialDismissed(object sender, EventArgs e)
     {
         Preferences.Set("HasSeenMainTutorial", true);
         TutorialOverlay.IsVisible = false;
+        await OfferRemindersAsync();
+    }
+
+    /// <summary>
+    /// Vlastní nabídka večerní připomínky před systémovým dialogem: nejdřív vysvětlit k čemu, systémový dotaz
+    /// až po „Ano“. „Teď ne“ se nabídne ještě jednou po prvním přečteném dni, pak už ne.
+    /// </summary>
+    private async Task OfferRemindersAsync()
+    {
+        try
+        {
+            int state = Preferences.Get(ReminderPromptStateKey, 0);
+            if (state >= 2 || _reminderOfferedThisRun || TutorialOverlay.IsVisible) return;
+
+            // Oznámení už povolená (nebo Android < 13, kde se nepovolují zvlášť) → není co nabízet
+            if (await LocalNotificationCenter.Current.AreNotificationsEnabled())
+            {
+                Preferences.Set(ReminderPromptStateKey, 2);
+                return;
+            }
+
+            _reminderOfferedThisRun = true;
+            bool accept = await DisplayAlert(AppResources.Diary_ReminderOfferTitle, AppResources.Diary_ReminderOfferText,
+                AppResources.Diary_ReminderOfferYes, AppResources.Diary_ReminderOfferNo);
+
+            if (accept)
+            {
+                Preferences.Set(ReminderPromptStateKey, 2);
+                await LocalNotificationCenter.Current.RequestNotificationPermission();
+                ScheduleDailyReminder();
+            }
+            else
+            {
+                Preferences.Set(ReminderPromptStateKey, state + 1);
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("MainPage.OfferReminders", ex);
+        }
     }
 
     protected override void OnDisappearing()
@@ -404,6 +443,10 @@ public partial class MainPage : TabRootPage
         ReadButton.Text = AppResources.Diary_ReadDone;
 
         ScheduleDailyReminder();
+
+        // Kdo poprvé řekl „Teď ne“, dostane nabídku připomínky ještě jednou – po prvním přečteném dni
+        if (Preferences.Get(ReminderPromptStateKey, 0) == 1)
+            _ = OfferRemindersAsync();
 
         CalendarMonth = DateTime.Today.Month;
         CalendarYear = DateTime.Today.Year;
