@@ -65,7 +65,13 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <PersistQueryClientProvider
           client={queryClient}
-          persistOptions={{ persister: queryPersister, maxAge: PERSIST_MAX_AGE }}
+          persistOptions={{
+            persister: queryPersister,
+            maxAge: PERSIST_MAX_AGE,
+            dehydrateOptions: {
+              shouldDehydrateQuery: (q) => q.state.status === 'success' && q.meta?.persist !== false,
+            },
+          }}
         >
           <RootStack />
         </PersistQueryClientProvider>
