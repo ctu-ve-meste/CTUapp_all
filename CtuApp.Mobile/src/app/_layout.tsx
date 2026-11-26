@@ -14,6 +14,7 @@ import { useDenikStore } from '@/features/denik/store';
 import { useSeznamkaStore } from '@/features/seznamka/store';
 import { useHydrated } from '@/state/hydration';
 import { useTheme } from '@/theme/theme';
+import { initSentry, Sentry } from '@/lib/sentry';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -24,6 +25,11 @@ function RootStack() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bg).catch(() => {});
   }, [c.bg]);
+
+  // Hlášení chyb až po souhlasu.
+  useEffect(() => {
+    if (agreed) initSentry();
+  }, [agreed]);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -43,7 +49,7 @@ function RootStack() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Bricolage: require('../../assets/fonts/Bricolage.ttf'),
     BricolageBold: require('../../assets/fonts/BricolageBold.ttf'),
@@ -80,3 +86,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default Sentry.wrap(RootLayout);

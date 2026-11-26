@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { BottomTabBar } from '@/components/BottomTabBar';
 import { useDenikSync } from '@/features/denik/useDenikSync';
-import { initNotifications } from '@/lib/notifications';
+import { startPushRegistration } from '@/lib/push';
 import { useAppStore, type TabName } from '@/state/app';
 import { useTheme } from '@/theme/theme';
 
@@ -19,8 +19,11 @@ export default function TabsLayout() {
   const setLastTab = useAppStore((s) => s.setLastTab);
   // Streak se synchronizuje při startu a návratu do popředí, nezávisle na tom, který tab je otevřený.
   useDenikSync();
+  // Push: nativní FCM token → backend (po souhlasu, taby jsou dostupné jen se souhlasem).
   useEffect(() => {
-    initNotifications();
+    let stop: (() => void) | undefined;
+    startPushRegistration().then((s) => (stop = s));
+    return () => stop?.();
   }, []);
   // Poslední tab čteme při prvním renderu – dřív, než focus prvního tabu přepíše uloženou hodnotu.
   const [initialTab] = useState(() => useAppStore.getState().lastTab);
