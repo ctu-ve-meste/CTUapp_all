@@ -59,8 +59,9 @@ export function FilterRow({ chips, active, onToggle }: { chips: FilterChip[]; ac
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0 }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: space.gutter }}
+      // flexShrink 0: v režimu Seznam by jinak FlatList (flex 1) řadu zmáčkl a čipy ořízl zespoda
+      style={{ flexGrow: 0, flexShrink: 0 }}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: space.gutter, paddingVertical: 2 }}
     >
       {chips.map((ch) => (
         <Chip
