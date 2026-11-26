@@ -1,5 +1,5 @@
 import { FlatList, RefreshControl, View } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/navigation';
 import { Chip } from '@/components/Button';
 import { AppHeader, Divider, EmptyState, Notice } from '@/components/Layout';
 import { Screen } from '@/components/Screen';
@@ -20,7 +20,7 @@ export default function Akce() {
   const setMode = useAppStore((s) => s.setAkceMode);
   const { akce, chips, active, visible, toggle } = useAkceData();
 
-  const openDetail = (id: number) => router.push({ pathname: '/akce/[id]', params: { id: String(id) } });
+  const openDetail = (id: number) => pushOnce({ pathname: '/akce/[id]', params: { id: String(id) } });
   const failedWithoutData = akce.isError && !akce.data;
 
   return (

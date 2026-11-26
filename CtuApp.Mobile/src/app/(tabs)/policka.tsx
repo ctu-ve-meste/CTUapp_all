@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { endpoints } from '@/api/endpoints';
 import { ApiError, isServerUnavailable } from '@/api/client';
@@ -59,7 +59,7 @@ export default function Policka() {
 
   const openBook = (b: BookDto) => {
     primeBook(qc, b);
-    router.push({ pathname: '/kniha/[id]', params: { id: String(b.id) } });
+    pushOnce({ pathname: '/kniha/[id]', params: { id: String(b.id) } });
   };
 
   const onRemove = async (b: BookDto) => {

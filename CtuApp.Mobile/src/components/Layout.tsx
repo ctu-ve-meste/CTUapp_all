@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/navigation';
 import { spinesPattern, spinesSuffix, space, radius, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 import { t } from '@/i18n/cs';
@@ -34,7 +35,7 @@ export function AppHeader({ back, trailing, hideSettings }: { back?: boolean; tr
       )}
       <View style={{ flex: 1 }} />
       {trailing}
-      {hideSettings ? null : <IconButton icon="settings" label={t.common.settings} onPress={() => router.push('/nastaveni')} />}
+      {hideSettings ? null : <IconButton icon="settings" label={t.common.settings} onPress={() => pushOnce('/nastaveni')} />}
     </View>
   );
 }

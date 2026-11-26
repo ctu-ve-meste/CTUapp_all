@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import { endpoints } from '@/api/endpoints';
@@ -74,7 +74,7 @@ export default function Seznamka() {
 
   const openBook = (b: BookDto) => {
     primeBook(qc, b);
-    router.push({ pathname: '/kniha/[id]', params: { id: String(b.id) } });
+    pushOnce({ pathname: '/kniha/[id]', params: { id: String(b.id) } });
   };
 
   const cardW = Math.min(area.w, (area.h || 1) / CARD_RATIO);
