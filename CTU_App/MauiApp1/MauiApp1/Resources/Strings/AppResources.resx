@@ -60,6 +60,9 @@
   <data name="Common_Info" xml:space="preserve">
     <value>Info</value>
   </data>
+  <data name="Common_Loading" xml:space="preserve">
+    <value>Načítání</value>
+  </data>
   <data name="Common_NoInternetText" xml:space="preserve">
     <value>Aplikace momentálně nemá přístup k internetu. Jakmile se připojíte, potřebná data se stáhnou automaticky na pozadí.</value>
   </data>
@@ -83,6 +86,9 @@
   </data>
   <data name="Common_Settings" xml:space="preserve">
     <value>Nastavení</value>
+  </data>
+  <data name="Common_SlowServer" xml:space="preserve">
+    <value>Server odpovídá pomalu, chvíli to potrvá…</value>
   </data>
   <data name="Common_StatusRead" xml:space="preserve">
     <value>Přečteno</value>
