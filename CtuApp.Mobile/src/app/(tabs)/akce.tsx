@@ -42,7 +42,7 @@ export default function Akce() {
       ) : akce.isPending ? (
         <ActivityIndicator color={c.accentInk} style={{ marginTop: 48 }} />
       ) : mode === 'map' ? (
-        <AkceMap akce={visible} onSelect={(a) => openDetail(a.id)} />
+        <AkceMap akce={visible} />
       ) : (
         <FlatList
           data={visible}

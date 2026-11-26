@@ -2,6 +2,8 @@ import type { AkceDto } from '@/api/types';
 import { buildFilterChips, defaultFilters, eventStatus, filterAkce, sortAkce } from '@/features/akce/logic';
 import { htmlToText } from '@/lib/html';
 
+import { clusterAkce } from '@/features/akce/cluster';
+
 const a = (id: number, datum: string, rocnik: string, identifikator = rocnik): AkceDto => ({
   id,
   nazev: `A${id}`,
@@ -45,5 +47,21 @@ describe('filtry', () => {
 describe('htmlToText', () => {
   it('odrážky, odstavce, entity', () => {
     expect(htmlToText('<p>Ahoj&nbsp;<b>světe</b></p><ul><li>a</li><li>b &amp; c</li></ul>')).toBe('Ahoj světe\n\n• a\n• b & c');
+  });
+});
+
+describe('clusterAkce', () => {
+  const near = [a(1, '2026-01-01T00:00:00', '4'), a(2, '2026-01-01T00:00:00', '4')].map((x, i) => ({ ...x, lng: 14.42 + i * 0.001, lat: 50.08 }));
+  const far = { ...a(3, '2026-01-01T00:00:00', '4'), lng: 16.6, lat: 49.2 };
+  it('blízké akce shlukne při malém zoomu', () => {
+    const pts = clusterAkce([...near, far], 6);
+    expect(pts.filter((p) => p.type === 'cluster')).toHaveLength(1);
+    expect(pts.filter((p) => p.type === 'pin')).toHaveLength(1);
+  });
+  it('při velkém zoomu vždy jednotlivé piny', () => {
+    expect(clusterAkce([...near, far], 14).every((p) => p.type === 'pin')).toBe(true);
+  });
+  it('ignoruje akce bez souřadnic', () => {
+    expect(clusterAkce([{ ...far, lat: 0, lng: 0 }], 6)).toHaveLength(0);
   });
 });
