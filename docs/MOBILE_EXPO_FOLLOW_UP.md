@@ -11,7 +11,10 @@ Navazuje na `docs/intent/prechod-na-expo.md`. Kód: `CtuApp.Mobile/`, návod: `C
   nahlášení), detail knihy (z cache i přímým odkazem), Seznamka (tažení, ✕/♥), Akce (seznam, filtry, detail,
   mapa s piny a shlukem, panel u pinu), Nastavení (motiv, smazání dat → návrat na souhlas), světlý i tmavý motiv,
   návrat na poslední tab po znovunačtení.
-- **Android:** `expo prebuild` + `./gradlew assembleRelease` (viz výsledek buildu v popisu PR / commitu).
+- **Android:** `expo prebuild` + `./gradlew assembleRelease` (arm64, Gradle 9.4, compileSdk 37) **prošel**:
+  APK `cz.ctuvemeste.app`, `versionCode 15`, `versionName 2.0.0`, Hermes bundle, nativní MapLibre, Firebase/Sentry
+  moduly se zkompilovaly. Podepsáno jen debug klíčem; config plugin pro upload klíč ověřen v `prebuild` výstupu,
+  samotný podpis upload klíčem a `bundleRelease` v GitHub Actions zatím **neproběhl** (chybí secrets).
 
 ## Neověřeno na zařízení (nutno projít na telefonu před vydáním)
 
