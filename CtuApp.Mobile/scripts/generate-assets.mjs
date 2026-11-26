@@ -18,8 +18,8 @@ const logoNoBg = (color) => logoInner.replaceAll('fill="white"', `fill="${color}
 /** [výstup, svg, šířka, výška, měřítko obsahu, pozadí] */
 const jobs = [
   ['assets/icon.png', read('assets/brand/appicon.svg'), 1024, 1024, 1, null],
-  ['assets/android-icon-foreground.png', logoNoBg('white'), 1024, 1024, 0.62, null],
-  ['assets/android-icon-monochrome.png', logoNoBg('white'), 1024, 1024, 0.62, null],
+  ['assets/android-icon-foreground.png', logoNoBg('white'), 1024, 1024, 0.78, null],
+  ['assets/android-icon-monochrome.png', logoNoBg('white'), 1024, 1024, 0.78, null],
   ['assets/splash-icon.png', logoNoBg('white'), 1024, 1024, 1, null],
   ['assets/notification-icon.png', logoNoBg('white'), 96, 96, 1, null],
   ['assets/favicon.png', read('assets/brand/appicon.svg'), 48, 48, 1, null],
