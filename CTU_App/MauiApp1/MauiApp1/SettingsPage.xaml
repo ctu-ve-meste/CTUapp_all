@@ -80,7 +80,6 @@
                                    Style="{StaticResource Meta}"
                                    MaxLines="1"
                                    LineBreakMode="MiddleTruncation" />
-                            <Label x:Name="DeviceIdLabel" Text="..." IsVisible="False" />
                         </VerticalStackLayout>
                         <controls:IconButton Grid.Column="1" Icon="{StaticResource IcEye}" Description="{x:Static strings:AppResources.Settings_ShowDeviceId}"
                                              AutomationId="ShowDeviceId" Clicked="OnShowTokenClicked" />

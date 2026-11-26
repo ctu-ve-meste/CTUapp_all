@@ -29,6 +29,29 @@ public static class JwtHelper
         }
     }
 
+    /// <summary>Čas vypršení tokenu (claim <c>exp</c>) v UTC, nebo null. Jen pro diagnostiku – token sám se nikam neposílá.</summary>
+    public static DateTimeOffset? GetExpiryUtc(string? jwt)
+    {
+        if (string.IsNullOrWhiteSpace(jwt))
+            return null;
+
+        try
+        {
+            var parts = jwt.Split('.');
+            if (parts.Length < 2)
+                return null;
+
+            using var doc = JsonDocument.Parse(DecodeBase64Url(parts[1]));
+            return doc.RootElement.TryGetProperty("exp", out var exp) && exp.TryGetInt64(out var seconds)
+                ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private static string DecodeBase64Url(string input)
     {
         string base64 = input.Replace('-', '+').Replace('_', '/');

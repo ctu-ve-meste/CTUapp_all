@@ -12,6 +12,7 @@ namespace CtuApp;
 public partial class SettingsPage : ContentPage
 {
     private readonly BookApiService _apiService;
+    private DateTimeOffset? _tokenExpiryUtc;
 
     // Maps pill index → chip (Auto / Světlý / Tmavý)
     private ChipButton[] _pills = null!;
@@ -33,16 +34,17 @@ public partial class SettingsPage : ContentPage
 
         // async void: jakákoli výjimka by ukončila aplikaci. SecureStorage na některých zařízeních
         // (Android Keystore, např. Xiaomi po obnovení zálohy) umí vyhodit výjimku.
-        string token = AppResources.Settings_UnknownToken;
+        // Token se jen přečte kvůli Device ID a datu platnosti; nikde se nezobrazuje ani neposílá (bug list bod 16)
+        string? token = null;
         try
         {
-            token = await SecureStorage.Default.GetAsync("DeviceJwtToken") ?? token;
+            token = await SecureStorage.Default.GetAsync("DeviceJwtToken");
         }
         catch (Exception ex)
         {
             CrashLog.Write("SettingsPage.SecureStorage", ex);
         }
-        DeviceIdLabel.Text = token;
+        _tokenExpiryUtc = JwtHelper.GetExpiryUtc(token);
         DeviceIdRawLabel.Text = JwtHelper.GetDeviceIdFromJwt(token) ?? AppResources.Settings_UnknownId;
         VersionLabel.Text = string.Format(AppResources.Settings_VersionFormat, AppInfo.Current.VersionString);
 
@@ -150,7 +152,7 @@ public partial class SettingsPage : ContentPage
             var message = new EmailMessage
             {
                 Subject = AppResources.Settings_SupportSubject,
-                Body = string.Format(AppResources.Settings_SupportBodyFormat, DeviceIdRawLabel.Text, DeviceIdLabel.Text, DeviceInfo.VersionString),
+                Body = BuildSupportBody(),
                 To = new List<string> { supportEmail }
             };
             await Email.Default.ComposeAsync(message);
@@ -164,6 +166,24 @@ public partial class SettingsPage : ContentPage
         {
             await DisplayAlert(AppResources.Common_Error, string.Format(AppResources.Settings_UnexpectedErrorFormat, ex.Message), AppResources.Common_Ok);
         }
+    }
+
+    // Diagnostika pro podporu bez přístupového tokenu: server dohledá vše podle Device ID
+    private string BuildSupportBody()
+    {
+        string login = _tokenExpiryUtc is { } exp
+            ? string.Format(exp > DateTimeOffset.UtcNow ? AppResources.Settings_LoginValidUntilFormat : AppResources.Settings_LoginExpiredFormat,
+                exp.ToLocalTime().DateTime)
+            : AppResources.Settings_LoginNone;
+
+        var lastSync = Preferences.Get(MainPage.LastStreakSyncKey, DateTime.MinValue);
+        string sync = lastSync == DateTime.MinValue
+            ? AppResources.Settings_SyncNever
+            : lastSync.ToLocalTime().ToString("d. M. yyyy H:mm", System.Globalization.CultureInfo.GetCultureInfo("cs-CZ"));
+
+        return string.Format(AppResources.Settings_SupportBodyFormat,
+            DeviceIdRawLabel.Text, AppInfo.Current.VersionString, AppInfo.Current.BuildString,
+            DeviceInfo.VersionString, login, sync);
     }
 
     private async void OnCopyDeviceIdClicked(object sender, EventArgs e)

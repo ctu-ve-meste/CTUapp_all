@@ -397,6 +397,15 @@
   <data name="Settings_Info" xml:space="preserve">
     <value>Informace</value>
   </data>
+  <data name="Settings_LoginExpiredFormat" xml:space="preserve">
+    <value>vypršelo {0:d. M. yyyy}</value>
+  </data>
+  <data name="Settings_LoginNone" xml:space="preserve">
+    <value>nepřihlášeno</value>
+  </data>
+  <data name="Settings_LoginValidUntilFormat" xml:space="preserve">
+    <value>platné do {0:d. M. yyyy}</value>
+  </data>
   <data name="Settings_MyData" xml:space="preserve">
     <value>Moje data</value>
   </data>
@@ -433,11 +442,16 @@
 
 --- Pro technickou podporu nemazat ---
 Device ID: {0}
-Device JWT: {1}
-Verze OS: {2}</value>
+Verze aplikace: {1} ({2})
+Verze Androidu: {3}
+Přihlášení: {4}
+Poslední synchronizace: {5}</value>
   </data>
   <data name="Settings_SupportSubject" xml:space="preserve">
     <value>Podpora aplikace: Čtu ve městě</value>
+  </data>
+  <data name="Settings_SyncNever" xml:space="preserve">
+    <value>zatím ne</value>
   </data>
   <data name="Settings_Theme" xml:space="preserve">
     <value>Motiv</value>
@@ -459,9 +473,6 @@ Verze OS: {2}</value>
   </data>
   <data name="Settings_UnknownId" xml:space="preserve">
     <value>Neznámé</value>
-  </data>
-  <data name="Settings_UnknownToken" xml:space="preserve">
-    <value>Neznámé ID</value>
   </data>
   <data name="Settings_VersionFormat" xml:space="preserve">
     <value>Verze {0}</value>

@@ -30,6 +30,9 @@ public partial class MainPage : TabRootPage
     private static readonly TimeSpan StreakSyncTimeout = TimeSpan.FromSeconds(3.5);
     private Task? _streakSyncTask;
 
+    /// <summary>Preferences: čas poslední úspěšné synchronizace streaku (UTC) – pro e-mail podpory.</summary>
+    public const string LastStreakSyncKey = "LastStreakSyncUtc";
+
     // Jednou za běh procesu (stránka se může vytvořit znovu)
     private static bool _notificationPermissionAsked;
 
@@ -168,6 +171,7 @@ public partial class MainPage : TabRootPage
         }
         _dataCache.MarkStreakSyncAttempt(ok);
         if (!ok) return;
+        Preferences.Set(LastStreakSyncKey, DateTime.UtcNow);
 
         MainThread.BeginInvokeOnMainThread(() =>
         {
@@ -370,6 +374,7 @@ public partial class MainPage : TabRootPage
 
         // 2. APLIKACE TVRDÝCH DAT ZE SERVERU (aktuální stav – další synchronizace teď není potřeba)
         _dataCache.MarkStreakSyncAttempt(success: true);
+        Preferences.Set(LastStreakSyncKey, DateTime.UtcNow);
         dayStreak = result.CurrentStreak;
         StreakFrezes = result.CurrentFreezes;
         lastReadingDay = result.LastReadDay.ToLocalTime();
