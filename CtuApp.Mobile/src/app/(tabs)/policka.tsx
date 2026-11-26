@@ -15,7 +15,7 @@ import { BookRow } from '@/features/books/BookRow';
 import { StatusPill } from '@/features/books/StatusPicker';
 import { primeBook, useBookSearch, useShelf, useShelfMutation } from '@/features/books/hooks';
 import { matchesBook, validateQuery } from '@/features/books/search';
-import { confirm, showMessage } from '@/lib/dialog';
+import { confirm, showMessage, toast } from '@/lib/dialog';
 import { useTheme } from '@/theme/theme';
 import { fonts, space } from '@/theme/tokens';
 import { t } from '@/i18n/cs';
@@ -70,7 +70,7 @@ export default function Policka() {
     setReporting(true);
     try {
       await endpoints.reportBook(trimmed.slice(0, 150));
-      showMessage(t.policka.reportedTitle, t.policka.reported(trimmed));
+      showMessage(t.policka.reportedTitle, t.policka.reported(trimmed), 'check');
     } catch {
       showMessage(t.common.error, t.errors.network);
     } finally {
@@ -184,7 +184,10 @@ export default function Policka() {
                     icon="plus"
                     label={t.policka.add}
                     onPress={() =>
-                      mutate.mutate({ kind: 'add', book: b }, { onError: () => showMessage(t.common.error, t.kniha.saveError) })
+                      mutate.mutate(
+                        { kind: 'add', book: b },
+                        { onSuccess: () => toast(t.policka.added), onError: () => showMessage(t.common.error, t.kniha.saveError) },
+                      )
                     }
                   />
                 </BookRow>

@@ -9,7 +9,7 @@ import { T } from '@/components/Text';
 import { BookCover } from '@/features/books/BookCover';
 import { StatusChips } from '@/features/books/StatusPicker';
 import { useBook, useShelfMutation, useShelfStatus } from '@/features/books/hooks';
-import { confirm, showMessage } from '@/lib/dialog';
+import { confirm, showMessage, toast } from '@/lib/dialog';
 import { htmlToText } from '@/lib/html';
 import { useTheme } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
@@ -30,6 +30,7 @@ export default function BookDetail() {
   const onStatus = (s: ReadingStatus) => {
     if (!book || s === status) return;
     mutate.mutate(status === null ? { kind: 'add', book, status: s } : { kind: 'status', book, status: s }, {
+      onSuccess: () => toast(t.kniha.saved),
       onError: () => showMessage(t.common.error, t.kniha.saveError),
     });
   };

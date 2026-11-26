@@ -8,6 +8,7 @@ import { useFonts } from 'expo-font';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { DialogHost } from '@/components/DialogHost';
 import { queryClient, queryPersister, PERSIST_MAX_AGE } from '@/api/queryClient';
 import { useAppStore } from '@/state/app';
 import { useDenikStore } from '@/features/denik/store';
@@ -45,6 +46,7 @@ function RootStack() {
           <Stack.Screen name="consent" />
         </Stack.Protected>
       </Stack>
+      <DialogHost />
     </View>
   );
 }

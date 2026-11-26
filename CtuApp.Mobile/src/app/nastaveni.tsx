@@ -9,7 +9,7 @@ import { AppHeader, Card, Divider, ListRow, SectionHeading, Spines } from '@/com
 import { Screen } from '@/components/Screen';
 import { T } from '@/components/Text';
 import { config } from '@/config';
-import { confirm, showMessage } from '@/lib/dialog';
+import { confirm, showMessage, toast } from '@/lib/dialog';
 import { openUrl } from '@/lib/links';
 import { resetApp } from '@/lib/resetApp';
 import { useAppStore, type ThemePref } from '@/state/app';
@@ -44,7 +44,7 @@ export default function Nastaveni() {
   const copyId = async () => {
     if (!deviceId) return;
     await Clipboard.setStringAsync(deviceId);
-    showMessage(t.common.copied);
+    toast(t.common.copied, 'copy');
   };
 
   // Do e-mailu jen Device ID, verze appky a systému – nikdy JWT (F2).
@@ -64,11 +64,11 @@ export default function Nastaveni() {
       // fallback níže
     }
     await Clipboard.setStringAsync(config.supportEmail);
-    showMessage(t.nastaveni.support, t.nastaveni.noMailApp);
+    showMessage(t.nastaveni.support, t.nastaveni.noMailApp, 'mail');
   };
 
   const deleteData = async () => {
-    const ok = await confirm({ title: t.nastaveni.deleteTitle, message: t.nastaveni.deleteText, confirmLabel: t.nastaveni.deleteConfirm, destructive: true });
+    const ok = await confirm({ title: t.nastaveni.deleteTitle, message: t.nastaveni.deleteText, confirmLabel: t.nastaveni.deleteConfirm, destructive: true, icon: 'trash' });
     if (!ok) return;
     setDeleting(true);
     try {
@@ -78,7 +78,7 @@ export default function Nastaveni() {
       showMessage(t.common.error, t.nastaveni.deleteError);
       return;
     }
-    showMessage(t.nastaveni.deleted);
+    toast(t.nastaveni.deleted, 'trash');
     await resetApp(); // → obrazovka souhlasu (F5)
   };
 

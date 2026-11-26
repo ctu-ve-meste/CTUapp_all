@@ -40,13 +40,13 @@ export function T({ variant = 'body', color, center, style, ...rest }: Props) {
   );
 }
 
-/** Nadpis s žlutou (AccentInk) tečkou na konci – podpis brandu. */
+/** Nadpis s žlutou (AccentInk) tečkou na konci – podpis brandu. Za ?, ! a … se tečka nepřidává. */
 export function Heading({ children, variant = 'h1', style, ...rest }: Props & { children: string }) {
   const { c } = useTheme();
   return (
     <T variant={variant} style={style} accessibilityRole="header" {...rest}>
       {children}
-      <RNText style={{ color: c.accentInk }}>.</RNText>
+      {/[?!.…]$/.test(children.trim()) ? null : <RNText style={{ color: c.accentInk }}>.</RNText>}
     </T>
   );
 }

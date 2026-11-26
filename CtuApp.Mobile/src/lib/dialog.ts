@@ -1,33 +1,43 @@
-import { Alert, Platform } from 'react-native';
+import type { IconName } from '@/components/Icon';
+import { useDialogStore, type DialogButton } from '@/state/dialog';
 import { t } from '@/i18n/cs';
 
-/** Jednoduché dialogy (nativní Alert; na webu window.alert/confirm – jen pro náhled). */
-export function showMessage(title: string, message?: string): void {
-  if (Platform.OS === 'web') {
-    globalThis.alert?.(message ? `${title}\n\n${message}` : title);
-    return;
-  }
-  Alert.alert(title, message, [{ text: t.common.ok }]);
+/**
+ * Dialogy a toasty v designu appky (žádné systémové Alerty).
+ * Vykresluje je `DialogHost` v kořenovém layoutu.
+ */
+
+/** Krátké potvrzení akce („Zkopírováno“, „Uloženo“) – malá pilulka dole, sama zmizí. */
+export function toast(text: string, icon?: IconName): void {
+  useDialogStore.getState().showToast(text, icon);
 }
 
-export function confirm(opts: {
+/** Informace nebo chyba s tlačítkem OK. */
+export function showMessage(title: string, message?: string, icon?: IconName): Promise<void> {
+  return useDialogStore
+    .getState()
+    .open({ title, message, icon, buttons: [{ label: t.common.ok, value: 'ok' }], cancelValue: 'ok' })
+    .then(() => undefined);
+}
+
+export async function confirm(opts: {
   title: string;
   message?: string;
   confirmLabel: string;
+  cancelLabel?: string;
   destructive?: boolean;
+  icon?: IconName;
 }): Promise<boolean> {
-  if (Platform.OS === 'web') {
-    return Promise.resolve(!!globalThis.confirm?.(opts.message ? `${opts.title}\n\n${opts.message}` : opts.title));
-  }
-  return new Promise((resolve) => {
-    Alert.alert(
-      opts.title,
-      opts.message,
-      [
-        { text: t.common.cancel, style: 'cancel', onPress: () => resolve(false) },
-        { text: opts.confirmLabel, style: opts.destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    );
+  const buttons: DialogButton[] = [
+    { label: opts.confirmLabel, value: 'yes', variant: opts.destructive ? 'danger' : 'primary' },
+    { label: opts.cancelLabel ?? t.common.cancel, value: 'no', variant: 'ghost' },
+  ];
+  const v = await useDialogStore.getState().open({
+    title: opts.title,
+    message: opts.message,
+    icon: opts.icon,
+    buttons,
+    cancelValue: 'no',
   });
+  return v === 'yes';
 }
