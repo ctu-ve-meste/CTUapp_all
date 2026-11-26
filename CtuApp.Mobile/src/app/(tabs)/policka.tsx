@@ -132,12 +132,16 @@ export default function Policka() {
           <T variant="kicker">{t.policka.saved}</T>
           {shelf.isFetching && shelf.data ? <SpinesLoader size={12} slowText={false} /> : null}
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -space.gutter }}>
-          <View style={{ width: space.gutter - 8 }} />
+        {/* 4 pevné filtry: roztažené přes šířku; vejdou se od 360 dp (většina telefonů), na užších se řada posouvá */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -space.gutter, flexGrow: 0, flexShrink: 0 }}
+          contentContainerStyle={{ flexGrow: 1, gap: 6, paddingHorizontal: space.gutter }}
+        >
           {FILTERS.map((f) => (
-            <Chip key={f} label={f === -1 ? t.policka.filterAll : t.status[f]} selected={filter === f} onPress={() => setFilter(f)} />
+            <Chip key={f} grow label={f === -1 ? t.policka.filterAll : t.status[f]} selected={filter === f} onPress={() => setFilter(f)} />
           ))}
-          <View style={{ width: space.gutter - 8 }} />
         </ScrollView>
 
         {shelf.isError && !shelf.data ? (

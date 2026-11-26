@@ -143,6 +143,7 @@ export function Chip({
   onPress,
   dotColor,
   surface,
+  grow,
 }: {
   label: string;
   selected?: boolean;
@@ -150,6 +151,8 @@ export function Chip({
   dotColor?: string;
   /** Barva podkladu, na kterém čip leží (nevybraný čip má tuto neprůhlednou barvu místo 'transparent'). */
   surface?: string;
+  /** Roztáhnout čip do volného místa (řada pevných filtrů přes celou šířku). */
+  grow?: boolean;
 }) {
   const { c } = useTheme();
   return (
@@ -160,7 +163,9 @@ export function Chip({
       style={({ pressed }) => ({
         height: 40,
         borderRadius: 20,
-        paddingHorizontal: 16,
+        paddingHorizontal: grow ? 12 : 16,
+        flexGrow: grow ? 1 : 0,
+        justifyContent: 'center',
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,

@@ -101,3 +101,11 @@ Sentry a „Smazat moje data“:
   a u Sentry „propojena s Device ID“).
 - **Appka:** v `src/lib/resetApp.ts` po smazání dat zavolat `Sentry.setUser(null)`, aby do restartu nešla hlášení
   se starým otiskem.
+
+Autor „neuveden“ (z testu 26. 11., backend až později):
+
+- „Neznámý autor“ píše appka, když kniha nemá v databázi žádného autora. „neuveden“ je doslovné jméno autora
+  z dat dodavatele (Kosmas / Euromedia / NKP) – v kódu appky ani backendu není.
+- **Návrh (backend):** při importu (`Services/*ParserService.cs`) zahodit zástupná jména autorů („neuveden“, „neznámý“,
+  „kolektiv autorů“ apod. – seznam ověřit v DB: `SELECT "Name", count(*) FROM authors a JOIN "BookAuthors" ba ON ba."AuthorId" = a."Id" GROUP BY 1 ORDER BY 2 DESC LIMIT 50`)
+  a jednorázově vyčistit stávající vazby; appka pak ukáže „Neznámý autor“ jednotně.
