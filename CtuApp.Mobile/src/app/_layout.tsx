@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, queryPersister, PERSIST_MAX_AGE } from '@/api/queryClient';
 import { useAppStore } from '@/state/app';
+import { useDenikStore } from '@/features/denik/store';
 import { useHydrated } from '@/state/hydration';
 import { useTheme } from '@/theme/theme';
 
@@ -50,7 +51,7 @@ export default function RootLayout() {
     MerriweatherBold: require('../../assets/fonts/MerriweatherBold.ttf'),
   });
   // Lokální stav (souhlas, tutoriály, poslední tab, deník) musí být načtený před prvním vykreslením.
-  const hydrated = useHydrated(useAppStore);
+  const hydrated = useHydrated(useAppStore, useDenikStore);
   const ready = (fontsLoaded || !!fontError) && hydrated;
 
   useEffect(() => {

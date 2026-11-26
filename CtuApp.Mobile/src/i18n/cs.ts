@@ -58,7 +58,7 @@ export const t = {
     title: 'Tvoje čtení',
     streakDays: (n: number) => `${plural(n, 'den', 'dny', 'dní')} v řadě`,
     drops: (n: number) => plural(n, 'kapka', 'kapky', 'kapek'),
-    fuseCaption: 'Oheň se blíží s každou hodinou. Přečti si dnes aspoň kousek.',
+    fuseCaption: 'Oheň dohoří o půlnoci. Přečti si dnes aspoň kousek.',
     fuseSafe: 'Dnes máš přečteno. Oheň je v bezpečí.',
     read: 'Čtu',
     sending: 'Odesílám…',

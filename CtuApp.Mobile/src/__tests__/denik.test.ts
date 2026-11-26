@@ -1,0 +1,28 @@
+import { frozenDaysAfterRead, monthGrid } from '@/features/denik/logic';
+
+describe('frozenDaysAfterRead', () => {
+  it('vynechané dny zachráněné kapkami', () => {
+    expect(
+      frozenDaysAfterRead({ prevLastRead: '2026-11-20', prevStreak: 5, newStreak: 6, prevFreezes: 2, today: '2026-11-23' }),
+    ).toEqual(['2026-11-21', '2026-11-22']);
+  });
+  it('bez mezery nic', () => {
+    expect(frozenDaysAfterRead({ prevLastRead: '2026-11-22', prevStreak: 5, newStreak: 6, prevFreezes: 2, today: '2026-11-23' })).toEqual([]);
+  });
+  it('série spadla → nic nezachráněno', () => {
+    expect(frozenDaysAfterRead({ prevLastRead: '2026-11-10', prevStreak: 5, newStreak: 1, prevFreezes: 1, today: '2026-11-23' })).toEqual([]);
+  });
+});
+
+describe('monthGrid', () => {
+  it('listopad 2026 začíná nedělí → 6 dní z října, 5 nebo 6 týdnů', () => {
+    const g = monthGrid(2026, 10);
+    expect(g[0]).toEqual({ key: '2026-10-26', day: 26, inMonth: false });
+    expect(g[6]).toEqual({ key: '2026-11-01', day: 1, inMonth: true });
+    expect(g.length % 7).toBe(0);
+    expect(g.filter((c) => c.inMonth)).toHaveLength(30);
+  });
+  it('únor 2027 od pondělí = 4 týdny', () => {
+    expect(monthGrid(2027, 1)).toHaveLength(28);
+  });
+});

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { BottomTabBar } from '@/components/BottomTabBar';
+import { useDenikSync } from '@/features/denik/useDenikSync';
+import { initNotifications } from '@/lib/notifications';
 import { useAppStore, type TabName } from '@/state/app';
 import { useTheme } from '@/theme/theme';
 
@@ -15,6 +17,11 @@ const TAB_PATHS: Record<TabName, '/' | '/policka' | '/seznamka' | '/akce'> = {
 export default function TabsLayout() {
   const { c } = useTheme();
   const setLastTab = useAppStore((s) => s.setLastTab);
+  // Streak se synchronizuje při startu a návratu do popředí, nezávisle na tom, který tab je otevřený.
+  useDenikSync();
+  useEffect(() => {
+    initNotifications();
+  }, []);
   // Poslední tab čteme při prvním renderu – dřív, než focus prvního tabu přepíše uloženou hodnotu.
   const [initialTab] = useState(() => useAppStore.getState().lastTab);
 
