@@ -298,8 +298,8 @@ public partial class BookDatingPage : TabRootPage
 
         var grid = new Grid();
 
-        // zástupný motiv hřbetů, než se načte obálka
-        grid.Children.Add(new Label
+        // zástupný motiv hřbetů, než se načte obálka (během načítání jemně pulzuje)
+        var coverPlaceholder = new Label
         {
             Text = "/|||/||/||||/||/",
             FontFamily = "BricolageBold",
@@ -308,7 +308,8 @@ public partial class BookDatingPage : TabRootPage
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.Center,
             LineBreakMode = LineBreakMode.NoWrap,
-        });
+        };
+        grid.Children.Add(coverPlaceholder);
 
         var imageSource = new UriImageSource
         {
@@ -319,6 +320,7 @@ public partial class BookDatingPage : TabRootPage
 
         var image = new Image { Source = imageSource, Aspect = Aspect.AspectFill };
         grid.Children.Add(image);
+        CoverLoadingPulse.SetPlaceholder(image, coverPlaceholder);
 
         var overlay = new BoxView
         {
