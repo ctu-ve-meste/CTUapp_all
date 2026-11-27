@@ -16,15 +16,32 @@ docker exec ctu-db pg_dump -U postgres -Fc knihy_db > ~/zaloha_knihy_db_$(date +
 ls -lh ~/zaloha_knihy_db_*.dump    # zkontroluj, že soubor není prázdný
 ```
 
-## 2. Nasazení
+## 2. Nasazení (ruční kopírování přes MeshCentral)
+
+Na serveru není git – soubory se nahrávají ručně. Balíček `ctuapp-backend-net10.zip` obsahuje celý adresář
+`CtuApp.Backend/` z gitu (jen kód a konfigurační šablony; **ne** `.env`, `covers/`, `akce_fotky/`, `db_data/`).
+Vytvoří se z větve: `git archive --format=zip -o ctuapp-backend-net10.zip HEAD CtuApp.Backend`.
+
+Změněné / nové soubory oproti `master`:
+
+```
+CtuApp.Backend.csproj        Dockerfile        Program.cs        Controllers/BooksController.cs
+docker-compose.yml           .dockerignore     .env.example      backup/Dockerfile (nový)   backup/backup.sh (nový)
+```
 
 ```bash
-cd <repo>/CtuApp.Backend
-git fetch origin
-git checkout ccr-cac3404c-mxboz1
-git pull
+cd <adresář nad CtuApp.Backend>
+cp -a CtuApp.Backend CtuApp.Backend.bak-$(date +%F)     # záloha celého adresáře (pro návrat zpět)
+# nahraj ctuapp-backend-net10.zip přes MeshCentral do tohoto adresáře, pak:
+unzip -o ctuapp-backend-net10.zip                       # přepíše jen soubory z gitu, .env/covers/… zůstanou
+cd CtuApp.Backend
+diff ../CtuApp.Backend.bak-$(date +%F)/docker-compose.yml docker-compose.yml   # ruční úpravy na serveru?
 docker compose up -d --build
 ```
+
+`docker-compose.yml`: pokud byl na serveru ručně upravený (jiné porty, cesty, proměnné), `diff` výše to ukáže –
+tyto úpravy přenes do nového souboru (nové jsou jen healthcheck, `depends_on: condition`, `Gss Encryption Mode=Disable`
+v connection stringu a služba `ctu-db-backup`).
 
 `.env` zůstává stejný. Volitelně do něj doplň `R2_*` (viz `.env.example`), jinak služba `ctu-db-backup` jen
 každou noc zaloguje „chybí R2_…“ a backend to nijak neovlivní.
@@ -52,14 +69,16 @@ find ./covers -name '*.notfound' -delete    # bezpečné: obálky se při dalš�
 ## 5. Návrat zpět (kdyby něco nešlo)
 
 ```bash
-cd <repo>/CtuApp.Backend
-git checkout master
-docker compose up -d --build
+cd <adresář nad CtuApp.Backend>
+(cd CtuApp.Backend && docker compose down)
+mv CtuApp.Backend CtuApp.Backend.net10-nepovedlo
+cp -a CtuApp.Backend.bak-<datum> CtuApp.Backend
+cd CtuApp.Backend && docker compose up -d --build
 ```
 
-Databáze se nemění, takže stačí vrátit kód. Záloha z kroku 1 je jen pojistka
-(`docker exec -i ctu-db pg_restore -U postgres -d knihy_db --clean < zaloha.dump`).
+Databáze se nemění, takže stačí vrátit kód. `covers/` a ostatní data jsou v záloze adresáře taky.
+Záloha DB z kroku 1 je jen pojistka (`docker exec -i ctu-db pg_restore -U postgres -d knihy_db --clean < zaloha.dump`).
 
 ## Po mergi PR #4
 
-Na serveru přepnout zpět na `master` (`git checkout master && git pull && docker compose up -d --build`).
+Stejný postup s balíčkem vytvořeným z `master` (obsah bude totožný, pokud se do mergi nic nezmění).
