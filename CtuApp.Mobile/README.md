@@ -58,8 +58,11 @@ přidat barvu do `rocnikColors` v `tokens.ts` (piny i čipy se kreslí z ní).
 
 ## Vydání do Play Store
 
-GitHub Actions → **Mobile** → *Run workflow* (nebo tag `mobile-vX.Y.Z`) → job `android-release` vyrobí podepsaný
-**AAB** jako artefakt `ctuapp-release-aab`, který se nahraje do Play Console (interní testování → produkce).
+Tag `mobile-vX.Y.Z` (funguje i na commitu ve větvi před mergem; po mergi i Actions → **Mobile** → *Run workflow*)
+→ job `android-release` vyrobí:
+- **AAB** (artefakt `ctuapp-release-aab`) – nahrát do Play Console (interní testování → produkce),
+- **testovací APK** (artefakt `ctuapp-test-apk`) – varianta „Čtu (DEV)“ `cz.ctuvemeste.app.dev`, instaluje se
+  vedle appky z Play Store; push v ní funguje, jen pokud `google-services.json` obsahuje i klienta pro `.dev`.
 
 Před každým vydáním zvýšit `VERSION` a `VERSION_CODE` v `app.config.ts`.
 

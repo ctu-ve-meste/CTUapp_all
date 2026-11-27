@@ -15,8 +15,27 @@ const IS_DEV_VARIANT = process.env.APP_VARIANT === 'development';
 const VERSION = '2.0.0';
 const VERSION_CODE = 15;
 
+const PACKAGE = IS_DEV_VARIANT ? 'cz.ctuvemeste.app.dev' : 'cz.ctuvemeste.app';
+
+/**
+ * google-services.json (Firebase/FCM) se použije jen když existuje A obsahuje klienta pro balíček, který se
+ * právě builduje – jinak by build spadl („No matching client found“). Bez něj appka funguje, jen bez push.
+ */
 const googleServicesPath = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
-const hasGoogleServices = fs.existsSync(path.resolve(__dirname, googleServicesPath));
+function googleServicesHasPackage(file: string, pkg: string): boolean {
+  try {
+    const json = JSON.parse(fs.readFileSync(path.resolve(__dirname, file), 'utf8')) as {
+      client?: { client_info?: { android_client_info?: { package_name?: string } } }[];
+    };
+    return (json.client ?? []).some((c) => c.client_info?.android_client_info?.package_name === pkg);
+  } catch {
+    return false;
+  }
+}
+const hasGoogleServices = googleServicesHasPackage(googleServicesPath, PACKAGE);
+if (!hasGoogleServices && fs.existsSync(path.resolve(__dirname, googleServicesPath))) {
+  console.warn(`[app.config] google-services.json neobsahuje klienta pro ${PACKAGE} – build bez push notifikací.`);
+}
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -29,7 +48,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   backgroundColor: '#000000',
   android: {
-    package: IS_DEV_VARIANT ? 'cz.ctuvemeste.app.dev' : 'cz.ctuvemeste.app',
+    package: PACKAGE,
     versionCode: VERSION_CODE,
     adaptiveIcon: {
       backgroundColor: '#000000',

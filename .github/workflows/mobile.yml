@@ -26,7 +26,9 @@ jobs:
       - run: npm run lint
       - run: npm test -- --ci
 
-  # Podepsaný AAB pro Play Store. Spouští se ručně (Actions → Mobile → Run workflow) nebo tagem mobile-v*.
+  # Podepsaný AAB pro Play Store + testovací APK (Čtu DEV) do telefonu.
+  # Spouští se tagem mobile-v* (funguje i na commitu ve větvi před mergem) nebo ručně (Actions → Mobile →
+  # Run workflow – to jde až když je workflow v master).
   # Potřebné GitHub Secrets (žádné tajné hodnoty v repu):
   #   ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_STORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD
   #   GOOGLE_SERVICES_JSON_BASE64 (Firebase pro cz.ctuvemeste.app), MAPY_API_KEY, SENTRY_DSN
@@ -45,7 +47,6 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
       SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
-      NODE_ENV: production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,4 +81,25 @@ jobs:
         with:
           name: ctuapp-release-aab
           path: CtuApp.Mobile/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+      # Testovací APK do telefonu: varianta cz.ctuvemeste.app.dev „Čtu (DEV)“ – instaluje se vedle appky
+      # z Play Store (ta je podepsaná klíčem Play, takže APK se stejným balíčkem by přes ni nešla).
+      # Produkční API, Mapy.com i Sentry stejné; push jen pokud google-services.json obsahuje klienta pro .dev.
+      - name: Prebuild testovací varianty
+        env:
+          APP_VARIANT: development
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: Build testovací APK
+        working-directory: CtuApp.Mobile/android
+        env:
+          APP_VARIANT: development
+          CTU_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          CTU_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          CTU_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ctuapp-test-apk
+          path: CtuApp.Mobile/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error

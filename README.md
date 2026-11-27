@@ -63,6 +63,8 @@ Backend startuje až ve chvíli, kdy je Postgres zdravý (`healthcheck` + `depen
 
 Služba `ctu-db-backup` (`backup/`) každou noc ve 3:00 (`BACKUP_HOUR`) udělá `pg_dump -Fc` a nahraje ho do R2 do `s3://$R2_BUCKET/db/`; zálohy starší než `BACKUP_KEEP_DAYS` (30) maže. Ruční záloha: `docker compose run --rm -e RUN_ONCE=1 ctu-db-backup`. Obnova: stáhnout dump a `pg_restore -d knihy_db --clean <soubor>`.
 
+Nasazení nové verze na server (záloha, kontrola, návrat zpět): `docs/DEPLOY_BACKEND_NET10.md`.
+
 ### Spuštění lokálně bez Dockeru
 
 ```bash
