@@ -31,11 +31,13 @@ docker-compose.yml           .dockerignore     .env.example      backup/Dockerfi
 
 ```bash
 cd <adresář nad CtuApp.Backend>
-cp -a CtuApp.Backend CtuApp.Backend.bak-$(date +%F)     # záloha celého adresáře (pro návrat zpět)
+# záloha kódu a konfigurace (bez velkých datových složek – ty zip nepřepisuje)
+tar czf backend-pred-net10.tgz --exclude='CtuApp.Backend/covers' --exclude='CtuApp.Backend/akce_fotky' \
+    --exclude='CtuApp.Backend/db_data' CtuApp.Backend
 # nahraj ctuapp-backend-net10.zip přes MeshCentral do tohoto adresáře, pak:
 unzip -o ctuapp-backend-net10.zip                       # přepíše jen soubory z gitu, .env/covers/… zůstanou
 cd CtuApp.Backend
-diff ../CtuApp.Backend.bak-$(date +%F)/docker-compose.yml docker-compose.yml   # ruční úpravy na serveru?
+tar xzf ../backend-pred-net10.tgz -O CtuApp.Backend/docker-compose.yml | diff - docker-compose.yml   # ruční úpravy?
 docker compose up -d --build
 ```
 
@@ -71,12 +73,12 @@ find ./covers -name '*.notfound' -delete    # bezpečné: obálky se při dalš�
 ```bash
 cd <adresář nad CtuApp.Backend>
 (cd CtuApp.Backend && docker compose down)
-mv CtuApp.Backend CtuApp.Backend.net10-nepovedlo
-cp -a CtuApp.Backend.bak-<datum> CtuApp.Backend
+rm -rf CtuApp.Backend/backup                # nová složka, ve staré verzi není
+tar xzf backend-pred-net10.tgz              # vrátí původní kód a konfiguraci, data (covers/…) zůstanou
 cd CtuApp.Backend && docker compose up -d --build
 ```
 
-Databáze se nemění, takže stačí vrátit kód. `covers/` a ostatní data jsou v záloze adresáře taky.
+Databáze se nemění, takže stačí vrátit kód.
 Záloha DB z kroku 1 je jen pojistka (`docker exec -i ctu-db pg_restore -U postgres -d knihy_db --clean < zaloha.dump`).
 
 ## Po mergi PR #4
