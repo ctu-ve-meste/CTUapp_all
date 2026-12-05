@@ -12,7 +12,7 @@ namespace CtuApp.Backend.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class BooksController(AppDbContext db, IConfiguration config, ILogger<BooksController> logger, IHttpClientFactory httpClientFactory, IMemoryCache cache) : ControllerBase
+public class BooksController(AppDbContext db, IConfiguration config, ILogger<BooksController> logger, IHttpClientFactory httpClientFactory, IMemoryCache cache, CtuApp.Backend.Services.CoverAvailability covers) : ControllerBase
 {
     private readonly string _apiKey = config["GoogleBooks:ApiKey"]
         ?? throw new InvalidOperationException("Chybí Google API klíč v konfiguraci!");
@@ -24,11 +24,13 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             return BadRequest("Invalid query.");
 
         var queryLower = query.ToLower().Trim();
+        // % a _ jsou v LIKE zástupné znaky – bez escapování by dotaz „%“ vrátil celou databázi.
+        var pattern = $"%{EscapeLike(query)}%";
 
         // 1. Samostatný dotaz na autory - zafunguje GIN index IX_authors_Name
         var authorBookIds = await db.BookAuthors
             .AsNoTracking()
-            .Where(ba => EF.Functions.ILike(ba.Author.Name, $"%{query}%"))
+            .Where(ba => EF.Functions.ILike(ba.Author.Name, pattern, LikeEscape))
             .Select(ba => ba.BookId)
             .Distinct()
             .ToListAsync(ct);
@@ -37,8 +39,8 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         var books = await db.Books
             .AsNoTracking()
             .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author)
-            .Where(b => EF.Functions.ILike(b.Title, $"%{query}%")
-                     || EF.Functions.ILike(b.Series, $"%{query}%")
+            .Where(b => EF.Functions.ILike(b.Title, pattern, LikeEscape)
+                     || EF.Functions.ILike(b.Series, pattern, LikeEscape)
                      || b.Ean == query
                      || authorBookIds.Contains(b.Id)) // Tady se spojí ten výsledek z autorů
             .Where(b => b.Ean != null && (b.Ean.StartsWith("978") || b.Ean.StartsWith("979")))
@@ -60,7 +62,9 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         var cleanBooks = books
             .GroupBy(b => b.Title?.ToLower().Trim() ?? "")
             .Select(g => g.First())
-            .OrderByDescending(b =>
+            // Knihy bez obálky až na konec (nahlášená chyba); uvnitř skupin platí původní skóre.
+            .OrderBy(b => covers.Rank(b.Ean, b.ImageUrl))
+            .ThenByDescending(b =>
             {
                 int score = 0;
                 var seriesLower = b.Series?.ToLower() ?? "";
@@ -201,15 +205,18 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             // Negativní cache platí jen omezeně dlouho – zdroje obálky časem doplní
             if (DateTime.UtcNow - System.IO.File.GetLastWriteTimeUtc(notFoundPath) < NegativeCoverCacheTtl)
             {
+                covers.MarkMissing(ean);
                 Response.Headers.Append("X-Image-Source", "Negative-Cache");
                 return NotFound();
             }
             TryDelete(notFoundPath);
+            covers.Forget(ean);
         }
 
         if (System.IO.File.Exists(cachePath))
         {
             System.IO.File.SetLastAccessTimeUtc(cachePath, DateTime.UtcNow);
+            covers.MarkFound(ean);
             Response.Headers.Append("X-Image-Source", "Local-Cache");
             return File(await System.IO.File.ReadAllBytesAsync(cachePath, ct), "image/jpeg");
         }
@@ -260,6 +267,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                         .ExecuteUpdateAsync(s => s.SetProperty(x => x.CoverSource, "GoogleBooks"), ct);
                     }
                     // Zapisujeme s nadřazeným ct, protože cts je už zrušené
+                    covers.MarkFound(ean);
                     return await SaveAndReturnImage(result.Bytes, cachePath, ct);
                 }
             }
@@ -284,9 +292,15 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         }
 
         System.IO.File.Create(notFoundPath).Dispose();
+        covers.MarkMissing(ean);
         Response.Headers.Append("X-Image-Source", "None-Found-In-Chain");
         return NotFound();
     }
+
+    private const string LikeEscape = "\\";
+
+    private static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     // Jak dlouho platí „tahle kniha obálku nemá“ (pak se zdroje zkusí znovu)
     private static readonly TimeSpan NegativeCoverCacheTtl = TimeSpan.FromDays(7);

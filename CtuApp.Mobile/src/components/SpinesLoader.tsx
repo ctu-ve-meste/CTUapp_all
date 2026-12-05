@@ -65,7 +65,9 @@ export function SpinesLoader({
 
   return (
     <View
-      style={[{ alignItems: 'center', gap: 6 }, style]}
+      // alignSelf: 'stretch' – v rodiči s alignItems: 'center' (Seznamka) se loader jinak smrštil na šířku
+      // obsahu a text „Server odpovídá pomalu…“ se na Androidu vykreslil posunutý doprava a mimo obrazovku.
+      style={[{ alignSelf: 'stretch', alignItems: 'center', gap: 6 }, style]}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={t.common.loading}
@@ -82,7 +84,7 @@ export function SpinesLoader({
         )}
       </View>
       {slow ? (
-        <T variant="meta" center>
+        <T variant="meta" center style={{ alignSelf: 'stretch', paddingHorizontal: 16 }}>
           {t.common.slowServer}
         </T>
       ) : null}

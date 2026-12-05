@@ -15,7 +15,7 @@ import { TutorialOverlay } from '@/components/TutorialOverlay';
 import { BookRow } from '@/features/books/BookRow';
 import { StatusPill } from '@/features/books/StatusPicker';
 import { primeBook, useBookSearch, useShelf, useShelfMutation } from '@/features/books/hooks';
-import { matchesBook, validateQuery } from '@/features/books/search';
+import { coverlessLast, matchesBook, validateQuery } from '@/features/books/search';
 import { confirm, showMessage, toast } from '@/lib/dialog';
 import { useTheme } from '@/theme/theme';
 import { fonts, space } from '@/theme/tokens';
@@ -54,7 +54,7 @@ export default function Policka() {
     () => books.filter((b) => (filter === -1 || b.statusIndex === filter) && matchesBook(b, trimmed)),
     [books, filter, trimmed],
   );
-  const dbResults = useMemo(() => (search.data ?? []).filter((b) => !shelfIds.has(b.id)), [search.data, shelfIds]);
+  const dbResults = useMemo(() => coverlessLast((search.data ?? []).filter((b) => !shelfIds.has(b.id))), [search.data, shelfIds]);
   const showDb = trimmed.length > 2 && validity === 'ok' && debounced === trimmed && search.isSuccess;
 
   const openBook = (b: BookDto) => {
@@ -130,7 +130,7 @@ export default function Policka() {
         {/* Uložené knihy */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T variant="kicker">{t.policka.saved}</T>
-          {shelf.isFetching && shelf.data ? <SpinesLoader size={12} slowText={false} /> : null}
+          {shelf.isFetching && shelf.data ? <SpinesLoader size={12} slowText={false} style={{ alignSelf: 'auto' }} /> : null}
         </View>
         {/* 4 pevné filtry: roztažené přes šířku; vejdou se od 360 dp (většina telefonů), na užších se řada posouvá */}
         <ScrollView
@@ -177,7 +177,7 @@ export default function Policka() {
           <View style={{ gap: 10, marginTop: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <T variant="kicker">{t.policka.fromDb}</T>
-              {searching ? <SpinesLoader size={12} /> : null}
+              {searching ? <SpinesLoader size={12} slowText={false} style={{ alignSelf: 'auto' }} /> : null}
             </View>
             {search.isError && !searching ? (
               <Notice text={searchErrorText} onPress={() => search.refetch()} />
