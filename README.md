@@ -149,8 +149,8 @@ Nebo otevři `MauiApp1.slnx` ve Visual Studiu a spusť projekt pro cílovou plat
 
 Zdrojový kód je zveřejněn pod licencí [MIT](LICENSE).
 
-Licence se **nevztahuje** na název a značku „Čtu ve městě“, loga, grafiku a fotografie festivalu. Ty zůstávají
-majetkem spolku Čtu ve městě, z. s., a bez jeho souhlasu je nelze používat.
+Licence se **nevztahuje** na název a značku „Čtu ve městě“, loga, grafiku a fotografie festivalu (viz [NOTICE.md](NOTICE.md)).
+Ty zůstávají majetkem spolku Čtu ve městě, z. s., a bez jeho souhlasu je nelze používat.
 
 Nenašli jste v repozitáři něco, co tam být nemá (klíč, heslo, osobní údaj)? Napište prosím na
 adresu uvedenou v [zásadách ochrany soukromí](privacy.html), ozveme se a věc hned napravíme.
