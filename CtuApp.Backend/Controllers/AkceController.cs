@@ -1,7 +1,9 @@
 using CtuApp.Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace CtuApp.Backend.Controllers
 {
@@ -10,10 +12,18 @@ namespace CtuApp.Backend.Controllers
     public class AkceController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IMemoryCache _cache;
 
-        public AkceController(AppDbContext context)
+        // Seznam akcí čte každý start appky, mění se jen přes admin endpointy níže → cache v paměti
+        // (issue #2: na pomalém disku VPS trvalo GET /api/Akce v p95 přes 5 s).
+        private const string AkceCacheKey = "akce:all";
+        private static readonly TimeSpan AkceCacheTtl = TimeSpan.FromMinutes(10);
+        private static readonly FileExtensionContentTypeProvider ContentTypes = new();
+
+        public AkceController(AppDbContext context, IMemoryCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         // Identifikátor, podle kterého filtruje mobilní appka. Když ho admin neposlal,
@@ -25,7 +35,12 @@ namespace CtuApp.Backend.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Akce>>> GetAkce(CancellationToken ct)
         {
-            return await _context.Akce.ToListAsync(ct);
+            if (_cache.TryGetValue(AkceCacheKey, out List<Akce>? cached) && cached is not null)
+                return cached;
+
+            var akce = await _context.Akce.AsNoTracking().OrderBy(a => a.Id).ToListAsync(ct);
+            _cache.Set(AkceCacheKey, akce, AkceCacheTtl);
+            return akce;
         }
 
         [Authorize(Policy = "AdminOnly")]
@@ -47,6 +62,7 @@ namespace CtuApp.Backend.Controllers
 
             _context.Akce.Add(akce);
             await _context.SaveChangesAsync();
+            _cache.Remove(AkceCacheKey);
             return CreatedAtAction(nameof(GetAkce), new { id = akce.Id }, akce);
         }
 
@@ -75,6 +91,7 @@ namespace CtuApp.Backend.Controllers
             }
 
             await _context.SaveChangesAsync();
+            _cache.Remove(AkceCacheKey);
             return NoContent();
         }
 
@@ -87,13 +104,14 @@ namespace CtuApp.Backend.Controllers
 
             _context.Akce.Remove(akce);
             await _context.SaveChangesAsync();
+            _cache.Remove(AkceCacheKey);
 
             return NoContent();
         }
 
         [AllowAnonymous]
         [HttpGet("image/{jmenoSouboru}")]
-        public async Task<IActionResult> GetAkceImage(string jmenoSouboru, CancellationToken ct)
+        public IActionResult GetAkceImage(string jmenoSouboru)
         {
             var baseDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "akce_fotky"));
             var cleanFileName = Path.GetFileName(jmenoSouboru);
@@ -104,7 +122,12 @@ namespace CtuApp.Backend.Controllers
                 return NotFound();
             }
 
-            return File(await System.IO.File.ReadAllBytesAsync(filePath, ct), "image/jpg");
+            // Soubor se streamuje (dřív se celý načítal do paměti) a telefon si ho smí den držet v cache –
+            // v Sentry měl tento endpoint p95 kolem 18 s. Last-Modified umožní levné 304 při změně fotky.
+            if (!ContentTypes.TryGetContentType(filePath, out var contentType) || !contentType.StartsWith("image/"))
+                contentType = "image/jpeg";
+            Response.Headers.CacheControl = "public, max-age=86400";
+            return PhysicalFile(filePath, contentType, System.IO.File.GetLastWriteTimeUtc(filePath), entityTag: null, enableRangeProcessing: false);
         }
     }
 
