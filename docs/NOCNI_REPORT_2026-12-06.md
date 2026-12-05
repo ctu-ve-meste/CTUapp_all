@@ -79,7 +79,10 @@ Změny chování popsané v PR 3:
   potřebuje fulltext index a migraci.
 - `synchronous_commit=off` by Postgresu na pomalém disku pomohl, ale za cenu ztráty posledních zápisů při pádu.
   Nechávám to na tobě.
-- Dependabot PR #7 (cross-spawn) jsem nechal být.
+- **Dependabot hlásí 8 zranitelností** (1 critical, 2 high), všechny v `CtuApp.Mobile/package-lock.json`: `cross-spawn`,
+  `glob` a `minimatch`. Jde o tranzitivní závislosti nástrojů pro build a vývoj, do aplikace v telefonu se
+  nedostanou. Critical a high řeší Dependabot PR [#7](https://github.com/ctu-ve-meste/CTUapp_all/pull/7)
+  (cross-spawn). Doporučuji ho mergnout po těchto PR a pustit CI. Do svých PR jsem závislosti nemíchal.
 
 ## Co musí udělat Tobiáš
 1. **Změnit heslo k databázi.** Staré je ve veřejné historii gitu. Ve veřejné historii je i dřívější osobní
