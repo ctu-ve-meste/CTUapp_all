@@ -6,14 +6,14 @@ import { pickBatch, swipeDecision } from '@/features/seznamka/store';
 describe('frozenDaysAfterRead', () => {
   it('vynechané dny zachráněné kapkami', () => {
     expect(
-      frozenDaysAfterRead({ prevLastRead: '2026-11-20', prevStreak: 5, newStreak: 6, prevFreezes: 2, today: '2026-11-23' }),
+      frozenDaysAfterRead({ prevLastRead: '2026-11-20', prevStreak: 5, newStreak: 6, today: '2026-11-23' }),
     ).toEqual(['2026-11-21', '2026-11-22']);
   });
   it('bez mezery nic', () => {
-    expect(frozenDaysAfterRead({ prevLastRead: '2026-11-22', prevStreak: 5, newStreak: 6, prevFreezes: 2, today: '2026-11-23' })).toEqual([]);
+    expect(frozenDaysAfterRead({ prevLastRead: '2026-11-22', prevStreak: 5, newStreak: 6, today: '2026-11-23' })).toEqual([]);
   });
   it('série spadla → nic nezachráněno', () => {
-    expect(frozenDaysAfterRead({ prevLastRead: '2026-11-10', prevStreak: 5, newStreak: 1, prevFreezes: 1, today: '2026-11-23' })).toEqual([]);
+    expect(frozenDaysAfterRead({ prevLastRead: '2026-11-10', prevStreak: 5, newStreak: 1, today: '2026-11-23' })).toEqual([]);
   });
 });
 

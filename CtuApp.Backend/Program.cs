@@ -38,7 +38,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add<CtuApp.Backend.Filters.UnauthorizedExceptionFilter>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -96,32 +96,28 @@ builder.Services.AddRateLimiter(options =>
     });
 
     // ZÁLOŽNÍ POLITIKA: Můžeš ručně aplikovat přes [EnableRateLimiting("strict")] nad jakýkoliv controller/endpoint
-    options.AddFixedWindowLimiter("strict", opt =>
-    {
-        opt.Window = TimeSpan.FromMinutes(1);
-        opt.PermitLimit = 10;
-        opt.QueueLimit = 0;
-    });
+    options.AddPolicy("strict", context => PerIpFixedWindow(context, "strict", TimeSpan.FromMinutes(1), 10));
 
     // Přísný limit specificky proti brute-force admin hesla (nezávislý na obecném "strict",
     // který je sdílený s běžnými admin akcemi a je pro krátké heslo příliš benevolentní).
-    options.AddFixedWindowLimiter("adminLogin", opt =>
-    {
-        opt.Window = TimeSpan.FromMinutes(15);
-        opt.PermitLimit = 5;
-        opt.QueueLimit = 0;
-    });
+    options.AddPolicy("adminLogin", context => PerIpFixedWindow(context, "adminLogin", TimeSpan.FromMinutes(15), 5));
 
     // Registrace nového zařízení vytváří DB záznamy - omezit tvrději než obecné endpointy,
     // aby šlo hůř zaplavit databázi libovolnými DeviceId z jedné IP. Limit je vyšší než u admin
     // loginu, protože se za NAT/školní Wi-Fi může skrývat víc legitimních zařízení najednou.
-    options.AddFixedWindowLimiter("deviceRegister", opt =>
-    {
-        opt.Window = TimeSpan.FromMinutes(10);
-        opt.PermitLimit = 20;
-        opt.QueueLimit = 0;
-    });
+    options.AddPolicy("deviceRegister", context => PerIpFixedWindow(context, "deviceRegister", TimeSpan.FromMinutes(10), 20));
 });
+
+// Pojmenované limity platí pro každou IP zvlášť. Dřív měly jedno počítadlo pro všechny: 20 registrací
+// za 10 minut pro celou appku (na festivalu by se noví uživatelé nezaregistrovali) a jeden útočník mohl
+// zablokovat admin login všem.
+static RateLimitPartition<string> PerIpFixedWindow(HttpContext context, string name, TimeSpan window, int limit) =>
+    RateLimitPartition.GetFixedWindowLimiter($"{name}:{context.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
+    {
+        Window = window,
+        PermitLimit = limit,
+        QueueLimit = 0
+    });
 // ------------------------------
 
 builder.Services.AddHostedService<CoverCleanupWorker>();
@@ -162,6 +158,7 @@ builder.Services.AddHttpClient("SafeImageFetch", client =>
 });
 
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, CtuApp.Backend.Authorization.AdminAuthorizationHandler>();
@@ -224,7 +221,8 @@ app.Use(async (context, next) =>
         // Spárujeme tento serverový request se stejným DeviceId, jaké má mobil
         SentrySdk.ConfigureScope(scope =>
         {
-            scope.User = new Sentry.SentryUser { Id = deviceId };
+            // Jen otisk DeviceId (stejně jako mobilní appka), ne samotný identifikátor.
+            scope.User = new Sentry.SentryUser { Id = CtuApp.Backend.Services.PrivacyHash.Of(deviceId) };
         });
     }
 

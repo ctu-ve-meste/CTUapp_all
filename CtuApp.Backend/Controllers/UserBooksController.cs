@@ -32,6 +32,10 @@ public class UserBooksController(AppDbContext db) : ControllerBase
         var exists = await db.user_books.AnyAsync(ub => ub.DeviceId == deviceId && ub.BookId == bookId);
         if (exists) return Ok();
 
+        // Neexistující kniha dřív končila chybou cizího klíče (500).
+        if (!await db.Books.AnyAsync(b => b.Id == bookId))
+            return NotFound("Kniha neexistuje.");
+
         var entry = new User_Book
         {
             DeviceId = deviceId,

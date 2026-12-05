@@ -1,4 +1,5 @@
 ﻿using CtuApp.Backend.Models;
+using CtuApp.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ namespace CtuApp.Backend.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class UserStreakController(AppDbContext db) : ControllerBase
+public class UserStreakController(AppDbContext db, TimeProvider time) : ControllerBase
 {
     private string? GetDeviceId() => User.FindFirstValue("DeviceId");
 
@@ -20,24 +21,34 @@ public class UserStreakController(AppDbContext db) : ControllerBase
         if (string.IsNullOrEmpty(deviceId))
             return Unauthorized();
 
-        var streak = await db.UserStreaks
-            .FirstOrDefaultAsync(s => s.DeviceId == deviceId, ct);
+        var today = StreakRules.LocalDay(time.GetUtcNow());
+        var streak = await FindAsync(deviceId, tracking: false, ct);
 
-        // Pokud uživatel ještě v databázi není, vytvoříme mu startovní profil
         if (streak is null)
         {
-            streak = new UserStreak
+            // Startovní profil vzniká při prvním GET (jako dřív) – pod zámkem, aby souběžné první
+            // požadavky nevytvořily dva řádky pro jedno zařízení.
+            await using var tx = await BeginLockedAsync(deviceId, ct);
+            streak = await FindAsync(deviceId, tracking: false, ct);
+            if (streak is null)
             {
-                DeviceId = deviceId,
-                CurrentStreak = 0,
-                CurrentFreezes = 1,
-                lastReadDay = DateTime.UtcNow.Date.AddDays(-1)
-            };
-            db.UserStreaks.Add(streak);
-            await db.SaveChangesAsync(ct);
+                var start = StreakRules.NewUser(today);
+                streak = new UserStreak
+                {
+                    DeviceId = deviceId,
+                    CurrentStreak = start.Streak,
+                    CurrentFreezes = start.Freezes,
+                    lastReadDay = StreakRules.ToStored(start.LastReadDay),
+                };
+                db.UserStreaks.Add(streak);
+                await db.SaveChangesAsync(ct);
+            }
+            await tx.CommitAsync(ct);
         }
 
-        return Ok(new UserStreakDto(streak.CurrentStreak, streak.CurrentFreezes, streak.lastReadDay));
+        // Vrací se stav platný dnes (odečtené kapky za zmeškané dny), ale do DB se nic nezapisuje.
+        var view = StreakRules.Project(ToState(streak), today);
+        return Ok(new UserStreakDto(view.Streak, view.Freezes, streak.lastReadDay));
     }
 
     [HttpPost("read")]
@@ -47,64 +58,55 @@ public class UserStreakController(AppDbContext db) : ControllerBase
         if (string.IsNullOrEmpty(deviceId))
             return Unauthorized();
 
-        var streak = await db.UserStreaks
-            .FirstOrDefaultAsync(s => s.DeviceId == deviceId, ct);
+        var today = StreakRules.LocalDay(time.GetUtcNow());
 
-        // Fail-safe pro jistotu, i když by ho měl vytvořit už Get
+        // Zámek na zařízení: dvojí klepnutí / opakovaný požadavek po timeoutu se zpracuje postupně.
+        await using var tx = await BeginLockedAsync(deviceId, ct);
+        var streak = await FindAsync(deviceId, tracking: true, ct);
+
         if (streak is null)
         {
+            var start = StreakRules.NewUser(today);
             streak = new UserStreak
             {
                 DeviceId = deviceId,
-                CurrentStreak = 0,
-                CurrentFreezes = 1,
-                lastReadDay = DateTime.UtcNow.Date.AddDays(-1)
+                CurrentStreak = start.Streak,
+                CurrentFreezes = start.Freezes,
+                lastReadDay = StreakRules.ToStored(start.LastReadDay),
             };
             db.UserStreaks.Add(streak);
         }
 
-        // Porovnáváme pouze datum bez času, abychom zamezili bugům
-        var today = DateTime.UtcNow.Date;
-        var lastRead = streak.lastReadDay.Date;
-
-        if (today == lastRead)
+        var before = ToState(streak);
+        var after = StreakRules.Read(before, today);
+        if (after != before || db.Entry(streak).State == EntityState.Added)
         {
-            // Už dnes četl, nic nezvyšujeme, jen vrátíme aktuální stav
-            return Ok(new UserStreakDto(streak.CurrentStreak, streak.CurrentFreezes, streak.lastReadDay));
+            streak.CurrentStreak = after.Streak;
+            streak.CurrentFreezes = after.Freezes;
+            streak.lastReadDay = StreakRules.ToStored(after.LastReadDay);
+            await db.SaveChangesAsync(ct);
         }
+        await tx.CommitAsync(ct);
 
-        // Výpočet zameškaných dnů
-        var missedDays = (today - lastRead).Days - 1;
-
-        if (missedDays == 0)
-        {
-            // Četl včera, streak plynule roste
-            streak.CurrentStreak++;
-        }
-        else if (missedDays > 0 && streak.CurrentFreezes >= missedDays)
-        {
-            // Vynechal dny, ale zachrání ho mrazíky
-            streak.CurrentFreezes -= missedDays;
-            streak.CurrentStreak++;
-        }
-        else
-        {
-            // Nečetl a neměl dost mrazíků -> streak padá na 1 (protože dnes četl)
-            streak.CurrentStreak = 1;
-        }
-
-        streak.lastReadDay = today;
-
-        // Tvoje herní mechanika: Každých 50 dní aktivního streaku přidá 1 mrazík
-        if (streak.CurrentStreak > 0 && streak.CurrentStreak % 50 == 0)
-        {
-            streak.CurrentFreezes++;
-        }
-
-        await db.SaveChangesAsync(ct);
-
-        // Vracíme klientovi nový zdroj pravdy
         return Ok(new UserStreakDto(streak.CurrentStreak, streak.CurrentFreezes, streak.lastReadDay));
+    }
+
+    private static StreakState ToState(UserStreak s) =>
+        new(s.CurrentStreak, s.CurrentFreezes, StreakRules.FromStored(s.lastReadDay));
+
+    // Index na DeviceId není unikátní (případné staré duplicity) → vždy stejný, nejstarší řádek.
+    private Task<UserStreak?> FindAsync(string deviceId, bool tracking, CancellationToken ct)
+    {
+        var q = db.UserStreaks.Where(s => s.DeviceId == deviceId).OrderBy(s => s.Id);
+        return (tracking ? q : q.AsNoTracking()).FirstOrDefaultAsync(ct);
+    }
+
+    private async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginLockedAsync(string deviceId, CancellationToken ct)
+    {
+        var tx = await db.Database.BeginTransactionAsync(ct);
+        if (db.Database.IsNpgsql())
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"streak:" + deviceId}))", ct);
+        return tx;
     }
 }
 

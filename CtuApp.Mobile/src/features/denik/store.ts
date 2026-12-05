@@ -12,7 +12,7 @@ import { frozenDaysAfterRead } from './logic';
 type DenikState = {
   streak: number;
   freezes: number;
-  /** Poslední den čtení podle serveru (server počítá den v UTC). */
+  /** Poslední den čtení podle serveru (server počítá den v Europe/Prague; dřív v UTC). */
   serverLastRead: DayKey | null;
   /** Poslední den čtení v lokálním čase zařízení – rozhoduje o stavu tlačítka „Čtu“. */
   localLastRead: DayKey | null;
@@ -62,7 +62,6 @@ export const useDenikStore = create<DenikState>()(
           prevLastRead: s.localLastRead ?? s.serverLastRead,
           prevStreak: s.streak,
           newStreak: dto.currentStreak,
-          prevFreezes: s.freezes,
           today,
         });
         set({
