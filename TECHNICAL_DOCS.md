@@ -10,7 +10,7 @@ Referenční dokument pro vývojáře, AI asistenty a technickou obhajobu (SOČ)
 
 ```
 ┌─────────────────────────┐        HTTPS/JSON, JWT Bearer        ┌──────────────────────────────┐
-│   .NET MAUI aplikace     │ ───────────────────────────────────▶ │  ASP.NET Core 8 Web API       │
+│   .NET MAUI aplikace     │ ───────────────────────────────────▶ │  ASP.NET Core 10 Web API      │
 │   (Android/iOS)          │ ◀─────────────────────────────────── │  (CtuApp.Backend)              │
 │   CTU_App/MauiApp1       │                                       │                                │
 └─────────────────────────┘                                       └──────────────┬────────────────┘

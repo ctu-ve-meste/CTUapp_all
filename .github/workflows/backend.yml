@@ -1,0 +1,30 @@
+name: Backend
+
+on:
+  push:
+    paths: ["CtuApp.Backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["CtuApp.Backend/**", ".github/workflows/backend.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CtuApp.Backend
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - name: EF model odpovídá migracím
+        run: |
+          dotnet tool install -g dotnet-ef --version 10.0.*
+          Jwt__Key="ci-only-dummy-key-that-is-at-least-32-chars" dotnet ef migrations has-pending-model-changes
+      - name: Docker image se sestaví
+        run: docker build -t ctuapp-backend:ci .

@@ -198,8 +198,13 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         if (System.IO.File.Exists(notFoundPath))
         {
-            Response.Headers.Append("X-Image-Source", "Negative-Cache");
-            return NotFound();
+            // Negativní cache platí jen omezeně dlouho – zdroje obálky časem doplní
+            if (DateTime.UtcNow - System.IO.File.GetLastWriteTimeUtc(notFoundPath) < NegativeCoverCacheTtl)
+            {
+                Response.Headers.Append("X-Image-Source", "Negative-Cache");
+                return NotFound();
+            }
+            TryDelete(notFoundPath);
         }
 
         if (System.IO.File.Exists(cachePath))
@@ -231,6 +236,10 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
 
         tasks.Add(FetchFromGoogleBooksAsync(client, ean, _apiKey, cts.Token));
 
+        // true, když některý zdroj selhal přechodně (timeout, síť, 5xx/429) nebo klient spojení přerušil –
+        // pak nevíme jistě, že obálka neexistuje, a negativní cache se NESMÍ zapsat
+        bool transientFailure = false;
+
         while (tasks.Count > 0)
         {
             var finishedTask = await Task.WhenAny(tasks);
@@ -256,17 +265,43 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             }
             catch (OperationCanceledException)
             {
-                // Task byl záměrně ukončen, ignorujeme
+                // Timeout zdroje (HttpClient.Timeout) nebo přerušení klientem – výsledek není jistý
+                transientFailure = true;
             }
             catch (Exception)
             {
-                // Specifický zdroj selhal, smyčka pokračuje dalším
+                // Specifický zdroj selhal (síť, DNS, 5xx…), smyčka pokračuje dalším – výsledek není jistý
+                transientFailure = true;
             }
+        }
+
+        if (transientFailure || ct.IsCancellationRequested)
+        {
+            // Dřív se i v tomto případě zapsal trvalý .notfound a kniha už obálku nikdy nedostala
+            // (např. po výpadku serveru nebo když aplikace stahování při swipu zrušila).
+            Response.Headers.Append("X-Image-Source", "Temporarily-Unavailable");
+            return NotFound();
         }
 
         System.IO.File.Create(notFoundPath).Dispose();
         Response.Headers.Append("X-Image-Source", "None-Found-In-Chain");
         return NotFound();
+    }
+
+    // Jak dlouho platí „tahle kniha obálku nemá“ (pak se zdroje zkusí znovu)
+    private static readonly TimeSpan NegativeCoverCacheTtl = TimeSpan.FromDays(7);
+
+    private static void TryDelete(string path)
+    {
+        try { System.IO.File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    // 5xx, 408 a 429 znamenají „zdroj teď nemůže“, ne „obálka neexistuje“ → přechodná chyba (výjimka)
+    private static void ThrowIfTransient(HttpResponseMessage response)
+    {
+        int code = (int)response.StatusCode;
+        if (code >= 500 || code == 408 || code == 429)
+            throw new HttpRequestException($"Transient status {code}", null, response.StatusCode);
     }
 
     private static void ObserveAbandonedTasks(IEnumerable<Task<(byte[]? Bytes, string Source)>> tasks)
@@ -301,6 +336,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         if (IsFetchableExternalUrl(imageUrl, out var uri))
         {
             var response = await client.GetAsync(uri, ct);
+            ThrowIfTransient(response);
             if (response.IsSuccessStatusCode)
             {
                 return (await response.Content.ReadAsByteArrayAsync(ct), "Database-Url");
@@ -312,6 +348,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     private async Task<(byte[]? Bytes, string Source)> FetchFromOpenLibraryAsync(HttpClient client, string ean, CancellationToken ct)
     {
         var response = await client.GetAsync($"https://covers.openlibrary.org/b/isbn/{ean}-L.jpg?default=404", ct);
+        ThrowIfTransient(response);
         if (response.IsSuccessStatusCode && (response.Content.Headers.ContentLength ?? 0) > 500)
         {
             return (await response.Content.ReadAsByteArrayAsync(ct), "OpenLibrary");
@@ -322,6 +359,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     private async Task<(byte[]? Bytes, string Source)> FetchFromObalkyKnihAsync(HttpClient client, string ean, CancellationToken ct)
     {
         var response = await client.GetAsync($"https://cache.obalkyknih.cz/api/cover?isbn={ean}", ct);
+        ThrowIfTransient(response);
         if (response.IsSuccessStatusCode && (response.Content.Headers.ContentLength ?? 0) > 1000)
         {
             return (await response.Content.ReadAsByteArrayAsync(ct), "ObalkyKnih");
@@ -333,6 +371,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     {
         var url = $"https://www.googleapis.com/books/v1/volumes?q=isbn:{ean}&key={apiKey}";
         var response = await client.GetAsync(url, ct);
+        ThrowIfTransient(response);
         if (response.IsSuccessStatusCode)
         {
             var json = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
