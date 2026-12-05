@@ -120,7 +120,6 @@ static RateLimitPartition<string> PerIpFixedWindow(HttpContext context, string n
     });
 // ------------------------------
 
-builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<CoverCleanupWorker>();
 builder.Services.AddHostedService<DataImportDailyWorker>();
 builder.Services.AddHostedService<DatingCacheWarmupWorker>();
@@ -159,6 +158,7 @@ builder.Services.AddHttpClient("SafeImageFetch", client =>
 });
 
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, CtuApp.Backend.Authorization.AdminAuthorizationHandler>();
