@@ -2,20 +2,22 @@ import { addDays, diffDays, type DayKey } from '@/lib/dates';
 
 /**
  * Dny, které zachránila kapka (jen pro zobrazení v kalendáři; streak i kapky počítá server).
- * Pokud server po „Čtu“ zvýšil streak a mezi posledním čtením a dneškem byla mezera,
- * byly vynechané dny zachráněné kapkami.
+ * Pokud server po „Čtu“ sérii prodloužil a mezi posledním čtením a dneškem byla mezera,
+ * vynechané dny pokryly kapky – jinak by série spadla na 1.
+ *
+ * Záměrně se nekontroluje lokální počet kapek: server je při synchronizaci vrací už snížené
+ * o zmeškané dny, takže porovnání „mezera > kapky“ by zachráněné dny v kalendáři zahodilo.
  */
 export function frozenDaysAfterRead(params: {
   prevLastRead: DayKey | null;
   prevStreak: number;
   newStreak: number;
-  prevFreezes: number;
   today: DayKey;
 }): DayKey[] {
-  const { prevLastRead, prevStreak, newStreak, prevFreezes, today } = params;
+  const { prevLastRead, prevStreak, newStreak, today } = params;
   if (!prevLastRead || newStreak <= prevStreak || prevStreak <= 0) return [];
   const missed = diffDays(prevLastRead, today) - 1;
-  if (missed <= 0 || missed > prevFreezes) return [];
+  if (missed <= 0) return [];
   return Array.from({ length: missed }, (_, i) => addDays(prevLastRead, i + 1));
 }
 

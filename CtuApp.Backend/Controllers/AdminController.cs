@@ -99,7 +99,7 @@ public class AdminController(
                 string message = $"Nahlášená kniha '{reportedBook.Title}' byla úspěšně přidána do databáze.";
 
                 await notificationService.SendNotificationAsync(userPushTokens, title, message);
-                logger.LogInformation($"Notifikace odeslána na {userPushTokens.Count} zařízení pro DeviceId: {reportedBook.DeviceId}");
+                logger.LogInformation("Notifikace o vyřízeném hlášení odeslána na {Count} zařízení", userPushTokens.Count);
             }
             catch (Exception ex)
             {

@@ -64,6 +64,17 @@ public class SecurityController : ControllerBase
             _context.UserStreaks.RemoveRange(userStreak);
         }
 
+        // Přihlašovací záznam zařízení (otisk DeviceSecret) – po smazání o zařízení nezůstane žádný záznam.
+        // Kompatibilní se starou i novou appkou: při další registraci se zařízení založí znovu s novým secretem.
+        var credentials = await _context.DeviceCredentials
+            .Where(dc => dc.DeviceId == deviceId)
+            .ToListAsync();
+
+        if (credentials.Any())
+        {
+            _context.DeviceCredentials.RemoveRange(credentials);
+        }
+
         await _context.SaveChangesAsync();
 
         return Ok(new { message = "Data byla úspěšně smazána." });

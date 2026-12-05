@@ -1,35 +1,45 @@
-﻿using CtuApp.Backend.Models;
-using CtuApp.Backend.Services;
+using CtuApp.Backend.Models;
+﻿using CtuApp.Backend.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace CtuApp.Backend.Workers;
 
-
+/// <summary>
+/// Po půlnoci pražského času (0:05) upozorní uživatele, kteří včera nečetli: kapka pokryla den, nebo série skončila.
+/// Do DB nezapisuje – kapky se odečítají „líně“ podle <see cref="StreakRules"/> při GET/„Čtu“.
+/// (Dřív worker kapku strhl, ale neposunul den posledního čtení, a další „Čtu“ ji strhlo podruhé.)
+/// </summary>
 public class StreakFreezeBackgroundService(
     IServiceScopeFactory scopeFactory,
+    TimeProvider time,
     ILogger<StreakFreezeBackgroundService> logger) : BackgroundService
 {
-    private static readonly TimeSpan RunTimeUtc = new(23, 05, 00);
+    // Kandidáti: série mohla být naživu nejvýš tolik dní bez čtení, kolik měl kapek – víc než rok neřešíme.
+    private const int MaxLookbackDays = 400;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (StreakRules.UsingBuiltInZone)
+            logger.LogWarning("Systém nemá tzdata pro Europe/Prague – používá se vestavěné pravidlo SEČ/SELČ.");
+
         while (!stoppingToken.IsCancellationRequested)
         {
-            var delay = GetDelayUntilNextRun();
+            var now = time.GetUtcNow();
+            var delay = StreakRules.NextNightlyRunUtc(now) - now;
             logger.LogInformation("StreakFreezeBackgroundService: next run in {Delay}", delay);
 
             try
             {
-                await Task.Delay(delay, stoppingToken);
+                await Task.Delay(delay, time, stoppingToken);
             }
-            catch (TaskCanceledException)
+            catch (OperationCanceledException)
             {
                 break;
             }
 
             try
             {
-                await ProcessStreakFreezesAsync(stoppingToken);
+                await ProcessAsync(stoppingToken);
             }
             catch (Exception ex)
             {
@@ -38,82 +48,80 @@ public class StreakFreezeBackgroundService(
         }
     }
 
-    private static TimeSpan GetDelayUntilNextRun()
-    {
-        var now = DateTime.UtcNow;
-        var todayRun = now.Date + RunTimeUtc;
-        var nextRun = todayRun > now ? todayRun : todayRun.AddDays(1);
-        return nextRun - now;
-    }
-
-    private async Task ProcessStreakFreezesAsync(CancellationToken ct)
+    internal async Task ProcessAsync(CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var notificationService = scope.ServiceProvider.GetRequiredService<NotificationService>();
 
-        var today = DateTime.UtcNow.Date;
-        var yesterday = today.AddDays(-1);
+        var today = StreakRules.LocalDay(time.GetUtcNow());
+        var messages = await CollectMessagesAsync(db, today, ct);
 
-        // Změna: Bereme všechny, co včera nečetli (i ty bez mrazíků)
-        var atRiskUsers = await db.UserStreaks
-            .Where(s => s.lastReadDay.Date == yesterday && s.CurrentFreezes >= 0 && s.CurrentStreak > 0)
-            .ToListAsync(ct);
-
-        if (atRiskUsers.Count == 0)
+        if (messages.Count == 0)
         {
             logger.LogInformation("StreakFreezeBackgroundService: no at-risk users today");
             return;
         }
 
-        logger.LogInformation("StreakFreezeBackgroundService: processing {Count} at-risk users", atRiskUsers.Count);
+        logger.LogInformation("StreakFreezeBackgroundService: notifying {Count} users", messages.Count);
 
-        // Slovník pro zachování původního stavu mrazíků před odečtením (kvůli textu notifikace)
-        var oldFreezesState = new Dictionary<string, int>();
+        // Tokeny jedním dotazem (dřív jeden dotaz na uživatele).
+        var deviceIds = messages.Keys.ToList();
+        var tokens = await db.DeviceTokens
+            .AsNoTracking()
+            .Where(t => deviceIds.Contains(t.DeviceId))
+            .Select(t => new { t.DeviceId, t.Token })
+            .ToListAsync(ct);
 
-        foreach (var streak in atRiskUsers)
+        foreach (var group in tokens.GroupBy(t => t.DeviceId))
         {
-            oldFreezesState[streak.DeviceId] = streak.CurrentFreezes;
-
-            if (streak.CurrentFreezes > 0)
-            {
-                streak.CurrentFreezes -= 1;
-            }
-            else
-            {
-                streak.CurrentStreak = 0;
-            }
-        }
-
-        await db.SaveChangesAsync(ct);
-
-        foreach (var streak in atRiskUsers)
-        {
-            var tokens = await db.DeviceTokens
-                .Where(t => t.DeviceId == streak.DeviceId)
-                .Select(t => t.Token)
-                .ToListAsync(ct);
-
-            if (tokens.Count == 0) continue;
-
-            int oldFreezes = oldFreezesState[streak.DeviceId];
-            string title = oldFreezes > 0 ? "Kniha zachráněna 💧" : "Oheň vyhasl 🔥";
-            string message = oldFreezes > 0
-                ? (streak.CurrentFreezes == 0
-                    ? "Ještě že máš kapku vody! Oheň je uhašen. To byla ale poslední kapka — zítra už musíš číst."
-                    : $"Ještě že máš kapku vody! Oheň je uhašen. Zbývá ti ještě {streak.CurrentFreezes} {FreezeWord(streak.CurrentFreezes)}.")
-                : "Neměl jsi žádné kapky vody a včera jsi nečetl. Tvůj streak nadobro skončil.";
-
+            var (title, body) = messages[group.Key];
             try
             {
-                await notificationService.SendNotificationAsync(tokens, title, message);
+                await notificationService.SendNotificationAsync(group.Select(t => t.Token).ToList(), title, body);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "StreakFreezeBackgroundService: push failed for DeviceId {DeviceId}", streak.DeviceId);
+                // Bez DeviceId v logu (GDPR) – stačí vědět, že push selhal.
+                logger.LogError(ex, "StreakFreezeBackgroundService: push failed");
             }
         }
     }
+
+    /// <summary>Komu a co poslat po noci, která uzavřela den <c>today - 1</c>. Nic nezapisuje.</summary>
+    internal static async Task<Dictionary<string, (string Title, string Body)>> CollectMessagesAsync(
+        AppDbContext db, DateOnly today, CancellationToken ct)
+    {
+        var yesterday = StreakRules.ToStored(today.AddDays(-1));
+        var oldest = StreakRules.ToStored(today.AddDays(-MaxLookbackDays));
+
+        var candidates = await db.UserStreaks
+            .AsNoTracking()
+            .Where(s => s.CurrentStreak > 0 && s.lastReadDay < yesterday && s.lastReadDay >= oldest)
+            .OrderBy(s => s.Id)
+            .Select(s => new { s.DeviceId, s.CurrentStreak, s.CurrentFreezes, s.lastReadDay })
+            .ToListAsync(ct);
+
+        var messages = new Dictionary<string, (string Title, string Body)>();
+        foreach (var c in candidates)
+        {
+            if (messages.ContainsKey(c.DeviceId)) continue; // případná duplicita řádků – stačí jedno upozornění
+            var state = new StreakState(c.CurrentStreak, c.CurrentFreezes, StreakRules.FromStored(c.lastReadDay));
+            var outcome = StreakRules.Nightly(state, today, out var after);
+            if (outcome == NightlyOutcome.None) continue;
+            messages[c.DeviceId] = Message(outcome, after.Freezes);
+        }
+
+        return messages;
+    }
+
+    internal static (string Title, string Body) Message(NightlyOutcome outcome, int freezesLeft) => outcome switch
+    {
+        NightlyOutcome.FreezeUsed => ("Kniha zachráněna 💧", freezesLeft == 0
+            ? "Ještě že máš kapku vody! Oheň je uhašen. To byla ale poslední kapka — zítra už musíš číst."
+            : $"Ještě že máš kapku vody! Oheň je uhašen. Zbývá ti ještě {freezesLeft} {FreezeWord(freezesLeft)}."),
+        _ => ("Oheň vyhasl 🔥", "Neměl jsi žádné kapky vody a včera jsi nečetl. Tvůj streak nadobro skončil."),
+    };
 
     private static string FreezeWord(int count) => count switch
     {
