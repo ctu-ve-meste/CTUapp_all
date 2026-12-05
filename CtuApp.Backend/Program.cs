@@ -124,6 +124,8 @@ builder.Services.AddRateLimiter(options =>
 });
 // ------------------------------
 
+builder.Services.AddSingleton<CtuApp.Backend.Services.CoverAvailability>();
+builder.Services.AddHostedService<CtuApp.Backend.Services.CoverAvailabilitySeeder>();
 builder.Services.AddHostedService<CoverCleanupWorker>();
 builder.Services.AddHostedService<DataImportDailyWorker>();
 builder.Services.AddHostedService<DatingCacheWarmupWorker>();

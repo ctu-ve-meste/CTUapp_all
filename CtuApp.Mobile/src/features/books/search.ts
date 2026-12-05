@@ -21,3 +21,12 @@ export function matchesBook(book: BookDto, query: string): boolean {
   if (!q) return true;
   return norm(book.title).includes(q) || book.authors.some((a) => norm(a.name).includes(q));
 }
+
+/**
+ * Knihy, ke kterým appka obálku vůbec nenačte (chybí EAN), přesune na konec; jinak zachová pořadí ze serveru
+ * (server už knihy bez známé obálky řadí na konec, tohle je pojistka pro starší backend).
+ */
+export function coverlessLast<T extends Pick<BookDto, 'ean'>>(books: T[]): T[] {
+  const withCover = books.filter((b) => !!b.ean);
+  return withCover.length === books.length ? books : [...withCover, ...books.filter((b) => !b.ean)];
+}
