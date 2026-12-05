@@ -6,16 +6,19 @@ Mapa čtenářských akcí a objevování nových knih v knížní seznamce.
 
 ## Technologie
 
-- **Frontend:** .NET MAUI (Android, iOS, MacCatalyst)
-- **Backend:** ASP.NET Core 8
+- **Mobilní aplikace:** Expo / React Native + TypeScript (`CtuApp.Mobile/`, Android), viz [CtuApp.Mobile/README.md](CtuApp.Mobile/README.md)
+- **Původní aplikace:** .NET MAUI (`CTU_App/`, zůstává v repu, dokud nová verze nevyjde)
+- **Backend:** ASP.NET Core 10
 - **Databáze:** PostgreSQL
 - **Kontejnerizace:** Docker / Docker Compose
 
 ## Struktura repozitáře
 
 ```
-CTU_App/MauiApp1/MauiApp1/   # .NET MAUI klientská aplikace
+CtuApp.Mobile/               # mobilní aplikace (Expo / React Native)
+CTU_App/MauiApp1/MauiApp1/   # původní .NET MAUI aplikace (přechodně)
 CtuApp.Backend/              # ASP.NET Core Web API backend
+docs/                        # rozhodnutí, nasazení, stav a další kroky
 ```
 
 ---
@@ -43,7 +46,7 @@ Backend čte citlivé hodnoty z proměnných prostředí (přes `docker-compose.
    - `GOOGLE_BOOKS_API_KEY` – API klíč pro Google Books
    - `JWT_KEY` – náhodný dlouhý řetězec pro podepisování JWT tokenů
    - `SENTRY_DSN` – DSN pro chybové hlášení (volitelné)
-   - `FIREBASE_SERVICE_ACCOUNT_JSON` – JSON service account pro Firebase Cloud Messaging (volitelné)
+   - Firebase service account se do `.env` nedává, `docker-compose.yml` ho načítá jako Docker secret (viz `.env.example`)
    - `EUROMEDIA_LOGIN` / `EUROMEDIA_PASSWORD`, `KOSMAS_ID` – přístupy k B2B partnerům pro import knih
    - `ADMIN_DEVICE_ID`, `ADMIN_WEB_PASSWORD` – přístup do administrace
    - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` – noční záloha DB do Cloudflare R2 (volitelné)
@@ -83,7 +86,9 @@ dotnet ef database update
 
 ---
 
-## Frontend (.NET MAUI)
+## Původní aplikace (.NET MAUI)
+
+Nahrazuje ji `CtuApp.Mobile/`. Návod níže platí jen pro starou verzi.
 
 ### Požadavky
 
@@ -137,3 +142,15 @@ Nebo otevři `MauiApp1.slnx` ve Visual Studiu a spusť projekt pro cílovou plat
 
 - Žádné produkční heslo, API klíč ani connection string se nesmí commitovat přímo do repozitáře — vždy použij `.env` / lokální kopie `.example` šablon.
 - Před nasazením do produkce nastav vlastní silné `JWT_KEY` a heslo databáze; výchozí/ukázkové hodnoty v `appsettings.json` jsou pouze pro lokální vývoj.
+
+---
+
+## Licence
+
+Zdrojový kód je zveřejněn pod licencí [MIT](LICENSE).
+
+Licence se **nevztahuje** na název a značku „Čtu ve městě“, loga, grafiku a fotografie festivalu. Ty zůstávají
+majetkem spolku Čtu ve městě, z. s., a bez jeho souhlasu je nelze používat.
+
+Nenašli jste v repozitáři něco, co tam být nemá (klíč, heslo, osobní údaj)? Napište prosím na
+adresu uvedenou v [zásadách ochrany soukromí](privacy.html), ozveme se a věc hned napravíme.

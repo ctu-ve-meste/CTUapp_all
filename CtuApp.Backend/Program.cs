@@ -153,7 +153,7 @@ builder.Services.AddHttpClient("SafeImageFetch", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(5);
     client.DefaultRequestHeaders.Add("Referer", "https://www.ctuvemeste.cz/");
-    client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0 (+https://www.ctuvemeste.cz; kontakt: tobiasotta09@gmail.com)");
+    client.DefaultRequestHeaders.Add("User-Agent", "CtuApp-Bot/1.0 (+https://www.ctuvemeste.cz)");
 })
 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
 {
