@@ -49,7 +49,7 @@ Změny chování popsané v PR 3:
 - Když série padne, kapky klesnou na 0.
 - Uživatel, kterému starý job kapku už strhl, ji při nasazení může jednorázově ztratit ještě jednou.
 
-### PR 4: příprava na Google Play (tento PR)
+### PR 4: příprava na Google Play ([#11](https://github.com/ctu-ve-meste/CTUapp_all/pull/11))
 - `version` 2.0.1, `versionCode` 16, target SDK 36 (požadavek Play od 31. 8. 2026), compileSdk 37, minSdk 24.
 - Zablokovaná nepotřebná oprávnění: `AD_ID`, poloha na pozadí, přesné budíky, kamera, stav telefonu, média.
   Výsledný manifest jsem ověřil přes `expo prebuild`. Zůstává internet, stav sítě, poloha, oznámení a
