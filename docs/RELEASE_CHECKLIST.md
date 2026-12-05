@@ -58,14 +58,16 @@ nepředává, a pokud chceš jinou adresu, musíš ho doplnit.
   - Identifikátory zařízení nebo jiné ID: **sbírá se**, pro funkce appky, nesdílí se.
   - Aktivita v aplikaci (polička, série, nahlášené knihy): **sbírá se**, pro funkce appky, nesdílí se.
   - Informace o aplikaci a výkonu (pády, diagnostika přes Sentry): **sbírá se** kvůli analytice a opravám.
-    Sentry je zpracovatel, ne „sdílení“.
-  - Poloha: **nesbírá se**, zůstává jen v telefonu. Dlaždice z Mapy.com nedostávají GPS.
+    Sentry je zpracovatel, ne „sdílení“. Totéž platí pro zálohy v Cloudflare R2.
+  - Poloha: navrhuji **nesbírá se**. GPS zůstává v telefonu, ale Mapy.com z požadavků na dlaždice vidí, jakou
+    oblast si uživatel prohlíží, což může být okolí jeho polohy. **Rozhodni ty**, případně uveď přibližnou polohu.
   - Šifrování při přenosu: ano. Uživatel může požádat o smazání: ano, v appce i e-mailem.
   - Osobní údaje (jméno, e-mail, kontakty, fotky): ne.
 - [ ] **Oprávnění polohy:** jen „při používání aplikace“, poloha na pozadí je zablokovaná.
 - [ ] **Zásady ochrany soukromí:** nahrát aktualizovaný text z `privacy.html` na
       `https://www.ctuvemeste.cz/app/privacy-policy` a vyřešit značky `TODO Tobiáš` (datum, region Sentry,
-      umístění serveru a záloh, `BACKUP_KEEP_DAYS`).
+      umístění serveru a záloh, region R2, `BACKUP_KEEP_DAYS`) a právní základ chybových hlášení (souhlas, nebo
+      oprávněný zájem).
 - [ ] Vydání postupně (staged rollout), například 20 %, a sledovat Sentry.
 
 ## 6. Sentry

@@ -57,7 +57,8 @@ Změny chování popsané v PR 3:
 - Release AAB bez upload klíče teď selže. Dřív se tiše podepsal debug klíčem. Bez `GOOGLE_SERVICES_JSON_BASE64`
   a `MAPY_API_KEY` CI release nepustí. Bez Sentry DSN jen varuje.
 - `privacy.html` odpovídá tomu, co appka sbírá: Mapy.com místo Google Maps, seznamka jen v telefonu, Device ID
-  místo „JWT tokenu“, Sentry jen s otiskem ID a co přesně maže „Smazat moje data“. Nejistá fakta mají značku
+  místo „JWT tokenu“, Sentry jen s otiskem ID, zálohy v Cloudflare R2, obrázky akcí z cizích webů a co přesně
+  maže „Smazat moje data“. Nejistá fakta mají značku
   `TODO Tobiáš`.
 - `docs/RELEASE_CHECKLIST.md` obsahuje ruční kroky, secrets a vyplnění Data safety.
 - `eas.json` jsem **nepřidal**. Build jde přes GitHub Actions (`mobile.yml`) a ne přes EAS, takže by byl mrtvý
@@ -80,9 +81,15 @@ Změny chování popsané v PR 3:
 - `synchronous_commit=off` by Postgresu na pomalém disku pomohl, ale za cenu ztráty posledních zápisů při pádu.
   Nechávám to na tobě.
 - **Dependabot hlásí 8 zranitelností** (1 critical, 2 high), všechny v `CtuApp.Mobile/package-lock.json`: `cross-spawn`,
-  `glob` a `minimatch`. Jde o tranzitivní závislosti nástrojů pro build a vývoj, do aplikace v telefonu se
-  nedostanou. Critical a high řeší Dependabot PR [#7](https://github.com/ctu-ve-meste/CTUapp_all/pull/7)
-  (cross-spawn). Doporučuji ho mergnout po těchto PR a pustit CI. Do svých PR jsem závislosti nemíchal.
+  `glob` a `minimatch`. Podle `npm ls` patří k nástrojům, které běží při buildu: Expo CLI, `@expo/image-utils` a
+  Sentry bundler plugin. Do JS bundlu appky by se dostat neměly, ale ověřil jsem to jen podle stromu závislostí.
+  Dependabot PR [#7](https://github.com/ctu-ve-meste/CTUapp_all/pull/7) zvedá `cross-spawn` na 7.1.2, a tím řeší
+  critical a obě high. `glob` a `minimatch` zůstanou, protože je drží Expo a Sentry. Do svých PR jsem závislosti
+  nemíchal.
+- **Právní základ chybových hlášení (Sentry):** původní zásady uváděly souhlas a kód hlášení posílá až po souhlasu
+  při prvním spuštění. Souhlas jsem v zásadách nechal, ale samostatně hlášení vypnout nejde. Je to tvoje rozhodnutí,
+  v `privacy.html` je u toho TODO.
+- **V zásadách chyběly zálohy v Cloudflare R2 a obrázky akcí z cizích webů.** Doplnil jsem je, region R2 ověř.
 
 ## Co musí udělat Tobiáš
 1. **Změnit heslo k databázi.** Staré je ve veřejné historii gitu. Ve veřejné historii je i dřívější osobní
@@ -100,6 +107,8 @@ Změny chování popsané v PR 3:
 - **Gradle, Android build, emulátor a telefon.** AAB build ani vzhled na Androidu nejsou ověřené. `expo prebuild`
   a manifest ověřené jsou.
 - Play Console a nastavení Sentry, kam nemám přístup.
+
+V CI se u PR nespouští job `android-release`, takže CI neověřilo ani pojistku podpisu, ani kontrolu secrets.
 
 Prošlo: `npm run typecheck`, `npm run lint` a `npm test` v mobilu, `dotnet build` a `dotnet test` v backendu,
 integrační testy proti lokálnímu Postgresu 16 a CI na PR 1 až 3.

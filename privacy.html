@@ -51,8 +51,8 @@
     <h2>3. Právní základ zpracování</h2>
     <ul>
         <li><strong>Nezbytnost pro poskytnutí služby (čl. 6 odst. 1 písm. b) GDPR):</strong> Device ID, polička, čtenářská série, token pro oznámení a nahlášené knihy.</li>
-        <li><strong>Oprávněný zájem (čl. 6 odst. 1 písm. f) GDPR):</strong> dočasné zpracování IP adresy pro bezpečnost a stabilitu provozu a technická chybová hlášení pro opravy chyb.</li>
-        <li><strong>Souhlas (čl. 6 odst. 1 písm. a) GDPR):</strong> přístup k poloze (jen pro zobrazení vaší pozice na mapě, v telefonu) a k oznámením. Oprávnění můžete kdykoliv odebrat v nastavení telefonu.</li>
+        <li><strong>Oprávněný zájem (čl. 6 odst. 1 písm. f) GDPR):</strong> dočasné zpracování IP adresy pro bezpečnost a stabilitu provozu.</li>
+        <li><strong>Souhlas (čl. 6 odst. 1 písm. a) GDPR):</strong> chybová hlášení (Sentry), přístup k poloze (jen pro zobrazení vaší pozice na mapě, v telefonu) a k oznámením. Oprávnění k poloze a oznámením můžete kdykoliv odebrat v nastavení telefonu. <!-- TODO Tobiáš: chybová hlášení jsou v Aplikaci podmíněna souhlasem při prvním spuštění, samostatně je vypnout nejde; rozhodnout, zda ponechat souhlas, nebo přejít na oprávněný zájem. --></li>
     </ul>
 
     <h2>4. Služby třetích stran</h2>
@@ -60,12 +60,14 @@
         <li><strong>Mapy.com (Seznam.cz, a.s.):</strong> mapové dlaždice pro mapu akcí. Telefon si je stahuje přímo, takže služba vidí vaši IP adresu a oblast mapy, kterou si prohlížíte. Vaši polohu ze GPS Aplikace nikam neposílá.</li>
         <li><strong>Firebase Cloud Messaging (Google):</strong> doručování push oznámení.</li>
         <li><strong>Zdroje obálek a údajů o knihách</strong> (Kosmas a Euromedia, Národní knihovna ČR, ObalkyKnih.cz, Open Library, Google Books): obálky stahuje náš server a Aplikace je načítá od nás, takže těmto službám nepředáváme vaši IP adresu ani Device ID.</li>
+        <li><strong>Obrázky akcí:</strong> pokud je fotka akce zveřejněna na jiném webu (např. u pořadatele), telefon ji stahuje přímo odtud a tento web vidí vaši IP adresu.</li>
+        <li><strong>Cloudflare R2 (Cloudflare, Inc.):</strong> úložiště nočních záloh databáze. <!-- TODO Tobiáš: ověřit region bucketu a šifrování záloh. --></li>
         <li><strong>Sentry (sentry.io):</strong> automatická chybová hlášení a měření rychlosti (model zařízení, verze systému a Aplikace, doba trvání požadavků, místo chyby v kódu). Hlášení obsahují jen jednosměrný otisk (hash) Device ID, ne samotné Device ID, a neobsahují vyhledávací dotazy. Data se zpracovávají na serverech v EU. <!-- TODO Tobiáš: ověřit region projektu v Sentry a doplnit dobu uchování; v nastavení Sentry vypnout ukládání IP adres. --></li>
     </ul>
     <p>Vaše data nikdy neprodáváme, neposkytujeme k marketingu a nepoužíváme k cílení reklamy. Aplikace neobsahuje reklamy ani reklamní identifikátor.</p>
 
     <h2>5. Ochrana a uchovávání dat</h2>
-    <p>Data jsou uložena na serveru v České republice <!-- TODO Tobiáš: ověřit umístění serveru i záloh -->, komunikace mezi Aplikací a serverem je šifrována (HTTPS). K databázi má přístup jen technický správce Aplikace. Údaje uchováváme, dokud je nesmažete (viz níže). Zálohy databáze se automaticky mažou po <!-- TODO Tobiáš: ověřit BACKUP_KEEP_DAYS na serveru --> 30 dnech.</p>
+    <p>Data jsou uložena na serveru v České republice <!-- TODO Tobiáš: ověřit umístění serveru i záloh -->, komunikace mezi Aplikací a serverem je šifrována (HTTPS). K databázi má přístup jen technický správce Aplikace. Údaje uchováváme, dokud je nesmažete (viz níže). Noční zálohy databáze se ukládají do úložiště Cloudflare R2 (viz výše) a automaticky se mažou po <!-- TODO Tobiáš: ověřit BACKUP_KEEP_DAYS na serveru --> 30 dnech.</p>
     <p>IP adresy jsou jen v operační paměti serveru. Provozní záznamy, ve kterých se mohou objevit vyhledávací dotazy, se průběžně automaticky přepisují.</p>
 
     <h2>6. Výmaz dat a vaše práva</h2>
