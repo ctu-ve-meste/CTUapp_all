@@ -86,8 +86,8 @@ public class StreakRulesTests
     [InlineData(2, 3, 6, 1)]
     [InlineData(3, 3, 6, 0)]
     [InlineData(1, 0, 1, 0)]   // bez kapek → nová série
-    [InlineData(2, 1, 1, 0)]  
-    [InlineData(3, 2, 1, 0)]
+    [InlineData(2, 1, 1, 1)]   // kapky nestačí → nová série, kapky zůstanou  
+    [InlineData(3, 2, 1, 2)]
     public void Zmeskane_dny_spotrebuji_jen_nutne_kapky_a_pri_nedostatku_zadne(int missed, int freezes, int expStreak, int expFreezes)
     {
         var today = D(2026, 12, 10);
