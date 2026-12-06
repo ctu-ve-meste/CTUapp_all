@@ -120,7 +120,7 @@ public class StreakFreezeBackgroundService(
         NightlyOutcome.FreezeUsed => ("Kniha zachráněna 💧", freezesLeft == 0
             ? "Ještě že máš kapku vody! Oheň je uhašen. To byla ale poslední kapka — zítra už musíš číst."
             : $"Ještě že máš kapku vody! Oheň je uhašen. Zbývá ti ještě {freezesLeft} {FreezeWord(freezesLeft)}."),
-        _ => ("Oheň vyhasl 🔥", "Neměl jsi žádné kapky vody a včera jsi nečetl. Tvůj streak nadobro skončil."),
+        _ => ("Oheň vyhasl 🔥", "Kapky vody na zmeškané dny nestačily. Tvůj streak skončil, ale kapky ti zůstaly a můžeš začít znovu."),
     };
 
     private static string FreezeWord(int count) => count switch
