@@ -5,8 +5,8 @@ import { addDays, diffDays, type DayKey } from '@/lib/dates';
  * Pokud server po „Čtu“ sérii prodloužil a mezi posledním čtením a dneškem byla mezera,
  * vynechané dny pokryly kapky – jinak by série spadla na 1.
  *
- * Záměrně se nekontroluje lokální počet kapek: server je při synchronizaci vrací už snížené
- * o zmeškané dny, takže porovnání „mezera > kapky“ by zachráněné dny v kalendáři zahodilo.
+ * Záměrně se nekontroluje lokální počet kapek: o tom, jestli mezeru pokryly, rozhoduje server
+ * (kapky spotřebuje až při „Čtu“ a jen tolik, kolik mezera vyžaduje). Když nestačí, vrátí sérii 1.
  */
 export function frozenDaysAfterRead(params: {
   prevLastRead: DayKey | null;

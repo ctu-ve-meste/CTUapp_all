@@ -86,9 +86,9 @@ public class StreakRulesTests
     [InlineData(2, 3, 6, 1)]
     [InlineData(3, 3, 6, 0)]
     [InlineData(1, 0, 1, 0)]   // bez kapek → nová série
-    [InlineData(2, 1, 1, 0)]   // kapky nestačí → nová série, kapky spotřebované
-    [InlineData(3, 2, 1, 0)]
-    public void Zmeskane_dny_spotrebuji_kapky(int missed, int freezes, int expStreak, int expFreezes)
+    [InlineData(2, 1, 1, 1)]   // kapky nestačí → nová série, kapky zůstanou  
+    [InlineData(3, 2, 1, 2)]
+    public void Zmeskane_dny_spotrebuji_jen_nutne_kapky_a_pri_nedostatku_zadne(int missed, int freezes, int expStreak, int expFreezes)
     {
         var today = D(2026, 12, 10);
         var s = new StreakState(5, freezes, today.AddDays(-missed - 1));
@@ -121,14 +121,14 @@ public class StreakRulesTests
     // ---------- Projekce (GET) ----------
 
     [Fact]
-    public void Projekce_odecte_kapky_jen_za_cele_zmeskane_dny()
+    public void Projekce_kapky_neodecita_jen_ukaze_jestli_serie_zije()
     {
         var s = new StreakState(5, 2, D(2026, 12, 5));
         Assert.Equal(s, StreakRules.Project(s, D(2026, 12, 5)));               // dnes četl
         Assert.Equal(s, StreakRules.Project(s, D(2026, 12, 6)));               // včera četl, dnes ještě ne
-        Assert.Equal(s with { Freezes = 1 }, StreakRules.Project(s, D(2026, 12, 7)));
-        Assert.Equal(s with { Freezes = 0 }, StreakRules.Project(s, D(2026, 12, 8)));
-        Assert.Equal(new StreakState(0, 0, D(2026, 12, 5)), StreakRules.Project(s, D(2026, 12, 9)));
+        Assert.Equal(s, StreakRules.Project(s, D(2026, 12, 7)));               // 1 zmeškaný den, kapky se neodečítají
+        Assert.Equal(s, StreakRules.Project(s, D(2026, 12, 8)));               // 2 zmeškané dny = přesně 2 kapky
+        Assert.Equal(new StreakState(0, 2, D(2026, 12, 5)), StreakRules.Project(s, D(2026, 12, 9))); // nestačí → série 0, kapky zůstanou
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public class StreakRulesTests
     {
         var s = new StreakState(5, 1, D(2026, 12, 4)); // 5. 12. nečetl, noc na 6. 12.
         Assert.Equal(NightlyOutcome.FreezeUsed, StreakRules.Nightly(s, D(2026, 12, 6), out var after));
-        Assert.Equal(new StreakState(5, 0, D(2026, 12, 4)), after);
+        Assert.Equal(new StreakState(5, 0, D(2026, 12, 4)), after); // zbývající kapky po pokrytí mezery (nezapisuje se)
     }
 
     [Fact]
