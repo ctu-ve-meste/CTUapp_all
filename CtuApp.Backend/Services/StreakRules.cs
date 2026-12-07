@@ -21,7 +21,8 @@ public enum NightlyOutcome
 /// <list type="bullet">
 /// <item>Den čtení je kalendářní den v Europe/Prague (ne UTC): čtení v 0:30 našeho času patří do nového dne.</item>
 /// <item>Uložený stav se mění jen při „Čtu“. Zmeškané dny se odečítají „líně“ (<see cref="Project"/>):
-///   každý celý den bez čtení spotřebuje jednu kapku; když kapky nestačí, série končí a kapky jsou spotřebované.
+///   Kapky se spotřebují až při „Čtu“, jedna za každý zmeškaný den. Když by kapky mezeru nepokryly celou,
+///   série začne od 1 a kapky zůstanou (zbytečně se neplýtvá).
 ///   Noční worker už do DB nezapisuje, jen posílá upozornění – nemůže tak nic strhnout podruhé.</item>
 /// <item>Víc „Čtu“ za jeden den nic nemění.</item>
 /// <item>Každých 50 dní série přidá 1 kapku (bez horního limitu, jako dřív).</item>
@@ -53,42 +54,61 @@ public static class StreakRules
     /// <summary>Stav nového uživatele: bez série, 1 kapka, „naposledy četl včera“ (první čtení dá sérii 1).</summary>
     public static StreakState NewUser(DateOnly today) => new(0, NewUserFreezes, today.AddDays(-1));
 
+    /// <summary>Počet celých dnů bez čtení mezi posledním čtením a dnešním dnem (dnešek se nepočítá).</summary>
+    public static int Missed(StreakState s, DateOnly today) => Math.Max(0, today.DayNumber - s.LastReadDay.DayNumber - 1);
+
     /// <summary>
-    /// Stav platný v den <paramref name="today"/> (před případným dnešním čtením): odečte kapky za zmeškané dny,
-    /// případně ukončí sérii. Neukládá se – GET vrací tuto projekci, uložený stav zůstává.
+    /// Stav, který se ukazuje v den <paramref name="today"/> (před případným dnešním čtením). Kapky se tu NEodečítají:
+    /// spotřebují se až při „Čtu“. Mění se jen to, jestli série ještě žije – když zmeškaných dnů je víc než kapek,
+    /// ukáže se série 0 (kapky zůstávají). Neukládá se.
     /// </summary>
     public static StreakState Project(StreakState s, DateOnly today)
     {
         if (s.Streak <= 0) return s with { Streak = 0 };
-        var missed = today.DayNumber - s.LastReadDay.DayNumber - 1;
-        if (missed <= 0) return s;
-        if (missed <= s.Freezes) return s with { Freezes = s.Freezes - missed };
-        return s with { Streak = 0, Freezes = 0 };
+        return Missed(s, today) <= s.Freezes ? s : s with { Streak = 0 };
     }
 
-    /// <summary>Zápis „dnes jsem četl“.</summary>
+    /// <summary>
+    /// Zápis „dnes jsem četl“. Kapky se spotřebují teprve tady, a jen tolik, kolik je potřeba k pokrytí mezery.
+    /// Když mezeru nepokryjí všechny, série začne od 1 a kapky zůstanou.
+    /// </summary>
     public static StreakState Read(StreakState s, DateOnly today)
     {
         // Stejný den (nebo uložený den v budoucnu, např. po posunu hodin) → beze změny.
         if (s.LastReadDay >= today) return s;
 
-        var p = Project(s, today);
-        var streak = p.Streak + 1;
-        var freezes = p.Freezes + (streak % FreezeAwardEveryDays == 0 ? 1 : 0);
+        var missed = Missed(s, today);
+        var freezes = s.Freezes;
+        var streak = 0;
+        if (s.Streak > 0 && missed <= freezes)
+        {
+            freezes -= missed;
+            streak = s.Streak;
+        }
+        streak += 1;
+        if (streak % FreezeAwardEveryDays == 0) freezes += 1;
         return new StreakState(streak, freezes, today);
     }
 
     /// <summary>
     /// Výsledek noci, která právě uzavřela den <c>today - 1</c>. Volá se po půlnoci pražského času.
+    /// <paramref name="after"/>: při <see cref="NightlyOutcome.FreezeUsed"/> počet kapek, které zbudou po pokrytí mezery
+    /// (do DB se nezapisuje, slouží jen pro text upozornění).
     /// </summary>
     public static NightlyOutcome Nightly(StreakState s, DateOnly today, out StreakState after)
     {
         var yesterday = today.AddDays(-1);
-        var before = Project(s, yesterday);
-        after = Project(s, today);
-        if (before.Streak <= 0) return NightlyOutcome.None;   // série skončila už dřív
-        if (s.LastReadDay >= yesterday) return NightlyOutcome.None; // včera četl
-        return after.Streak > 0 ? NightlyOutcome.FreezeUsed : NightlyOutcome.StreakLost;
+        after = s;
+        if (Project(s, yesterday).Streak <= 0) return NightlyOutcome.None; // série skončila už dřív
+        if (s.LastReadDay >= yesterday) return NightlyOutcome.None;        // včera četl
+        var missed = Missed(s, today);
+        if (missed <= s.Freezes)
+        {
+            after = s with { Freezes = s.Freezes - missed };
+            return NightlyOutcome.FreezeUsed;
+        }
+        after = s with { Streak = 0 };
+        return NightlyOutcome.StreakLost;
     }
 
     /// <summary>Příští spuštění nočního workeru: 0:05 pražského času (bezpečné při změně času).</summary>

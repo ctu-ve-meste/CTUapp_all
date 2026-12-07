@@ -91,14 +91,14 @@ public class UserStreakControllerTests
     }
 
     [Fact]
-    public async Task GET_vraci_odectene_kapky_ale_nic_neuklada()
+    public async Task GET_kapky_neodecita_a_nic_neuklada()
     {
         At("2026-12-05T12:00:00Z");
         await Read();                       // série 1, kapka 1, poslední 5. 12.
         At("2026-12-07T12:00:00Z");         // 6. 12. nečetl
         var dto = await Get();
         Assert.Equal(1, dto.CurrentStreak);
-        Assert.Equal(0, dto.CurrentFreezes);
+        Assert.Equal(1, dto.CurrentFreezes);     // kapka se spotřebuje až při „Čtu“
 
         var stored = Stored();
         Assert.Equal(1, stored.CurrentFreezes); // uloženo beze změny
@@ -129,9 +129,12 @@ public class UserStreakControllerTests
         At("2026-12-05T12:00:00Z");
         await Read();
         At("2026-12-08T12:00:00Z"); // 6. a 7. 12. nečetl, kapka jen jedna
+        var before = await Get();
+        Assert.Equal(0, before.CurrentStreak);   // série už nežije, kapka zůstává
+        Assert.Equal(1, before.CurrentFreezes);
         var dto = await Read();
         Assert.Equal(1, dto.CurrentStreak);
-        Assert.Equal(0, dto.CurrentFreezes);
+        Assert.Equal(1, dto.CurrentFreezes);     // kapky nestačily, tak se nestrhly
     }
 
     [Fact]
