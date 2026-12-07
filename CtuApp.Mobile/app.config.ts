@@ -11,9 +11,9 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  */
 const IS_DEV_VARIANT = process.env.APP_VARIANT === 'development';
 
-// versionCode musí být vždy vyšší než poslední vydaná MAUI verze (14).
-const VERSION = '2.0.0';
-const VERSION_CODE = 15;
+// versionCode musí být vždy vyšší než poslední nahraný build (15 – Expo testovací build, 14 – poslední MAUI).
+const VERSION = '2.0.1';
+const VERSION_CODE = 16;
 
 const PACKAGE = IS_DEV_VARIANT ? 'cz.ctuvemeste.app.dev' : 'cz.ctuvemeste.app';
 
@@ -71,6 +71,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // expo-secure-store je přidává kvůli biometrii, kterou appka nepoužívá
       'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
+      // Reklamní ID (může přidat Firebase/Play services) – appka nemá reklamy ani analytiku.
+      'com.google.android.gms.permission.AD_ID',
+      // Poloha jen při používání (tečka na mapě), nikdy na pozadí.
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+      // Připomínky nepotřebují přesné alarmy (expo-notifications bez nich plánuje nepřesně).
+      'android.permission.SCHEDULE_EXACT_ALARM',
+      'android.permission.USE_EXACT_ALARM',
+      'android.permission.CAMERA',
+      'android.permission.READ_PHONE_STATE',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_AUDIO',
     ],
     predictiveBackGestureEnabled: false,
   },
@@ -116,6 +128,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         android: {
           minSdkVersion: 24,
+          // Google Play: od 31. 8. 2026 musí aktualizace cílit na API 36 (Android 16). Hodnoty odpovídají výchozím
+          // v Expo SDK 58 / RN 0.88 – uvedené explicitně, aby se při upgradu nezměnily potichu (nikdy nesnižovat).
+          targetSdkVersion: 36,
+          compileSdkVersion: 37,
         },
       },
     ],

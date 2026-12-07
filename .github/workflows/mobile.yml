@@ -67,7 +67,11 @@ jobs:
           test -n "$KEYSTORE_B64" || { echo "Chybí secret ANDROID_UPLOAD_KEYSTORE_BASE64"; exit 1; }
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
           echo "CTU_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
-          if [ -n "$GSJ_B64" ]; then echo "$GSJ_B64" | base64 -d > google-services.json; else echo "::warning::Bez GOOGLE_SERVICES_JSON_BASE64 nebude fungovat push"; fi
+          # Produkční AAB bez Firebase (push) nebo bez klíče Mapy.com (mapa akcí) do Play Store nepatří.
+          test -n "$GSJ_B64" || { echo "::error::Chybí secret GOOGLE_SERVICES_JSON_BASE64 (push notifikace)"; exit 1; }
+          echo "$GSJ_B64" | base64 -d > google-services.json
+          test -n "$EXPO_PUBLIC_MAPY_API_KEY" || { echo "::error::Chybí secret MAPY_API_KEY (mapa akcí)"; exit 1; }
+          if [ -z "$EXPO_PUBLIC_SENTRY_DSN" ]; then echo "::warning::Bez SENTRY_DSN se nebudou hlásit pády"; fi
           if [ -z "$SENTRY_AUTH_TOKEN" ]; then echo "SENTRY_DISABLE_AUTO_UPLOAD=true" >> "$GITHUB_ENV"; fi
       - run: npx expo prebuild --platform android --no-install
       - name: Build AAB
