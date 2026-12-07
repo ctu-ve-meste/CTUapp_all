@@ -192,7 +192,11 @@ builder.WebHost.UseSentry(o =>
 {
     o.Dsn = Environment.GetEnvironmentVariable("SENTRY_DSN") ?? "";
     o.Environment = builder.Environment.EnvironmentName.ToLower();
-    o.TracesSampleRate = 1.0;
+    // Dřív 1.0 (trasoval se každý požadavek) – na slabém VPS zbytečná režie. Lze přepsat proměnnou
+    // SENTRY_TRACES_SAMPLE_RATE (0–1), např. dočasně na 1.0 při ladění výkonu.
+    o.TracesSampleRate = double.TryParse(Environment.GetEnvironmentVariable("SENTRY_TRACES_SAMPLE_RATE"),
+        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rate)
+        && rate is >= 0 and <= 1 ? rate : 0.2;
 });
 
 var app = builder.Build();

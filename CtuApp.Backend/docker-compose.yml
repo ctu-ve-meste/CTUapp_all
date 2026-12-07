@@ -45,6 +45,21 @@ services:
   ctu-db:
     image: postgres:16 
     container_name: ctu-db
+    # Issue #2 (pomalý disk VPS): víc paměti pro cache Postgresu, ať se tolik nečte z disku.
+    # Výchozí shared_buffers je jen 128 MB. Hodnoty počítají s ~1,3 GB volné RAM na serveru – při jiné
+    # velikosti RAM uprav (shared_buffers ~ 25 %, effective_cache_size ~ 50–75 % volné paměti).
+    # Změna se projeví až po restartu kontejneru DB (docker compose up -d ctu-db).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+    shm_size: 256mb
     ports:
       - "127.0.0.1:5432:5432" 
     environment:
