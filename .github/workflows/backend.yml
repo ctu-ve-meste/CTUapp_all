@@ -2,9 +2,9 @@ name: Backend
 
 on:
   push:
-    paths: ["CtuApp.Backend/**", ".github/workflows/backend.yml"]
+    paths: ["CtuApp.Backend/**", "CtuApp.Backend.Tests/**", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["CtuApp.Backend/**", ".github/workflows/backend.yml"]
+    paths: ["CtuApp.Backend/**", "CtuApp.Backend.Tests/**", ".github/workflows/backend.yml"]
 
 jobs:
   build:
@@ -20,8 +20,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet restore
-      - run: dotnet build --no-restore -c Release
+      # Ve složce je .sln i .csproj → explicitní cesty, ať je jasné, co se staví.
+      - run: dotnet restore CtuApp.Backend.csproj
+      - run: dotnet build CtuApp.Backend.csproj --no-restore -c Release
+      - name: Testy (streak, pásmo Europe/Prague)
+        run: dotnet test ../CtuApp.Backend.Tests/CtuApp.Backend.Tests.csproj -c Release
       - name: EF model odpovídá migracím
         run: |
           dotnet tool install -g dotnet-ef --version 10.0.*

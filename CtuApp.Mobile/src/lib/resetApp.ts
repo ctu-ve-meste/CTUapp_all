@@ -6,6 +6,7 @@ import { useDenikStore } from '@/features/denik/store';
 import { useSeznamkaStore } from '@/features/seznamka/store';
 import { useAppStore } from '@/state/app';
 import { notificationsSupported } from './notifications';
+import { clearSentryUser } from './sentry';
 
 /**
  * Po smazání dat na serveru vyčistí i telefon (F5): identita v SecureStore (nový deviceId =
@@ -14,6 +15,7 @@ import { notificationsSupported } from './notifications';
  */
 export async function resetApp(): Promise<void> {
   await clearIdentity();
+  clearSentryUser();
   queryClient.clear();
   useDenikStore.getState().reset();
   useSeznamkaStore.getState().reset();

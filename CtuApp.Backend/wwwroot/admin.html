@@ -383,7 +383,8 @@
 
     <script>
         (function () {
-            var BASE_URL = 'https://cvm.vzdyonline.cz/api/admin/notifications';
+            var ADMIN_URL = 'https://cvm.vzdyonline.cz/api/admin';
+            var BASE_URL = ADMIN_URL + '/notifications';
             var STORAGE_KEY = 'ctu_admin_last_device_id';
 
             var form = document.getElementById('notificationForm');
@@ -436,7 +437,11 @@
             function showStatus(type, message) {
                 statusEl.className = 'status visible ' + type;
                 var icon = type === 'success' ? ICON_SUCCESS : ICON_ERROR;
-                statusEl.innerHTML = icon + '<span>' + message + '</span>';
+                // Text zprávy (i ze serveru) jen jako text, ne HTML.
+                var span = document.createElement('span');
+                span.textContent = message;
+                statusEl.innerHTML = icon;
+                statusEl.appendChild(span);
             }
             function hideStatus() {
                 statusEl.className = 'status';
@@ -477,23 +482,33 @@
 
                 setSending(true);
 
-                var request;
-                if (target === 'device') {
-                    var qs = new URLSearchParams({ targetDeviceId: deviceId, title: title, message: message }).toString();
-                    request = fetch(BASE_URL + '/send-to-device?' + qs, {
-                        method: 'POST',
-                        headers: { 'Authorization': 'Bearer ' + password }
-                    });
-                } else {
-                    request = fetch(BASE_URL + '/send-to-all-devices', {
-                        method: 'POST',
-                        headers: {
+                // Heslo se vymění za krátkodobý admin token (POST /api/admin/login); dřív se posílalo
+                // přímo jako Bearer token a backend ho vždy odmítl.
+                var request = fetch(ADMIN_URL + '/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: password })
+                }).then(function (loginResponse) {
+                    if (!loginResponse.ok) return loginResponse;
+                    return loginResponse.json().then(function (data) {
+                        var headers = {
                             'Content-Type': 'application/json',
-                            'Authorization': 'Bearer ' + password
-                        },
-                        body: JSON.stringify({ title: title, message: message })
+                            'Authorization': 'Bearer ' + data.token
+                        };
+                        if (target === 'device') {
+                            return fetch(BASE_URL + '/send-to-device', {
+                                method: 'POST',
+                                headers: headers,
+                                body: JSON.stringify({ targetDeviceId: deviceId, title: title, message: message })
+                            });
+                        }
+                        return fetch(BASE_URL + '/send-to-all-devices', {
+                            method: 'POST',
+                            headers: headers,
+                            body: JSON.stringify({ title: title, message: message })
+                        });
                     });
-                }
+                });
 
                 request
                     .then(function (response) {
@@ -518,6 +533,8 @@
                                 var suffix = detail ? (' (' + detail + ')') : '';
                                 if (response.status === 401 || response.status === 403) {
                                     showStatus('error', 'Nesprávné heslo. Zkuste to prosím znovu.');
+                                } else if (response.status === 429) {
+                                    showStatus('error', 'Příliš mnoho pokusů. Zkuste to za 15 minut.');
                                 } else if (response.status === 404) {
                                     showStatus('error', 'Nenalezen žádný push token pro dané zařízení.' + suffix);
                                 } else {

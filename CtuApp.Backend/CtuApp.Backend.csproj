@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CtuApp.Backend.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Attributes\" />
   </ItemGroup>
 
