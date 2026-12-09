@@ -14,7 +14,7 @@ export const hasMapKey = () => !!config.mapyApiKey;
 
 /**
  * Rastrový styl MapLibre s dlaždicemi Mapy.com (mapset „basic“, retina 256@2x).
- * Šedotónově podle redesignu (černobílá mapa); v tmavém motivu ztlumená.
+ * Ve světlém motivu barevná (šedotónová verze se uživateli nelíbila), v tmavém motivu ztlumená.
  * Atribuci a logo kreslíme vlastní vrstvou nad mapou (podmínky Mapy.com).
  */
 export function mapyStyle(dark: boolean): StyleSpecification {
@@ -40,8 +40,8 @@ export function mapyStyle(dark: boolean): StyleSpecification {
         type: 'raster',
         source: 'mapy',
         paint: dark
-          ? { 'raster-saturation': -1, 'raster-brightness-max': 0.62, 'raster-contrast': 0.15 }
-          : { 'raster-saturation': -0.85 },
+          ? { 'raster-saturation': -0.6, 'raster-brightness-max': 0.62, 'raster-contrast': 0.15 }
+          : { 'raster-saturation': 0 },
       },
     ],
   };
