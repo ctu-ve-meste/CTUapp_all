@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { coverUrl } from '@/api/endpoints';
@@ -6,6 +6,11 @@ import type { BookDto } from '@/api/types';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
 import { CoverPlaceholder, type CoverState } from './CoverPlaceholder';
+
+// První načtení obálky může na serveru trvat (hledá se v externích zdrojích) nebo skončit přechodnou chybou.
+// Appka proto po chybě zkusí obálku ještě dvakrát (po 2 s a po 4 s), než ji označí za nedostupnou.
+const MAX_RETRIES = 2;
+const RETRY_DELAY_MS = 2000;
 
 /**
  * Obálka knihy z backendu (/books/cover/{ean}), cache na disku (expo-image).
@@ -28,6 +33,16 @@ export function BookCover({
   const { c } = useTheme();
   const url = coverUrl(book);
   const [state, setState] = useState<CoverState>(url ? 'loading' : 'none');
+  const [attempt, setAttempt] = useState(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(retryTimer.current), []);
+  const onError = () => {
+    if (attempt < MAX_RETRIES) {
+      retryTimer.current = setTimeout(() => setAttempt((a) => a + 1), RETRY_DELAY_MS * (attempt + 1));
+    } else {
+      setState('failed');
+    }
+  };
   return (
     <View
       style={{
@@ -43,13 +58,14 @@ export function BookCover({
       <CoverPlaceholder state={state} size={Math.max(14, width / 3)} color={c.decor} textColor={c.inkMuted} showUnavailable={showUnavailable} />
       {url && state !== 'failed' ? (
         <Image
+          key={attempt}
           source={{ uri: url }}
           style={{ position: 'absolute', top: 0, left: 0, width, height }}
           contentFit="cover"
           cachePolicy="disk"
           transition={150}
           onLoad={() => setState('loaded')}
-          onError={() => setState('failed')}
+          onError={onError}
           accessibilityIgnoresInvertColors
         />
       ) : null}
