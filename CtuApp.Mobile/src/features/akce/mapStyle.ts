@@ -13,7 +13,7 @@ export const MAPY_COPYRIGHT_TEXT = '© Seznam.cz a.s. a další';
 export const hasMapKey = () => !!config.mapyApiKey;
 
 /**
- * Rastrový styl MapLibre s dlaždicemi Mapy.com (mapset „basic“, retina 256@2x).
+ * Rastrový styl MapLibre s dlaždicemi Mapy.com (mapset „basic“, běžné 256 px (rychlejší načítání než retina 256@2x)).
  * Ve světlém motivu barevná (šedotónová verze se uživateli nelíbila), v tmavém motivu ztlumená.
  * Atribuci a logo kreslíme vlastní vrstvou nad mapou (podmínky Mapy.com).
  */
@@ -27,7 +27,7 @@ export function mapyStyle(dark: boolean): StyleSpecification {
     sources: {
       mapy: {
         type: 'raster',
-        tiles: [`https://api.mapy.com/v1/maptiles/basic/256@2x/{z}/{x}/{y}?lang=cs&apikey=${key}`],
+        tiles: [`https://api.mapy.com/v1/maptiles/basic/256/{z}/{x}/{y}?lang=cs&apikey=${key}`],
         tileSize: 256,
         minzoom: 0,
         maxzoom: 19,
