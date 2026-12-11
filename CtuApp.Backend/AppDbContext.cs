@@ -50,6 +50,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<DeviceToken>().HasIndex(d => d.DeviceId);
         modelBuilder.Entity<User_Book>().HasIndex(u => u.DeviceId);
         modelBuilder.Entity<UserStreak>().HasIndex(s => s.DeviceId);
+        modelBuilder.Entity<Akce>().HasIndex(a => a.Slug).IsUnique().HasFilter("\"Slug\" IS NOT NULL");
         modelBuilder.Entity<TransferCode>().ToTable("transfer_codes");
         modelBuilder.Entity<TransferCode>().HasIndex(c => c.CodeHash).IsUnique();
         modelBuilder.Entity<TransferCode>().HasIndex(c => c.DeviceId);

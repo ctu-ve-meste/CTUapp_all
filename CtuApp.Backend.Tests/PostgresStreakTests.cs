@@ -15,6 +15,7 @@ namespace CtuApp.Backend.Tests;
 /// Spustí se jen s proměnnou CTU_TEST_PG = connection string na PRÁZDNOU testovací databázi
 /// (např. "Host=127.0.0.1;Port=55432;Database=ctu_test;Username=postgres"). V CI se přeskočí.
 /// </summary>
+[Collection("postgres")]
 public class PostgresStreakTests
 {
     private static readonly string? Conn = Environment.GetEnvironmentVariable("CTU_TEST_PG");
@@ -79,5 +80,31 @@ public class PostgresStreakTests
             Assert.Equal(0, dto.CurrentFreezes);
             Assert.Equal(new DateTime(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc), dto.LastReadDay);
         }
+    }
+}
+
+/// <summary>Volitelně (CTU_TEST_PG): migrace s novými sloupci akcí a unikátní Slug proti skutečnému PostgreSQL.</summary>
+[Collection("postgres")]
+public class PostgresAkceTests
+{
+    private static readonly string? Conn = Environment.GetEnvironmentVariable("CTU_TEST_PG");
+
+    [Fact]
+    public async Task Migrace_akci_a_unikatni_slug_volitelne()
+    {
+        if (string.IsNullOrEmpty(Conn)) return;
+        var opts = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Conn).Options;
+        await using var db = new AppDbContext(opts);
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+
+        db.Akce.Add(new Akce { Nazev = "Stará", Rocnik = "3", Identifikator = "3" });          // bez údajů z webu
+        db.Akce.Add(new Akce { Nazev = "A", Slug = "a", Zdarma = true, ProDeti = true });
+        await db.SaveChangesAsync();
+        var stara = await db.Akce.AsNoTracking().SingleAsync(a => a.Nazev == "Stará");
+        Assert.Null(stara.Zdarma);
+
+        db.Akce.Add(new Akce { Nazev = "A2", Slug = "a" });
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 }
