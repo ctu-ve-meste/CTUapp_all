@@ -9,6 +9,15 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Bezpečnostní integrační testy běží proti skutečnému PostgreSQL 16 (izolovaná testovací databáze, ne produkce).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-test-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: CtuApp.Backend
@@ -23,7 +32,9 @@ jobs:
       # Ve složce je .sln i .csproj → explicitní cesty, ať je jasné, co se staví.
       - run: dotnet restore CtuApp.Backend.csproj
       - run: dotnet build CtuApp.Backend.csproj --no-restore -c Release
-      - name: Testy (streak, pásmo Europe/Prague)
+      - name: Testy (streak, přenos identity, bezpečnostní integrační testy na PostgreSQL)
+        env:
+          CTU_TEST_PG_SERVER: "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=ci-test-only"
         run: dotnet test ../CtuApp.Backend.Tests/CtuApp.Backend.Tests.csproj -c Release
       - name: EF model odpovídá migracím
         run: |

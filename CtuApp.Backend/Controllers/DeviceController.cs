@@ -1,4 +1,5 @@
 ﻿using CtuApp.Backend.Models;
+using CtuApp.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -32,12 +33,14 @@ public class DeviceController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<IActionResult> RegisterToken([FromBody] string token)
+    public async Task<IActionResult> RegisterToken([FromBody] string token, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(token)) return BadRequest("Token je prázdný.");
 
         var deviceId = GetDeviceId();
-        var existingToken = await _context.DeviceTokens.FirstOrDefaultAsync(t => t.Token == token);
+        await using var tx = await IdentitySessions.BeginAsync(_context, User, ct);
+        if (tx is null) return Unauthorized();
+        var existingToken = await _context.DeviceTokens.FirstOrDefaultAsync(t => t.Token == token, ct);
 
         if (existingToken == null)
         {
@@ -47,13 +50,14 @@ public class DeviceController : ControllerBase
                 DeviceId = deviceId,
                 CreatedAt = DateTime.UtcNow
             });
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(ct);
         }
         else if (existingToken.DeviceId != deviceId)
         {
             existingToken.DeviceId = deviceId;
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(ct);
         }
+        await tx.CommitAsync(ct);
 
         return Ok();
     }

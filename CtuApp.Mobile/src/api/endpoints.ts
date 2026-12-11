@@ -18,10 +18,10 @@ export const endpoints = {
     api<{ message: string }>(`/userbooks/${bookId}/status`, { method: 'PUT', body: { statusIndex } }),
 
   // Deník
-  streak: (timeoutMs?: number) => api<StreakDto>('/userstreak', { timeoutMs }),
-  streakHistory: (timeoutMs?: number) => api<ReadingDayDto[]>('/userstreak/history', { timeoutMs }),
-  importStreakHistory: (readDays: string[], frozenDays: string[]) =>
-    api<{ added: number }>('/userstreak/history/import', { method: 'POST', body: { readDays, frozenDays } }),
+  streak: (timeoutMs?: number, generation?: number) => api<StreakDto>('/userstreak', { timeoutMs, generation }),
+  streakHistory: (timeoutMs?: number, generation?: number) => api<ReadingDayDto[]>('/userstreak/history', { timeoutMs, generation }),
+  importStreakHistory: (readDays: string[], frozenDays: string[], generation?: number) =>
+    api<{ added: number }>('/userstreak/history/import', { method: 'POST', body: { readDays, frozenDays }, generation }),
   markRead: () => api<StreakDto>('/userstreak/read', { method: 'POST' }),
 
   // Akce (anonymní)
@@ -36,7 +36,8 @@ export const endpoints = {
 
   // Přenos identity na jiný telefon (kód 15 minut, jednorázový)
   createTransferCode: () => api<TransferCodeDto>('/transfer/create', { method: 'POST' }),
-  claimTransferCode: (code: string) => api<TransferClaimResult>('/transfer/claim', { method: 'POST', body: { code }, auth: false }),
+  claimTransferCode: (code: string, deviceSecret: string) =>
+    api<TransferClaimResult>('/transfer/claim', { method: 'POST', body: { code, deviceSecret }, auth: false, identityChange: true }),
 
   // GDPR
   deleteData: () => api<{ message: string }>('/security/delete-data', { method: 'DELETE' }),

@@ -186,6 +186,10 @@ namespace CtuApp.Backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("SessionVersion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DeviceId")
@@ -306,6 +310,38 @@ namespace CtuApp.Backend.Migrations
                     b.ToTable("ReportedBooks");
                 });
 
+            modelBuilder.Entity("CtuApp.Backend.Models.TransferClaim", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("DeviceId")
+                        .IsUnique();
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("transfer_claims", (string)null);
+                });
+
             modelBuilder.Entity("CtuApp.Backend.Models.TransferCode", b =>
                 {
                     b.Property<int>("Id")
@@ -323,7 +359,7 @@ namespace CtuApp.Backend.Migrations
 
                     b.Property<string>("DeviceId")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
@@ -336,7 +372,10 @@ namespace CtuApp.Backend.Migrations
                     b.HasIndex("CodeHash")
                         .IsUnique();
 
-                    b.HasIndex("DeviceId");
+                    b.HasIndex("DeviceId")
+                        .IsUnique();
+
+                    b.HasIndex("ExpiresAt");
 
                     b.ToTable("transfer_codes", (string)null);
                 });
@@ -423,6 +462,26 @@ namespace CtuApp.Backend.Migrations
                     b.Navigation("Author");
 
                     b.Navigation("Book");
+                });
+
+            modelBuilder.Entity("CtuApp.Backend.Models.TransferClaim", b =>
+                {
+                    b.HasOne("CtuApp.Backend.Models.DeviceCredential", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .HasPrincipalKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CtuApp.Backend.Models.TransferCode", b =>
+                {
+                    b.HasOne("CtuApp.Backend.Models.DeviceCredential", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .HasPrincipalKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CtuApp.Backend.Models.User_Book", b =>
