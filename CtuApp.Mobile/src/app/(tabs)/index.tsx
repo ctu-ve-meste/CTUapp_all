@@ -86,7 +86,6 @@ export default function Denik() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: 24 }}>
         <Banner />
         <SectionHeading kicker={t.denik.kicker} title={t.denik.title} />
-        <CoDnes />
 
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 4 }}>
           <View style={{ flex: 1 }}>
@@ -132,6 +131,8 @@ export default function Denik() {
             <Notice text={t.denik.syncFailed} />
           </View>
         ) : null}
+
+        <CoDnes />
 
         <Calendar readDays={readDays} freezedDays={freezedDays} />
       </ScrollView>

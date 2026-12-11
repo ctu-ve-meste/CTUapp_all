@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { authorsText, endpoints } from '@/api/endpoints';
 import { qk } from '@/api/queryClient';
 import { ReadingStatus, type AkceDto, type BookDto } from '@/api/types';
-import { Card } from '@/components/Layout';
 import { Icon } from '@/components/Icon';
 import { T } from '@/components/Text';
 import { StatusBadge } from '@/features/akce/components';
@@ -37,8 +36,10 @@ export function CoDnes() {
   if (!event && !book) return null;
 
   return (
-    <Card style={{ gap: 14, marginTop: 8, marginBottom: 20 }}>
-      <T variant="kicker">{t.codnes.kicker}</T>
+    <View style={{ gap: 4, marginBottom: 24 }}>
+      <T variant="h3" accessibilityRole="header">
+        {t.codnes.kicker}
+      </T>
       {book ? (
         <Row
           icon="bookOpen"
@@ -48,7 +49,7 @@ export function CoDnes() {
           onPress={demo ? undefined : () => pushOnce({ pathname: '/kniha/[id]', params: { id: String(book.id) } })}
         />
       ) : null}
-      {book && event ? <View style={{ height: 1, backgroundColor: c.line }} /> : null}
+      {book && event ? <View style={{ height: 1, backgroundColor: c.line, marginVertical: 4 }} /> : null}
       {event ? (
         <Row
           icon="pin"
@@ -59,7 +60,7 @@ export function CoDnes() {
           onPress={demo ? undefined : () => pushOnce({ pathname: '/akce/[id]', params: { id: String(event.id) } })}
         />
       ) : null}
-    </Card>
+    </View>
   );
 }
 
