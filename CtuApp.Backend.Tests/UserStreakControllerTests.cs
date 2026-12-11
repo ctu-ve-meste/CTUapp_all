@@ -154,7 +154,7 @@ public class UserStreakControllerTests
         var messages = await StreakFreezeBackgroundService.CollectMessagesAsync(read, new DateOnly(2026, 12, 7), CancellationToken.None);
 
         Assert.Equal(["kapka", "konec"], messages.Keys.Order().ToArray());
-        Assert.Contains("Zbývá ti ještě 1 kapka", messages["kapka"].Body);
+        Assert.Contains("zbyde 1 kapka", messages["kapka"].Body);
         Assert.Equal("Oheň vyhasl 🔥", messages["konec"].Title);
     }
 }

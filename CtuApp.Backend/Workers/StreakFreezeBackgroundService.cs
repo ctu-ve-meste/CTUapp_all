@@ -70,7 +70,7 @@ public class StreakFreezeBackgroundService(
         var tokens = await db.DeviceTokens
             .AsNoTracking()
             .Where(t => deviceIds.Contains(t.DeviceId))
-            .Select(t => new { t.DeviceId, t.Token })
+            .Select(t => new { t.Id, t.DeviceId, t.Token })
             .ToListAsync(ct);
 
         foreach (var group in tokens.GroupBy(t => t.DeviceId))
@@ -78,7 +78,14 @@ public class StreakFreezeBackgroundService(
             var (title, body) = messages[group.Key];
             try
             {
-                await notificationService.SendNotificationAsync(group.Select(t => t.Token).ToList(), title, body);
+                // Jen nejnovější token zařízení: staré tokeny (po přeinstalaci, z dřívější appky) by
+                // jinak poslaly stejnou notifikaci víckrát.
+                var newest = group.OrderByDescending(t => t.Id).First().Token;
+                var invalid = await notificationService.SendNotificationAsync([newest], title, body);
+                if (invalid.Count > 0)
+                {
+                    await db.DeviceTokens.Where(t => invalid.Contains(t.Token)).ExecuteDeleteAsync(ct);
+                }
             }
             catch (Exception ex)
             {
@@ -117,9 +124,10 @@ public class StreakFreezeBackgroundService(
 
     internal static (string Title, string Body) Message(NightlyOutcome outcome, int freezesLeft) => outcome switch
     {
+        // Kapka se strhne až při „Čtu“ (StreakRules.Read), proto text říká, že kapka sérii zachrání, ne že se už použila.
         NightlyOutcome.FreezeUsed => ("Kniha zachráněna 💧", freezesLeft == 0
-            ? "Ještě že máš kapku vody! Oheň je uhašen. To byla ale poslední kapka — zítra už musíš číst."
-            : $"Ještě že máš kapku vody! Oheň je uhašen. Zbývá ti ještě {freezesLeft} {FreezeWord(freezesLeft)}."),
+            ? "Včerejšek ti pokryje kapka vody, série zůstává. Je to ale tvoje poslední kapka, dnes si přečti aspoň kousek."
+            : $"Včerejšek ti pokryje kapka vody, série zůstává. Po dnešním čtení ti zbyde {freezesLeft} {FreezeWord(freezesLeft)}."),
         _ => ("Oheň vyhasl 🔥", "Kapky vody na zmeškané dny nestačily. Tvůj streak skončil, ale kapky ti zůstaly a můžeš začít znovu."),
     };
 
