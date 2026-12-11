@@ -43,7 +43,7 @@ export function BottomTabBar({ state, emitter, navigateToTab }: BottomTabBarProp
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) navigateToTab(route.key);
             }}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: 8, gap: 4 }}
+            style={{ flex: 1, alignItems: 'center', paddingVertical: 8, gap: 4, minHeight: 64 }}
           >
             {/* Pilulka má vždy neprůhlednou barvu (neaktivní = barva lišty): na Androidu se při přepnutí
                 z 'transparent' vytvořilo pozadí bez zaoblení a z pilulky byl po návratu na tab obdélník. */}
@@ -60,7 +60,7 @@ export function BottomTabBar({ state, emitter, navigateToTab }: BottomTabBarProp
             >
               <Icon name={tab.icon} color={focused ? fixed.onAccent : c.inkMuted} size={22} />
             </View>
-            <T style={{ fontFamily: fonts.head, fontSize: 12, lineHeight: 15, color: focused ? c.ink : c.inkMuted }}>
+            <T maxFontSizeMultiplier={1.3} numberOfLines={1} style={{ fontFamily: fonts.head, fontSize: 13, lineHeight: 17, color: focused ? c.ink : c.inkMuted }}>
               {tab.label}
             </T>
           </Pressable>

@@ -33,6 +33,7 @@ export default function Nastaveni() {
   const { c } = useTheme();
   const themePref = useAppStore((s) => s.themePref);
   const setThemePref = useAppStore((s) => s.setThemePref);
+  const resetTutorials = useAppStore((s) => s.resetTutorials);
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [showId, setShowId] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -117,6 +118,15 @@ export default function Nastaveni() {
             <ListRow icon="shield" title={t.nastaveni.privacy} trailingIcon="external" onPress={() => openUrl(config.privacyUrl)} />
             <Divider inset={54} />
             <ListRow icon="document" title={t.nastaveni.tos} trailingIcon="external" onPress={() => openUrl(config.tosUrl)} />
+            <Divider inset={54} />
+            <ListRow
+              icon="refresh"
+              title={t.nastaveni.tutorialAgain}
+              onPress={() => {
+                resetTutorials();
+                toast(t.nastaveni.tutorialAgainDone, 'check');
+              }}
+            />
             <Divider inset={54} />
             <ListRow icon="mail" title={t.nastaveni.support} subtitle={config.supportEmail} onPress={contactSupport} />
           </Card>

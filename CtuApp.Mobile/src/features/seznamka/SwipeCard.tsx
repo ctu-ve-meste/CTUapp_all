@@ -1,8 +1,8 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type AccessibilityActionEvent } from 'react-native';
 import { Image } from 'expo-image';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { authorsText, coverUrl } from '@/api/endpoints';
@@ -27,6 +27,7 @@ export const SwipeCard = forwardRef<
   SwipeCardHandle,
   { book: BookDto; width: number; height: number; active: boolean; onSwiped: (dir: -1 | 1) => void; onOpen: () => void }
 >(function SwipeCard({ book, width, height, active, onSwiped, onOpen }, ref) {
+  const reduced = useReducedMotion();
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
   // Po tažení se nesmí zároveň „kliknout“ na kartu (otevřít detail).
@@ -38,7 +39,7 @@ export const SwipeCard = forwardRef<
 
   const flyOut = (dir: -1 | 1) => {
     'worklet';
-    tx.value = withTiming(dir * width * 1.6, { duration: 220 }, (done) => {
+    tx.value = withTiming(dir * width * 1.6, { duration: reduced ? 0 : 220 }, (done) => {
       if (done) scheduleOnRN(onSwiped, dir);
     });
   };
@@ -67,8 +68,8 @@ export const SwipeCard = forwardRef<
       const dir = swipeDecision(e.translationX, e.velocityX, width);
       if (dir !== 0) flyOut(dir);
       else {
-        tx.value = withSpring(0);
-        ty.value = withSpring(0);
+        tx.value = reduced ? 0 : withSpring(0);
+        ty.value = reduced ? 0 : withSpring(0);
       }
     },
   });
@@ -77,7 +78,7 @@ export const SwipeCard = forwardRef<
     transform: [
       { translateX: tx.value },
       { translateY: ty.value },
-      { rotate: `${interpolate(tx.value, [-width, 0, width], [-MAX_ROTATION, 0, MAX_ROTATION], Extrapolation.CLAMP)}deg` },
+      { rotate: `${reduced ? 0 : interpolate(tx.value, [-width, 0, width], [-MAX_ROTATION, 0, MAX_ROTATION], Extrapolation.CLAMP)}deg` },
     ],
   }));
   const likeStyle = useAnimatedStyle(() => ({
@@ -116,7 +117,17 @@ export const SwipeCard = forwardRef<
           disabled={!active}
           accessibilityRole="button"
           accessibilityLabel={`${book.title}, ${authorsText(book, t.common.unknownAuthor)}`}
-          accessibilityHint={`${t.seznamka.tutorial.right}, ${t.seznamka.tutorial.left}`}
+          accessibilityHint={t.seznamka.cardHint}
+          accessibilityActions={[
+            { name: 'activate', label: t.seznamka.cardOpen },
+            { name: 'like', label: t.seznamka.like },
+            { name: 'nope', label: t.seznamka.nope },
+          ]}
+          onAccessibilityAction={(e: AccessibilityActionEvent) => {
+            if (e.nativeEvent.actionName === 'like') flyOut(1);
+            else if (e.nativeEvent.actionName === 'nope') flyOut(-1);
+            else if (e.nativeEvent.actionName === 'activate') onOpen();
+          }}
         >
           {/* Zástupný štítek v horní části (dolní část zakrývá text karty) */}
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 200 }}>
@@ -144,14 +155,14 @@ export const SwipeCard = forwardRef<
             <Rect x="0" y="0" width={width} height={260} fill="url(#g)" />
           </Svg>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, gap: 4 }}>
-            <T style={{ fontFamily: fonts.head, fontSize: 26, lineHeight: 30, color: fixed.white }} numberOfLines={2}>
+            <T maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.head, fontSize: 26, lineHeight: 30, color: fixed.white }} numberOfLines={2}>
               {book.title}
             </T>
-            <T style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: '#C4C4C4' }} numberOfLines={1}>
+            <T maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: '#C4C4C4' }} numberOfLines={1}>
               {authorsText(book, t.common.unknownAuthor)}
             </T>
             {description ? (
-              <T style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: '#C4C4C4', marginTop: 4 }} numberOfLines={3}>
+              <T maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: '#C4C4C4', marginTop: 4 }} numberOfLines={3}>
                 {description}
               </T>
             ) : null}
@@ -176,7 +187,7 @@ export const SwipeCard = forwardRef<
             likeStyle,
           ]}
         >
-          <T style={{ fontFamily: fonts.head, fontSize: 34, lineHeight: 40, color: fixed.black }}>{t.seznamka.stampLike}</T>
+          <T maxFontSizeMultiplier={1} style={{ fontFamily: fonts.head, fontSize: 34, lineHeight: 40, color: fixed.black }}>{t.seznamka.stampLike}</T>
         </Animated.View>
         <Animated.View
           pointerEvents="none"
@@ -196,7 +207,7 @@ export const SwipeCard = forwardRef<
             nopeStyle,
           ]}
         >
-          <T style={{ fontFamily: fonts.head, fontSize: 34, lineHeight: 40, color: fixed.white }}>{t.seznamka.stampNope}</T>
+          <T maxFontSizeMultiplier={1} style={{ fontFamily: fonts.head, fontSize: 34, lineHeight: 40, color: fixed.white }}>{t.seznamka.stampNope}</T>
         </Animated.View>
       </Animated.View>
     </GestureDetector>

@@ -2,6 +2,9 @@ import { Text as RNText, type TextProps } from 'react-native';
 import { typography, type TypographyVariant } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
+/** Strop zvětšení systémového písma, ať se rozložení nerozpadne (WCAG: čitelnost do 200 %, layout drží do ~1,6×). */
+export const MAX_FONT_SCALE = 1.6;
+
 type Props = TextProps & {
   variant?: TypographyVariant;
   color?: string;
@@ -23,6 +26,7 @@ export function T({ variant = 'body', color, center, style, ...rest }: Props) {
   const resolved = color ?? (tok.accent ? c.accentInk : tok.muted ? c.inkMuted : c.ink);
   return (
     <RNText
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       {...rest}
       style={[
         {
@@ -46,7 +50,7 @@ export function Heading({ children, variant = 'h1', style, ...rest }: Props & { 
   return (
     <T variant={variant} style={style} accessibilityRole="header" {...rest}>
       {children}
-      {/[?!.…]$/.test(children.trim()) ? null : <RNText style={{ color: c.accentInk }}>.</RNText>}
+      {/[?!.…]$/.test(children.trim()) ? null : <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ color: c.accentInk }}>.</RNText>}
     </T>
   );
 }

@@ -169,7 +169,7 @@ export default function Policka() {
           )
         ) : (
           <View style={{ gap: 10 }}>
-            {shelf.isError ? <Notice text={t.errors.offlineCached} onPress={() => shelf.refetch()} /> : null}
+            {shelf.isError ? <Notice strong icon="refresh" text={t.errors.offlineCached} onPress={() => shelf.refetch()} /> : null}
             {visible.map((b) => (
               <BookRow key={b.id} book={b} onPress={() => openBook(b)}>
                 <StatusPill

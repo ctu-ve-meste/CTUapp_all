@@ -165,24 +165,27 @@ export function EmptyState({
 }
 
 /** Notice pruh (offline / chyba synchronizace). */
-export function Notice({ text, icon = 'refresh', onPress }: { text: string; icon?: IconName; onPress?: () => void }) {
+export function Notice({ text, icon = 'refresh', onPress, strong }: { text: string; icon?: IconName; onPress?: () => void; strong?: boolean }) {
   const { c } = useTheme();
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole={onPress ? 'button' : 'alert'}
+      accessibilityLiveRegion={strong ? 'polite' : 'none'}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
         padding: 12,
+        minHeight: 48,
         borderRadius: radius.card,
-        borderWidth: 1,
-        borderColor: c.line,
+        borderWidth: strong ? 2 : 1,
+        borderColor: strong ? c.ink : c.line,
         backgroundColor: c.card,
       }}
     >
-      <Icon name={icon} color={c.inkMuted} size={18} />
-      <T variant="small" style={{ flex: 1 }} color={c.inkMuted}>
+      <Icon name={icon} color={strong ? c.ink : c.inkMuted} size={18} />
+      <T variant="small" style={{ flex: 1 }} color={strong ? c.ink : c.inkMuted}>
         {text}
       </T>
     </Pressable>

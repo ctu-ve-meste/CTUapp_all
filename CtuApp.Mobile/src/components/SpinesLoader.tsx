@@ -29,7 +29,7 @@ function Glyph({ ch, index, progress, size, color }: { ch: string; index: number
     return { opacity: 0.35 + 0.65 * amt, transform: [{ translateY: -size * 0.22 * amt }] };
   });
   return (
-    <Animated.Text style={[{ fontFamily: fonts.head, fontSize: size, lineHeight: size * 1.3, color }, style]}>{ch}</Animated.Text>
+    <Animated.Text style={[{ fontFamily: fonts.head, fontSize: size, lineHeight: size * 1.3, color }, style]} maxFontSizeMultiplier={1}>{ch}</Animated.Text>
   );
 }
 
@@ -72,17 +72,17 @@ export function SpinesLoader({
       accessibilityRole="progressbar"
       accessibilityLabel={t.common.loading}
     >
-      <View style={{ flexDirection: 'row', gap: 1, height: size * 1.6, alignItems: 'flex-end' }}>
-        {GLYPHS.map((g, i) =>
-          reduced ? (
-            <T key={i} style={{ fontFamily: fonts.head, fontSize: size, lineHeight: size * 1.3, color: c.ink }}>
-              {g}
-            </T>
-          ) : (
+      {reduced ? (
+        <T variant="h4" center>
+          {t.common.loading}
+        </T>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: 1, height: size * 1.6, alignItems: 'flex-end' }} importantForAccessibility="no-hide-descendants">
+          {GLYPHS.map((g, i) => (
             <Glyph key={i} ch={g} index={i} progress={progress} size={size} color={c.ink} />
-          ),
-        )}
-      </View>
+          ))}
+        </View>
+      )}
       {slow ? (
         <T variant="meta" center style={{ alignSelf: 'stretch', paddingHorizontal: 16 }}>
           {t.common.slowServer}

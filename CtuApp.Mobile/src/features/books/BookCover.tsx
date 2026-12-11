@@ -5,6 +5,7 @@ import { coverUrl } from '@/api/endpoints';
 import type { BookDto } from '@/api/types';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
+import { t } from '@/i18n/cs';
 import { CoverPlaceholder, type CoverState } from './CoverPlaceholder';
 
 // První načtení obálky může na serveru trvat (hledá se v externích zdrojích) nebo skončit přechodnou chybou.
@@ -45,6 +46,9 @@ export function BookCover({
   };
   return (
     <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={t.common.coverOf(book.title)}
       style={{
         width,
         height,
