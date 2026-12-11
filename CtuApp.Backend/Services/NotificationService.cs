@@ -48,8 +48,13 @@ public class NotificationService
         return GoogleCredential.GetApplicationDefault();
     }
 
-    public async Task SendNotificationAsync(List<string> tokens, string title, string body)
+    /// <summary>
+    /// Pošle push na zadané tokeny. Vrací tokeny, které Firebase označil jako neplatné (odinstalovaná appka,
+    /// starý token) – volající je může smazat z DB.
+    /// </summary>
+    public async Task<List<string>> SendNotificationAsync(List<string> tokens, string title, string body)
     {
+        var sentAt = DateTime.UtcNow;
         var messages = tokens.Select(token => new Message()
         {
             Token = token,
@@ -67,12 +72,23 @@ public class NotificationService
                 {
                     ClickAction = "TOP_ACTION_CLICK",
                     DefaultSound = true,
-                    DefaultVibrateTimings = true
+                    DefaultVibrateTimings = true,
+                    // Explicitní čas události: některé Androidy (Xiaomi) jinak ukázaly nesmyslný čas („2032R“).
+                    EventTimestamp = sentAt
                 }
             }
         }).ToList();
 
         var response = await FirebaseMessaging.DefaultInstance.SendEachAsync(messages);
         Console.WriteLine($"Úspěšně odesláno: {response.SuccessCount} zpráv.");
+
+        var invalid = new List<string>();
+        for (var i = 0; i < response.Responses.Count; i++)
+        {
+            var ex = response.Responses[i].Exception;
+            if (ex?.MessagingErrorCode == MessagingErrorCode.Unregistered)
+                invalid.Add(tokens[i]);
+        }
+        return invalid;
     }
 }

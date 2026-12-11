@@ -26,6 +26,14 @@ export type StreakDto = {
   lastReadDay: string;
 };
 
+export type BannerDto = {
+  id: string;
+  text: string;
+  url: string | null;
+  od: string | null;
+  do: string | null;
+};
+
 export type AkceDto = {
   id: number;
   nazev: string;

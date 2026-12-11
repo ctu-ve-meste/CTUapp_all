@@ -55,6 +55,11 @@ export const t = {
     agree: 'Souhlasím a pokračovat',
   },
 
+  banner: {
+    close: 'Zavřít oznámení',
+    open: 'Otevřít odkaz',
+  },
+
   denik: {
     kicker: 'Deník',
     title: 'Tvoje čtení',
