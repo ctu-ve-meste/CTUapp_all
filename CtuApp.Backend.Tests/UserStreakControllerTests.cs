@@ -22,13 +22,23 @@ public class UserStreakControllerTests
         .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
         .Options);
 
-    private UserStreakController NewController(AppDbContext db) => new(db, _time)
+    private UserStreakController NewController(AppDbContext db)
+    {
+        if (!db.DeviceCredentials.Any(d => d.DeviceId == Device))
+        {
+            db.DeviceCredentials.Add(new DeviceCredential { DeviceId = Device, SecretHash = "h", SessionVersion = "v1", CreatedAt = DateTime.UtcNow });
+            db.SaveChanges();
+        }
+        return Build(db);
+    }
+
+    private UserStreakController Build(AppDbContext db) => new(db, _time)
     {
         ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext
             {
-                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("DeviceId", Device)], "test")),
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("DeviceId", Device), new Claim("sv", "v1")], "test")),
             },
         },
     };

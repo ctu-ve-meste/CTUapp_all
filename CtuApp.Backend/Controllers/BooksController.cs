@@ -415,7 +415,7 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
     }
 
     [HttpPost("report")]
-    public async Task<IActionResult> ReportMissingBook([FromBody] ReportBookDto dto)
+    public async Task<IActionResult> ReportMissingBook([FromBody] ReportBookDto dto, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(dto.Title) || dto.Title.Length > 150)
             return BadRequest("Neplatný nebo příliš dlouhý název.");
@@ -423,6 +423,9 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         var deviceId = User.FindFirstValue("DeviceId");
         if (string.IsNullOrEmpty(deviceId))
             return Unauthorized();
+
+        await using var tx = await CtuApp.Backend.Services.IdentitySessions.BeginAsync(db, User, ct);
+        if (tx is null) return Unauthorized();
 
         var titleLower = dto.Title.ToLower().Trim();
 
@@ -438,7 +441,8 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             DeviceId = deviceId
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         return Ok();
     }

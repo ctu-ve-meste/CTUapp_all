@@ -1,4 +1,5 @@
 ﻿using CtuApp.Backend.Models;
+using CtuApp.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,7 @@ public class SecurityController : ControllerBase
     }
 
     [HttpDelete("delete-data")]
-    public async Task<IActionResult> DeleteUserData()
+    public async Task<IActionResult> DeleteUserData(CancellationToken ct)
     {
         var deviceId = User.FindFirstValue("DeviceId");
 
@@ -27,6 +28,10 @@ public class SecurityController : ControllerBase
         {
             return Unauthorized("Nelze ověřit identitu.");
         }
+
+        // Výmaz pod zámkem identity; po něm token nikdy neplatí (identita neexistuje, nová dostane novou verzi relace).
+        await using var tx = await IdentitySessions.BeginAsync(_context, User, ct);
+        if (tx is null) return Unauthorized("Relace už neplatí.");
 
         var userBooks = await _context.user_books
             .Where(ub => ub.DeviceId == deviceId)
@@ -93,7 +98,13 @@ public class SecurityController : ControllerBase
             _context.DeviceCredentials.RemoveRange(credentials);
         }
 
-        await _context.SaveChangesAsync();
+        var transferClaims = await _context.TransferClaims
+            .Where(c => c.DeviceId == deviceId)
+            .ToListAsync();
+        _context.TransferClaims.RemoveRange(transferClaims);
+
+        await _context.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         return Ok(new { message = "Data byla úspěšně smazána." });
     }
