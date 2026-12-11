@@ -1,7 +1,10 @@
 #!/bin/sh
 # Noční pg_dump do Cloudflare R2.
 # Každý den v BACKUP_HOUR (místní čas dle TZ) vytvoří komprimovaný dump (pg_dump -Fc),
+# zašifruje ho veřejným klíčem age (BACKUP_AGE_RECIPIENT; soukromý klíč drží jen vlastník, na serveru není),
 # nahraje ho do s3://$R2_BUCKET/db/ a smaže zálohy starší než BACKUP_KEEP_DAYS.
+# Bez BACKUP_AGE_RECIPIENT se nezálohuje (nešifrovaný dump se do R2 nikdy nenahraje).
+# Obnova: docs/ZALOHY.md
 # RUN_ONCE=1 provede jednu zálohu hned a skončí (ruční test / obnova).
 set -u
 
@@ -15,14 +18,19 @@ do_backup() {
     log "CHYBA: chybí R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET – záloha přeskočena."
     return 1
   fi
+  case "${BACKUP_AGE_RECIPIENT:-}" in
+    age1*) ;;
+    *) log "CHYBA: BACKUP_AGE_RECIPIENT chybí nebo nezačíná age1… – záloha přeskočena (nešifrované se nenahrává)."; return 1 ;;
+  esac
   export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" AWS_DEFAULT_REGION=auto
   endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-  name="knihy_db_$(date '+%Y-%m-%d_%H%M').dump"
+  name="knihy_db_$(date '+%Y-%m-%d_%H%M').dump.age"
   file="/tmp/$name"
 
-  log "pg_dump → $name"
-  if ! pg_dump -Fc -f "$file"; then
-    log "CHYBA: pg_dump selhal."; rm -f "$file"; return 1
+  log "pg_dump | age → $name"
+  # Dump se šifruje rovnou v rouře, nešifrovaný soubor na disku nevznikne.
+  if ! (set -o pipefail; pg_dump -Fc | age -r "$BACKUP_AGE_RECIPIENT" -o "$file") || [ ! -s "$file" ]; then
+    log "CHYBA: pg_dump nebo šifrování selhalo."; rm -f "$file"; return 1
   fi
   log "upload do s3://$R2_BUCKET/db/$name ($(du -h "$file" | cut -f1))"
   if ! aws s3 cp "$file" "s3://$R2_BUCKET/db/$name" --endpoint-url "$endpoint" --only-show-errors; then
