@@ -11,9 +11,9 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  */
 const IS_DEV_VARIANT = process.env.APP_VARIANT === 'development';
 
-// versionCode musí být vždy vyšší než poslední nahraný build (15 – Expo testovací build, 14 – poslední MAUI).
-const VERSION = '2.0.1';
-const VERSION_CODE = 16;
+// versionCode musí být vždy vyšší než poslední nahraný build (16 – předchozí Expo build, 15 – Expo testovací build, 14 – poslední MAUI).
+const VERSION = '2.1.0';
+const VERSION_CODE = 17;
 
 const PACKAGE = IS_DEV_VARIANT ? 'cz.ctuvemeste.app.dev' : 'cz.ctuvemeste.app';
 
