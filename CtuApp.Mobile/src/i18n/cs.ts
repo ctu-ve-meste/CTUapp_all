@@ -63,7 +63,7 @@ export const t = {
   },
 
   codnes: {
-    kicker: 'Co dnes',
+    kicker: 'Dnes se děje',
     reading: 'Právě čteš',
     nextEvent: 'Nejbližší akce',
   },
@@ -246,7 +246,7 @@ export const t = {
     noMailApp: 'Nenašli jsme poštovní aplikaci. Adresu podpory jsme zkopírovali do schránky.',
     diagnostics: 'Diagnostika',
     deviceId: 'Device ID',
-    demoCoDnes: 'Ukázková data v „Co dnes“',
+    demoCoDnes: 'Ukázková data v „Dnes se děje“',
     tutorialAgain: 'Zobrazit návod znovu',
     tutorialAgainDone: 'Návod se ukáže znovu u každé záložky.',
     deviceIdUnknown: 'Zatím nepřiděleno',
