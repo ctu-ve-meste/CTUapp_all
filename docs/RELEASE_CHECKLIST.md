@@ -3,7 +3,7 @@
 Kód a konfigurace jsou připravené v PR 4 (`claude/noc-4-google-play`). Níže je seznam věcí, které musí udělat
 člověk, protože vyžadují přístup k Play Console, GitHub Secrets, serveru nebo telefonu. Pořadí odpovídá vydání.
 
-Verze v `CtuApp.Mobile/app.config.ts`: `version` **2.0.1**, `versionCode` **16**. Před každým dalším nahráním
+Verze v `CtuApp.Mobile/app.config.ts`: `version` **2.1.0**, `versionCode` **17**. Před každým dalším nahráním
 `VERSION_CODE` zvyš, protože Play nepřijme stejné ani nižší číslo.
 
 ## 1. Backend (před vydáním appky)
@@ -38,7 +38,7 @@ nepředává, a pokud chceš jinou adresu, musíš ho doplnit.
 
 ## 3. Build
 
-- [ ] Spustit workflow `mobile.yml` (tag `mobile-v2.0.1`) a stáhnout artefakt AAB.
+- [ ] Spustit workflow `mobile.yml` (tag `mobile-v2.1.0`) a stáhnout artefakt AAB.
 - [ ] Gradle se v noci nedal spustit. Ověř proto v logu, že build prošel a že `bundleRelease` bez upload klíče
       opravdu selže (pojistka v `plugins/withReleaseSigning.js`).
 
