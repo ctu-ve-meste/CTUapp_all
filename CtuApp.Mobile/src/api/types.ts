@@ -47,7 +47,8 @@ export type ReadingDayDto = {
 
 export type TransferCodeDto = { code: string; expiresAt: string };
 
-export type TransferClaimResult = { deviceId: string; deviceSecret: string; token: string };
+/** deviceSecret vrací server jen tehdy, když ho klient nezvolil sám. */
+export type TransferClaimResult = { deviceId: string; deviceSecret?: string | null; token: string };
 
 export type AkceDto = {
   id: number;
