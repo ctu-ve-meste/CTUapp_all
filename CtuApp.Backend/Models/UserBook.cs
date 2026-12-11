@@ -18,6 +18,12 @@ public class User_Book
 
     // ZMĚNA: Status je nyní string, aby odpovídal DB typu "text"
     public string Status { get; set; } = BookStatus.ChciCist.ToString();
+
+    /// <summary>Kdy uživatel poprvé přepnul knihu na „Právě čtu“ (null = neznámo / starší záznam).</summary>
+    public DateTime? StartedAt { get; set; }
+
+    /// <summary>Kdy uživatel knihu označil jako přečtenou. Při návratu na jiný stav se maže.</summary>
+    public DateTime? FinishedAt { get; set; }
 }
 
 public class StatusUpdateDto

@@ -64,6 +64,15 @@ public class SecurityController : ControllerBase
             _context.UserStreaks.RemoveRange(userStreak);
         }
 
+        var readingDays = await _context.ReadingDays
+            .Where(r => r.DeviceId == deviceId)
+            .ToListAsync();
+
+        if (readingDays.Any())
+        {
+            _context.ReadingDays.RemoveRange(readingDays);
+        }
+
         // Přihlašovací záznam zařízení (otisk DeviceSecret) – po smazání o zařízení nezůstane žádný záznam.
         // Kompatibilní se starou i novou appkou: při další registraci se zařízení založí znovu s novým secretem.
         var credentials = await _context.DeviceCredentials

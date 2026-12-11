@@ -67,6 +67,9 @@ public class UserBooksController(AppDbContext db) : ControllerBase
             ImageUrl = ub.Book.ImageUrl,
             Description = ub.Book.Description,
             StatusIndex = Enum.TryParse<BookStatus>(ub.Status, out var parsedStatus) ? (int)parsedStatus : 0,
+            AddedAt = ub.AddedAt,
+            StartedAt = ub.StartedAt,
+            FinishedAt = ub.FinishedAt,
             Authors = ub.Book.BookAuthors.Select(ba => new AuthorDto
             {
                 Id = ba.Author.Id,
@@ -101,7 +104,15 @@ public class UserBooksController(AppDbContext db) : ControllerBase
         if (!Enum.IsDefined(typeof(BookStatus), dto.StatusIndex))
             return BadRequest("Invalid status.");
 
-        userBook.Status = ((BookStatus)dto.StatusIndex).ToString();
+        var newStatus = (BookStatus)dto.StatusIndex;
+        var oldStatus = Enum.TryParse<BookStatus>(userBook.Status, out var parsedOld) ? parsedOld : BookStatus.ChciCist;
+        userBook.Status = newStatus.ToString();
+        if (newStatus != oldStatus)
+        {
+            var now = DateTime.UtcNow;
+            if (newStatus == BookStatus.PraveCtu) userBook.StartedAt ??= now;
+            userBook.FinishedAt = newStatus == BookStatus.Precteno ? now : null;
+        }
         await db.SaveChangesAsync();
 
         return Ok(new { message = "Status aktualizován" });
