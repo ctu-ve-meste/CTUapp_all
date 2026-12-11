@@ -16,7 +16,7 @@ Na svém počítači (ne na serveru):
 age-keygen -o ctuapp-zalohy.key
 ```
 
-Vypíše `Public key: age1…`. Soubor `ctuapp-zalohy.key` (začíná `AGE-SECRET-KEY-`) ulož do správce hesel a vytiskni
+Novější `age` (1.3+) vytvoří post-quantum klíč, jehož veřejná část je dlouhá (přes 1900 znaků, začíná `age1pq1…`). Je to v pořádku, kontejner se zálohami má age 1.3.1. Vypíše `Public key: age1…`. Soubor `ctuapp-zalohy.key` (začíná `AGE-SECRET-KEY-`) ulož do správce hesel a vytiskni
 si ho a ulož na bezpečné místo. Nikdy ho nedávej na server ani do Gitu.
 
 Veřejný klíč (řádek `age1…`) dej na server do `.env` ve složce backendu:
@@ -25,7 +25,7 @@ Veřejný klíč (řádek `age1…`) dej na server do `.env` ve složce backendu
 BACKUP_AGE_RECIPIENT=age1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
-Pak `docker compose up -d --build ctu-db-backup`. Zkouška hned (jedna záloha a konec):
+Pak `docker compose up -d --build ctu-db-backup` (první sestavení chvíli trvá, age se kompiluje). Zkouška hned (jedna záloha a konec):
 
 ```
 docker compose run --rm -e RUN_ONCE=1 ctu-db-backup
