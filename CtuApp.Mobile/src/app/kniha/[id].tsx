@@ -1,4 +1,4 @@
-import { ScrollView, View } from 'react-native';
+import { ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { authorsText } from '@/api/endpoints';
 import type { ReadingStatus } from '@/api/types';
@@ -81,6 +81,16 @@ export default function BookDetail() {
           ) : (
             <Button variant="ghost" small icon="trash" label={t.policka.remove} onPress={onRemove} />
           )}
+        </View>
+
+        <View style={{ alignItems: 'center', marginBottom: 24 }}>
+          <Button
+            variant="ghost"
+            small
+            icon="external"
+            label={t.common.share}
+            onPress={() => Share.share({ message: `${book.title} – ${authorsText(book, t.common.unknownAuthor)}` }).catch(() => {})}
+          />
         </View>
 
         <Divider />

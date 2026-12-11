@@ -68,3 +68,38 @@ export function sortAkce(akce: AkceDto[], now: Date = new Date()): AkceDto[] {
     return pa ? time(b) - time(a) : time(a) - time(b);
   });
 }
+
+export type QuickFilter = 'today' | 'upcoming';
+
+/** Rychlé filtry nad celým programem (ignorují výběr ročníků): „Dnes“ a „Nadcházející“ (probíhající + budoucí). */
+export function quickFilterAkce(akce: AkceDto[], quick: QuickFilter, now: Date = new Date()): AkceDto[] {
+  return akce.filter((a) => {
+    const s = eventStatus(a.datum, now);
+    if (quick === 'upcoming') return s.kind !== 'past';
+    return parseApiDate(a.datum).toDateString() === now.toDateString();
+  });
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const icsUtc = (d: Date) =>
+  `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+
+/** Odkaz „Přidat do kalendáře“ (Google Kalendář / kalendářová aplikace v prohlížeči), bez nové závislosti a bez oprávnění. */
+export function calendarUrl(a: AkceDto, descriptionText: string): string {
+  const start = parseApiDate(a.datum);
+  const end = new Date(start.getTime() + EVENT_DURATION_MS);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: a.nazev,
+    dates: `${icsUtc(start)}/${icsUtc(end)}`,
+    details: descriptionText.slice(0, 500),
+    location: `${a.lat},${a.lng}`,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+/** Text ke sdílení akce (nativní sdílecí nabídka). */
+export function shareText(a: AkceDto, dateLabel: string): string {
+  const link = a.webUrl && /^https:\/\//i.test(a.webUrl) ? `\n${a.webUrl}` : '';
+  return `${a.nazev} – ${dateLabel}${link}`;
+}

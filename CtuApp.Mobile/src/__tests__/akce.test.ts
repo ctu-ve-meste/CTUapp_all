@@ -1,5 +1,5 @@
 import type { AkceDto } from '@/api/types';
-import { buildFilterChips, defaultFilters, eventStatus, filterAkce, sortAkce } from '@/features/akce/logic';
+import { buildFilterChips, calendarUrl, defaultFilters, eventStatus, filterAkce, quickFilterAkce, shareText, sortAkce } from '@/features/akce/logic';
 import { htmlToText } from '@/lib/html';
 
 import { clusterAkce } from '@/features/akce/cluster';
@@ -63,5 +63,21 @@ describe('clusterAkce', () => {
   });
   it('ignoruje akce bez souřadnic', () => {
     expect(clusterAkce([{ ...far, lat: 0, lng: 0 }], 6)).toHaveLength(0);
+  });
+});
+
+
+describe('rychlé filtry, kalendář, sdílení', () => {
+  const now = new Date('2026-09-12T10:00:00Z');
+  const list = [a(1, '2026-09-12T12:00:00', '3'), a(2, '2026-09-13T12:00:00', '3'), a(3, '2026-09-01T12:00:00', '3')];
+  it('dnes / nadcházející', () => {
+    expect(quickFilterAkce(list, 'today', now).map((x) => x.id)).toEqual([1]);
+    expect(quickFilterAkce(list, 'upcoming', now).map((x) => x.id)).toEqual([1, 2]);
+  });
+  it('odkaz do kalendáře a text ke sdílení', () => {
+    const url = calendarUrl(list[0], 'Popis');
+    expect(url).toContain('calendar.google.com');
+    expect(url).toContain('dates=20260912T120000Z%2F20260912T133000Z');
+    expect(shareText({ ...list[0], webUrl: 'https://ctuvemeste.cz/x' }, '12. 9.')).toBe('A1 – 12. 9.\nhttps://ctuvemeste.cz/x');
   });
 });
