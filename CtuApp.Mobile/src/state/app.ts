@@ -28,6 +28,8 @@ type AppState = {
   agree: () => void;
   setThemePref: (p: ThemePref) => void;
   markTutorialSeen: (k: TutorialKey) => void;
+  /** Znovu ukáže návody všech záložek (Nastavení). */
+  resetTutorials: () => void;
   setLastTab: (t: TabName) => void;
   setMapView: (v: MapViewState) => void;
   setAkceMode: (m: 'map' | 'list') => void;
@@ -59,6 +61,7 @@ export const useAppStore = create<AppState>()(
       agree: () => set({ agreedToLegal: true }),
       setThemePref: (themePref) => set({ themePref }),
       markTutorialSeen: (k) => set((s) => ({ seenTutorials: { ...s.seenTutorials, [k]: true } })),
+      resetTutorials: () => set({ seenTutorials: {} }),
       setLastTab: (lastTab) => set({ lastTab }),
       setMapView: (mapView) => set({ mapView }),
       setAkceMode: (akceMode) => set({ akceMode }),

@@ -42,7 +42,7 @@ export function StatusBadge({ datum }: { datum: string }) {
         backgroundColor: live ? fixed.accent : 'transparent',
       }}
     >
-      <T style={{ fontFamily: fonts.head, fontSize: 11, lineHeight: 14, letterSpacing: 1 }} color={live ? fixed.onAccent : past ? c.inkMuted : c.ink}>
+      <T maxFontSizeMultiplier={1.3} accessibilityLabel={text} style={{ fontFamily: fonts.head, fontSize: 12, lineHeight: 15, letterSpacing: 0.5, textTransform: 'uppercase' }} color={live ? fixed.onAccent : past ? c.inkMuted : c.ink}>
         {text}
       </T>
     </View>

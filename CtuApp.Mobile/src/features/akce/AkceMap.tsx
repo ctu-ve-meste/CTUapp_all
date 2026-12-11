@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AkceDto } from '@/api/types';
-import { IconButton } from '@/components/Button';
+import { Button, IconButton } from '@/components/Button';
 import { Notice } from '@/components/Layout';
 import { T } from '@/components/Text';
 import { openUrl } from '@/lib/links';
@@ -29,12 +29,12 @@ import {
  * Pohled mapy se pamatuje (F8). Pin otevře neprůhledný panel s detailem, zavírá se ✕ nebo stažením (B8).
  */
 export function AkceMap({ akce }: { akce: AkceDto[]; onSelect?: (a: AkceDto) => void }) {
-  const { scheme } = useTheme();
+  const { scheme, c } = useTheme();
   const stored = useAppStore((s) => s.mapView);
   const setMapView = useAppStore((s) => s.setMapView);
   const [initialView] = useState(() => stored ?? { lng: CZ_CENTER[0], lat: CZ_CENTER[1], zoom: CZ_ZOOM });
   const [selected, setSelected] = useState<AkceDto | null>(null);
-  const [location, setLocation] = useState<'unknown' | 'granted' | 'denied'>('unknown');
+  const [location, setLocation] = useState<'unknown' | 'prompt' | 'later' | 'granted' | 'denied'>('unknown');
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -42,9 +42,9 @@ export function AkceMap({ akce }: { akce: AkceDto[]; onSelect?: (a: AkceDto) => 
     let cancelled = false;
     (async () => {
       try {
-        let perm = await Location.getForegroundPermissionsAsync();
-        if (!perm.granted && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
-        if (!cancelled) setLocation(perm.granted ? 'granted' : 'denied');
+        // Systémové okno s žádostí o polohu se neukáže samo: nejdřív vysvětlení a klepnutí uživatele.
+        const perm = await Location.getForegroundPermissionsAsync();
+        if (!cancelled) setLocation(perm.granted ? 'granted' : perm.canAskAgain ? 'prompt' : 'denied');
       } catch {
         if (!cancelled) setLocation('denied');
       }
@@ -53,6 +53,15 @@ export function AkceMap({ akce }: { akce: AkceDto[]; onSelect?: (a: AkceDto) => 
       cancelled = true;
     };
   }, []);
+
+  const askLocation = async () => {
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      setLocation(perm.granted ? 'granted' : 'denied');
+    } catch {
+      setLocation('denied');
+    }
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -70,6 +79,16 @@ export function AkceMap({ akce }: { akce: AkceDto[]; onSelect?: (a: AkceDto) => 
 
       <View style={{ position: 'absolute', top: 12, left: space.gutter, right: space.gutter, gap: 8 }} pointerEvents="box-none">
         {!hasMapKey() ? <Notice icon="map" text={t.akce.mapKeyMissing} /> : null}
+        {location === 'prompt' ? (
+          <View style={{ gap: 10, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <T variant="h4">{t.akce.locationPromptTitle}</T>
+            <T variant="small" color={c.inkMuted}>
+              {t.akce.locationPromptText}
+            </T>
+            <Button small label={t.akce.locationPromptYes} onPress={askLocation} />
+            <Button small variant="ghost" label={t.akce.locationPromptNo} onPress={() => setLocation('later')} />
+          </View>
+        ) : null}
         {location === 'denied' ? (
           <Notice icon="pin" text={`${t.akce.noLocationHint} → ${t.akce.openSettings}`} onPress={() => Linking.openSettings().catch(() => {})} />
         ) : null}

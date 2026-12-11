@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDialogStore } from '@/state/dialog';
 import { useTheme } from '@/theme/theme';
@@ -23,10 +23,11 @@ export function DialogHost() {
 
 function DialogModal() {
   const { c } = useTheme();
+  const reduced = useReducedMotion();
   const dialog = useDialogStore((s) => s.dialog);
   const close = useDialogStore((s) => s.close);
   return (
-    <Modal visible={!!dialog} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {
+    <Modal visible={!!dialog} transparent animationType={reduced ? 'none' : 'fade'} statusBarTranslucent onRequestClose={() => {
         if (dialog) close(dialog.cancelValue);
       }}>
       <View style={{ flex: 1, justifyContent: 'center', padding: space.gutter }}>
@@ -84,6 +85,7 @@ function DialogModal() {
 function Toast() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const toast = useDialogStore((s) => s.toast);
   const hide = useDialogStore((s) => s.hideToast);
 
@@ -98,8 +100,8 @@ function Toast() {
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 84, alignItems: 'center' }}>
       <Animated.View
         key={toast.id}
-        entering={FadeInDown.duration(180)}
-        exiting={FadeOutDown.duration(180)}
+        entering={reduced ? undefined : FadeInDown.duration(180)}
+        exiting={reduced ? undefined : FadeOutDown.duration(180)}
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
         style={{
@@ -117,7 +119,7 @@ function Toast() {
           <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: fixed.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name={toast.icon} color={fixed.onAccent} size={14} strokeWidth={2.5} />
           </View>
-          <T style={{ fontFamily: fonts.head, fontSize: 14, lineHeight: 18 }} color={c.bg} numberOfLines={2}>
+          <T style={{ fontFamily: fonts.head, fontSize: 14, lineHeight: 18 }} color={c.bg} numberOfLines={3}>
             {toast.text}
           </T>
         </Pressable>

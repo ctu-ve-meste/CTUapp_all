@@ -44,7 +44,7 @@ export function Calendar({ readDays, freezedDays }: { readDays: DayKey[]; freeze
 
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {t.denik.weekdays.map((d) => (
-          <T key={d} variant="meta" center style={{ flex: 1, fontSize: 12 }}>
+          <T key={d} variant="meta" center maxFontSizeMultiplier={1.2} style={{ flex: 1, fontSize: 12 }}>
             {d}
           </T>
         ))}
@@ -60,10 +60,17 @@ export function Calendar({ readDays, freezedDays }: { readDays: DayKey[]; freeze
               return (
                 <View
                   key={cell.key}
-                  accessibilityLabel={`${cell.day}. ${isRead ? t.denik.legendRead : isFrozen ? t.denik.legendFrozen : ''}`}
+                  accessible
+                  accessibilityLabel={[
+                    `${cell.day}. ${t.denik.months[ym.m]}`,
+                    isRead ? t.denik.legendRead : isFrozen ? t.denik.legendFrozen : cell.inMonth && cell.key < today ? t.denik.legendMissed : '',
+                    isToday ? t.denik.legendToday : '',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
                   style={{
                     flex: 1,
-                    height: 40,
+                    minHeight: 40,
                     borderRadius: 8,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -75,11 +82,17 @@ export function Calendar({ readDays, freezedDays }: { readDays: DayKey[]; freeze
                   }}
                 >
                   <T
+                    maxFontSizeMultiplier={1.3}
                     style={{ fontFamily: fonts.head, fontSize: 15, lineHeight: 18 }}
                     color={isRead ? fixed.onAccent : cell.inMonth ? c.ink : c.inkMuted}
                   >
                     {cell.day}
                   </T>
+                  {isRead ? (
+                    <View style={{ position: 'absolute', bottom: 1 }}>
+                      <Icon name="check" color={fixed.onAccent} size={10} strokeWidth={3} />
+                    </View>
+                  ) : null}
                   {isFrozen ? (
                     <View style={{ position: 'absolute', bottom: 2 }}>
                       <Icon name="drop" color={c.inkMuted} size={10} strokeWidth={2.5} />

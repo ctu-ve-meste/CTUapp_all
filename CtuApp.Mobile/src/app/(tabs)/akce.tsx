@@ -52,7 +52,7 @@ export default function Akce() {
           refreshControl={<RefreshControl refreshing={akce.isRefetching} onRefresh={() => void akce.refetch()} tintColor={c.ink} />}
           ListHeaderComponent={
             <View style={{ gap: 8 }}>
-              {akce.isError ? <Notice text={t.errors.offlineCached} onPress={() => akce.refetch()} /> : null}
+              {akce.isError ? <Notice strong icon="refresh" text={t.errors.offlineCached} onPress={() => akce.refetch()} /> : null}
               <T variant="meta">{t.akce.count(visible.length)}</T>
             </View>
           }
