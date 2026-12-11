@@ -34,6 +34,8 @@ export default function Nastaveni() {
   const themePref = useAppStore((s) => s.themePref);
   const setThemePref = useAppStore((s) => s.setThemePref);
   const resetTutorials = useAppStore((s) => s.resetTutorials);
+  const demoCoDnes = useAppStore((s) => s.demoCoDnes);
+  const setDemoCoDnes = useAppStore((s) => s.setDemoCoDnes);
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [showId, setShowId] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -131,6 +133,15 @@ export default function Nastaveni() {
             <ListRow icon="mail" title={t.nastaveni.support} subtitle={config.supportEmail} onPress={contactSupport} />
           </Card>
         </View>
+
+        {config.appVariant !== 'production' ? (
+          <View style={{ gap: 10 }}>
+            <T variant="kicker">Test</T>
+            <Card>
+              <Chip label={t.nastaveni.demoCoDnes} selected={demoCoDnes} onPress={() => setDemoCoDnes(!demoCoDnes)} surface={c.card} />
+            </Card>
+          </View>
+        ) : null}
 
         <View style={{ gap: 10 }}>
           <T variant="kicker">{t.nastaveni.diagnostics}</T>

@@ -62,6 +62,12 @@ export const t = {
     open: 'Otevřít odkaz',
   },
 
+  codnes: {
+    kicker: 'Co dnes',
+    reading: 'Právě čteš',
+    nextEvent: 'Nejbližší akce',
+  },
+
   denik: {
     kicker: 'Deník',
     title: 'Tvoje čtení',
@@ -240,6 +246,7 @@ export const t = {
     noMailApp: 'Nenašli jsme poštovní aplikaci. Adresu podpory jsme zkopírovali do schránky.',
     diagnostics: 'Diagnostika',
     deviceId: 'Device ID',
+    demoCoDnes: 'Ukázková data v „Co dnes“',
     tutorialAgain: 'Zobrazit návod znovu',
     tutorialAgainDone: 'Návod se ukáže znovu u každé záložky.',
     deviceIdUnknown: 'Zatím nepřiděleno',

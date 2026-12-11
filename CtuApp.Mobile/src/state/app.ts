@@ -24,6 +24,8 @@ type AppState = {
   reminderPrompt: ReminderPrompt;
   /** Id banneru, který uživatel zavřel (nový banner má nové id). */
   dismissedBannerId: string | null;
+  /** Jen testovací verze: ukázková data v kartě „Co dnes“. */
+  demoCoDnes: boolean;
 
   agree: () => void;
   setThemePref: (p: ThemePref) => void;
@@ -37,6 +39,7 @@ type AppState = {
   setLastRegisteredPushToken: (t: string | null) => void;
   setReminderPrompt: (p: ReminderPrompt) => void;
   dismissBanner: (id: string) => void;
+  setDemoCoDnes: (v: boolean) => void;
   /** Smazání dat: zpět na výchozí stav (souhlas znovu). */
   reset: () => void;
 };
@@ -52,6 +55,7 @@ const initial = {
   lastRegisteredPushToken: null,
   reminderPrompt: 'pending' as ReminderPrompt,
   dismissedBannerId: null as string | null,
+  demoCoDnes: false,
 };
 
 export const useAppStore = create<AppState>()(
@@ -69,6 +73,7 @@ export const useAppStore = create<AppState>()(
       setLastRegisteredPushToken: (lastRegisteredPushToken) => set({ lastRegisteredPushToken }),
       setReminderPrompt: (reminderPrompt) => set({ reminderPrompt }),
       dismissBanner: (dismissedBannerId) => set({ dismissedBannerId }),
+      setDemoCoDnes: (demoCoDnes) => set({ demoCoDnes }),
       reset: () => set({ ...initial }),
     }),
     { name: 'ctu-app', storage: persistStorage, version: 1 },
