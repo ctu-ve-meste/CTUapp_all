@@ -39,6 +39,7 @@ function RootStack() {
         <Stack.Protected guard={agreed}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="nastaveni" />
+          <Stack.Screen name="prenos" />
           <Stack.Screen name="kniha/[id]" />
           <Stack.Screen name="akce/[id]" />
         </Stack.Protected>

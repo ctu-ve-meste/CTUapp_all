@@ -73,6 +73,15 @@ public class SecurityController : ControllerBase
             _context.ReadingDays.RemoveRange(readingDays);
         }
 
+        var transferCodes = await _context.TransferCodes
+            .Where(c => c.DeviceId == deviceId)
+            .ToListAsync();
+
+        if (transferCodes.Any())
+        {
+            _context.TransferCodes.RemoveRange(transferCodes);
+        }
+
         // Přihlašovací záznam zařízení (otisk DeviceSecret) – po smazání o zařízení nezůstane žádný záznam.
         // Kompatibilní se starou i novou appkou: při další registraci se zařízení založí znovu s novým secretem.
         var credentials = await _context.DeviceCredentials

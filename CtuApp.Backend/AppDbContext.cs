@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<DeviceCredential> DeviceCredentials { get; set; }
     public DbSet<Filter> Filters { get; set; }
     public DbSet<ReadingDay> ReadingDays { get; set; }
+    public DbSet<TransferCode> TransferCodes { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -49,6 +50,9 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<DeviceToken>().HasIndex(d => d.DeviceId);
         modelBuilder.Entity<User_Book>().HasIndex(u => u.DeviceId);
         modelBuilder.Entity<UserStreak>().HasIndex(s => s.DeviceId);
+        modelBuilder.Entity<TransferCode>().ToTable("transfer_codes");
+        modelBuilder.Entity<TransferCode>().HasIndex(c => c.CodeHash).IsUnique();
+        modelBuilder.Entity<TransferCode>().HasIndex(c => c.DeviceId);
         modelBuilder.Entity<ReadingDay>().ToTable("reading_days");
         modelBuilder.Entity<ReadingDay>().HasIndex(r => new { r.DeviceId, r.Day }).IsUnique();
         // GIN index na název knihy

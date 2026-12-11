@@ -105,6 +105,9 @@ builder.Services.AddRateLimiter(options =>
     // Registrace nového zařízení vytváří DB záznamy - omezit tvrději než obecné endpointy,
     // aby šlo hůř zaplavit databázi libovolnými DeviceId z jedné IP. Limit je vyšší než u admin
     // loginu, protože se za NAT/školní Wi-Fi může skrývat víc legitimních zařízení najednou.
+    // Zadávání kódu pro přenos: kód má ~48 bitů a platí 15 minut, přesto držíme brute-force při zemi.
+    options.AddPolicy("transferClaim", context => PerIpFixedWindow(context, "transferClaim", TimeSpan.FromMinutes(15), 10));
+
     options.AddPolicy("deviceRegister", context => PerIpFixedWindow(context, "deviceRegister", TimeSpan.FromMinutes(10), 20));
 });
 

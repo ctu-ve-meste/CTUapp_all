@@ -45,6 +45,10 @@ export type ReadingDayDto = {
   frozen: boolean;
 };
 
+export type TransferCodeDto = { code: string; expiresAt: string };
+
+export type TransferClaimResult = { deviceId: string; deviceSecret: string; token: string };
+
 export type AkceDto = {
   id: number;
   nazev: string;

@@ -1,6 +1,6 @@
 import { config } from '@/config';
 import { api } from './client';
-import type { AkceDto, BannerDto, BookDto, FilterDto, ReadingDayDto, ReadingStatus, StreakDto } from './types';
+import type { AkceDto, BannerDto, BookDto, FilterDto, ReadingDayDto, ReadingStatus, StreakDto, TransferClaimResult, TransferCodeDto } from './types';
 
 /** Všechna volání backendu (kontrakt: TECHNICAL_DOCS.md kap. 3). */
 export const endpoints = {
@@ -33,6 +33,10 @@ export const endpoints = {
 
   // Push – backend čeká holý JSON string s FCM tokenem
   registerPushToken: (fcmToken: string) => api<void>('/device/register', { method: 'POST', body: fcmToken }),
+
+  // Přenos identity na jiný telefon (kód 15 minut, jednorázový)
+  createTransferCode: () => api<TransferCodeDto>('/transfer/create', { method: 'POST' }),
+  claimTransferCode: (code: string) => api<TransferClaimResult>('/transfer/claim', { method: 'POST', body: { code }, auth: false }),
 
   // GDPR
   deleteData: () => api<{ message: string }>('/security/delete-data', { method: 'DELETE' }),

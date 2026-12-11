@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
 import * as Application from 'expo-application';
 import * as Clipboard from 'expo-clipboard';
 import * as MailComposer from 'expo-mail-composer';
@@ -147,6 +148,13 @@ export default function Nastaveni() {
                 </>
               ) : null}
             </View>
+          </Card>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <T variant="kicker">{t.prenos.kicker}</T>
+          <Card flush>
+            <ListRow icon="refresh" title={t.prenos.title} subtitle={t.prenos.rowSubtitle} onPress={() => router.push('/prenos')} />
           </Card>
         </View>
 
