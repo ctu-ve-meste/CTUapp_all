@@ -1,10 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { endpoints } from '@/api/endpoints';
 import { qk } from '@/api/queryClient';
 import { useAppStore } from '@/state/app';
 import { t } from '@/i18n/cs';
-import { buildFilterChips, defaultFilters, filterAkce, sortAkce } from './logic';
+import { buildFilterChips, defaultFilters, filterAkce, quickFilterAkce, sortAkce, type QuickFilter } from './logic';
 
 /**
  * Akce a filtry se načítají vždy, nezávisle na oprávnění k poloze (F1).
@@ -25,11 +25,17 @@ export function useAkceData() {
     const base = stored ?? defaultFilters(chips);
     return base.filter((id) => valid.has(id));
   }, [stored, chips]);
-  const visible = useMemo(() => sortAkce(filterAkce(akce.data ?? [], active)), [akce.data, active]);
+  const [quick, setQuick] = useState<QuickFilter | null>(null);
+  const visible = useMemo(
+    () => sortAkce(quick ? quickFilterAkce(akce.data ?? [], quick) : filterAkce(akce.data ?? [], active)),
+    [akce.data, active, quick],
+  );
 
   const toggle = (id: string) => setStored(active.includes(id) ? active.filter((x) => x !== id) : [...active, id]);
 
-  return { akce, filters, chips, active, visible, toggle };
+  const toggleQuick = (q: QuickFilter) => setQuick((cur) => (cur === q ? null : q));
+
+  return { akce, filters, chips, active, visible, toggle, quick, toggleQuick };
 }
 
 export function useAkceById(id: number) {

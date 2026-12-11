@@ -1,4 +1,4 @@
-import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { Image } from 'expo-image';
 import { akceImageUrl } from '@/api/endpoints';
 import type { AkceDto } from '@/api/types';
@@ -11,7 +11,7 @@ import { openUrl } from '@/lib/links';
 import { useTheme } from '@/theme/theme';
 import { fixed, fonts, radius, rocnikColor, space } from '@/theme/tokens';
 import { t } from '@/i18n/cs';
-import { eventStatus, type FilterChip } from './logic';
+import { calendarUrl, eventStatus, shareText, type FilterChip, type QuickFilter } from './logic';
 
 const placeholder = require('../../../assets/images/placeholder.svg');
 
@@ -54,7 +54,19 @@ export function RocnikDot({ rocnik, size = 10 }: { rocnik: string | null; size?:
 }
 
 /** Vodorovná řada filtrů: ročníky s barevnou tečkou + filtry z DB. */
-export function FilterRow({ chips, active, onToggle }: { chips: FilterChip[]; active: string[]; onToggle: (id: string) => void }) {
+export function FilterRow({
+  chips,
+  active,
+  onToggle,
+  quick,
+  onQuick,
+}: {
+  chips: FilterChip[];
+  active: string[];
+  onToggle: (id: string) => void;
+  quick?: QuickFilter | null;
+  onQuick?: (q: QuickFilter) => void;
+}) {
   return (
     <ScrollView
       horizontal
@@ -63,11 +75,17 @@ export function FilterRow({ chips, active, onToggle }: { chips: FilterChip[]; ac
       style={{ flexGrow: 0, flexShrink: 0 }}
       contentContainerStyle={{ gap: 8, paddingHorizontal: space.gutter, paddingVertical: 2 }}
     >
+      {onQuick ? (
+        <>
+          <Chip label={t.akce.filterToday} selected={quick === 'today'} onPress={() => onQuick('today')} />
+          <Chip label={t.akce.filterUpcoming} selected={quick === 'upcoming'} onPress={() => onQuick('upcoming')} />
+        </>
+      ) : null}
       {chips.map((ch) => (
         <Chip
           key={ch.id}
           label={ch.label}
-          selected={active.includes(ch.id)}
+          selected={!quick && active.includes(ch.id)}
           dotColor={ch.rocnik ? rocnikColor(ch.rocnik) : undefined}
           onPress={() => onToggle(ch.id)}
         />
@@ -156,6 +174,13 @@ export function AkceDetailContent({ akce }: { akce: AkceDto }) {
       {text ? <T variant="bodyMuted">{text}</T> : null}
       <View style={{ gap: 10, marginTop: 4 }}>
         <Button label={t.akce.navigate} icon="navigate" onPress={() => navigateTo(akce)} />
+        <Button label={t.akce.addToCalendar} variant="ghost" icon="document" onPress={() => openUrl(calendarUrl(akce, text))} />
+        <Button
+          label={t.common.share}
+          variant="ghost"
+          icon="external"
+          onPress={() => Share.share({ message: shareText(akce, formatEventDate(parseApiDate(akce.datum))) }).catch(() => {})}
+        />
         {akce.webUrl && /^https:\/\//i.test(akce.webUrl) ? (
           <Button label={t.akce.moreInfo} variant="ghost" icon="external" onPress={() => openUrl(akce.webUrl)} />
         ) : null}

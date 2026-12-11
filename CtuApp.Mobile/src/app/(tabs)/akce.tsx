@@ -18,7 +18,7 @@ export default function Akce() {
   const { c } = useTheme();
   const mode = useAppStore((s) => s.akceMode);
   const setMode = useAppStore((s) => s.setAkceMode);
-  const { akce, chips, active, visible, toggle } = useAkceData();
+  const { akce, chips, active, visible, toggle, quick, toggleQuick } = useAkceData();
 
   const openDetail = (id: number) => pushOnce({ pathname: '/akce/[id]', params: { id: String(id) } });
   const failedWithoutData = akce.isError && !akce.data;
@@ -31,7 +31,7 @@ export default function Akce() {
         <Chip label={t.akce.map} selected={mode === 'map'} onPress={() => setMode('map')} />
         <Chip label={t.akce.list} selected={mode === 'list'} onPress={() => setMode('list')} />
       </View>
-      <FilterRow chips={chips} active={active} onToggle={toggle} />
+      <FilterRow chips={chips} active={active} onToggle={toggle} quick={quick} onQuick={toggleQuick} />
       <View style={{ marginTop: 12 }}>
         <Divider />
       </View>
@@ -62,7 +62,7 @@ export default function Akce() {
       {/* Prázdný stav mimo seznam (B4) */}
       {!failedWithoutData && !akce.isPending && mode === 'list' && visible.length === 0 ? (
         <View style={{ position: 'absolute', left: space.gutter, right: space.gutter, top: 260 }} pointerEvents="box-none">
-          <EmptyState title={t.akce.emptyTitle} text={t.akce.emptyText} />
+          <EmptyState title={t.akce.emptyTitle} text={quick === 'today' ? t.akce.emptyTodayText : t.akce.emptyText} />
         </View>
       ) : null}
 
