@@ -141,6 +141,8 @@ Vše vyžaduje JWT, identita se čte z claimu `DeviceId` v tokenu.
 | `DELETE /api/akce/{id}` | AdminOnly | Smaže akci. |
 | `GET /api/akce/image/{jmenoSouboru}` | Anonymous | Vrátí obrázek akce z `wwwroot/akce_fotky/` (path traversal ochrana přes `Path.GetFileName` + `Path.GetFullPath`). |
 
+**Údaje z webu (Pro děti, Zdarma).** `GET /api/akce` vrací navíc nullable pole `slug`, `proDeti`, `zdarma`, `vstupne`, `proKoho`, `proDospele`. `null` = neznámé (nikdy ne „zdarma“ ani „ne pro děti“). Zdrojem je web (`/akce.json`, vzor `docs/kontrakt/akce.sample.json`). Admin `POST /api/akce/import` (tělo = akce.json) jen doplní existující akce podle `slug`, případně podle `/akce/{slug}/` ve `webUrl`; nové nezakládá a chybějící hodnota nikdy nepřepíše známou.
+
 ### 3.6 Filter – `api/filter`
 
 | Endpoint | Auth | Popis |

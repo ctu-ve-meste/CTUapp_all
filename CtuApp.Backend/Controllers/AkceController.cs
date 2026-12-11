@@ -1,4 +1,5 @@
 using CtuApp.Backend.Models;
+using CtuApp.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
@@ -59,6 +60,7 @@ namespace CtuApp.Backend.Controllers
                 Rocnik = dto.Rocnik,
                 Identifikator = ResolveIdentifikator(dto)
             };
+            AkceWebData.Apply(akce, dto.Slug, dto.ProDeti, dto.Zdarma, dto.Vstupne, dto.ProKoho, dto.ProDospele);
 
             _context.Akce.Add(akce);
             await _context.SaveChangesAsync();
@@ -90,9 +92,28 @@ namespace CtuApp.Backend.Controllers
                 akce.Identifikator = dto.Rocnik;
             }
 
+            // Staré admin nástroje nová pole neposílají: chybějící hodnota nikdy nepřepíše známou.
+            AkceWebData.Apply(akce, dto.Slug, dto.ProDeti, dto.Zdarma, dto.Vstupne, dto.ProKoho, dto.ProDospele);
+
             await _context.SaveChangesAsync();
             _cache.Remove(AkceCacheKey);
             return NoContent();
+        }
+
+        /// <summary>
+        /// Import údajů z webu (akce.json). Jen doplňuje existující akce (podle Slug, jinak podle WebUrl
+        /// /akce/{slug}/), nové nezakládá (chybí jim poloha). Akce bez protějšku zůstanou s null.
+        /// </summary>
+        [Authorize(Policy = "AdminOnly")]
+        [HttpPost("import")]
+        public async Task<ActionResult<AkceImportResult>> Import(AkceImportDto dto, CancellationToken ct)
+        {
+            if (dto.Verze != 1 || dto.Akce is null) return BadRequest("Nepodporovaná verze akce.json.");
+            var rows = await _context.Akce.ToListAsync(ct);
+            var result = AkceWebData.Import(rows, dto.Akce);
+            await _context.SaveChangesAsync(ct);
+            _cache.Remove(AkceCacheKey);
+            return result;
         }
 
         [Authorize(Policy = "AdminOnly")]
@@ -131,5 +152,11 @@ namespace CtuApp.Backend.Controllers
         }
     }
 
-    public record AkceUpsertDto(string Nazev, string Popis, string Obrazek, string WebUrl, double Lat, double Lng, DateTime Datum, string Rocnik, string? Identifikator = null);
+    public record AkceUpsertDto(string Nazev, string Popis, string Obrazek, string WebUrl, double Lat, double Lng, DateTime Datum, string Rocnik, string? Identifikator = null,
+        string? Slug = null, bool? ProDeti = null, bool? Zdarma = null, string? Vstupne = null, string? ProKoho = null, bool? ProDospele = null);
+
+    /// <summary>Jedna akce z webového akce.json (zdroj pravdy pro „Pro děti“ a „Zdarma“).</summary>
+    public record AkceWebDto(string Slug, string? Url, bool? ProDeti, bool? Zdarma, string? Vstupne, string? ProKoho, bool? ProDospele);
+    public record AkceImportDto(int Verze, List<AkceWebDto> Akce);
+    public record AkceImportResult(int Aktualizovano, List<string> BezProtejsku);
 }
