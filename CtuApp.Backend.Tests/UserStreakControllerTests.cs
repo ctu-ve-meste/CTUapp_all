@@ -157,4 +157,53 @@ public class UserStreakControllerTests
         Assert.Contains("zbyde 1 kapka", messages["kapka"].Body);
         Assert.Equal("Oheň vyhasl 🔥", messages["konec"].Title);
     }
+
+    private async Task<List<ReadingDayDto>> History()
+    {
+        await using var db = NewDb();
+        var result = await NewController(db).History(CancellationToken.None);
+        return Assert.IsType<List<ReadingDayDto>>(result.Value);
+    }
+
+    [Fact]
+    public async Task Historie_uklada_den_a_cas_cteni_a_dny_pokryte_kapkou()
+    {
+        At("2026-12-05T12:00:00Z");
+        await Read();
+        At("2026-12-07T12:00:00Z");         // 6. 12. nečetl, kapka ho pokryje
+        await Read();
+        At("2026-12-07T15:00:00Z");
+        await Read();                       // druhé „Čtu“ ten den historii nezdvojí
+
+        var h = await History();
+        Assert.Equal(["2026-12-07", "2026-12-06", "2026-12-05"], h.Select(x => x.Day));
+        Assert.False(h[0].Frozen);
+        Assert.Equal(DateTime.Parse("2026-12-07T12:00:00Z").ToUniversalTime(), h[0].ReadAt?.ToUniversalTime());
+        Assert.True(h[1].Frozen);
+        Assert.Null(h[1].ReadAt);
+    }
+
+    [Fact]
+    public async Task Import_historie_prida_jen_chybejici_dny_a_ignoruje_budoucnost()
+    {
+        At("2026-12-05T12:00:00Z");
+        await Read();
+
+        await using (var db = NewDb())
+        {
+            var dto = new ReadingDayImportDto(["2026-12-05", "2026-12-03", "2099-01-01", "nesmysl"], ["2026-12-04", "2026-12-03"]);
+            Assert.IsType<OkObjectResult>(await NewController(db).ImportHistory(dto, CancellationToken.None));
+        }
+        await using (var db = NewDb())
+        {
+            var dto = new ReadingDayImportDto(["2026-12-03"], []);
+            await NewController(db).ImportHistory(dto, CancellationToken.None);
+        }
+
+        var h = await History();
+        Assert.Equal(["2026-12-05", "2026-12-04", "2026-12-03"], h.Select(x => x.Day));
+        Assert.NotNull(h[0].ReadAt);                 // původní záznam s časem zůstal
+        Assert.True(h[1].Frozen);
+        Assert.False(h[2].Frozen);
+    }
 }

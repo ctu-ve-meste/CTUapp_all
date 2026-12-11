@@ -15,6 +15,7 @@ import { TutorialOverlay } from '@/components/TutorialOverlay';
 import { BookRow } from '@/features/books/BookRow';
 import { StatusPill } from '@/features/books/StatusPicker';
 import { primeBook, useBookSearch, useShelf, useShelfMutation } from '@/features/books/hooks';
+import { sortShelf, type ShelfSort } from '@/features/books/shelfSort';
 import { coverlessLast, matchesBook, validateQuery } from '@/features/books/search';
 import { confirm, showMessage, toast } from '@/lib/dialog';
 import { useTheme } from '@/theme/theme';
@@ -23,6 +24,12 @@ import { t } from '@/i18n/cs';
 
 type Filter = -1 | ReadingStatus;
 const FILTERS: Filter[] = [-1, ReadingStatus.ChciCist, ReadingStatus.PraveCtu, ReadingStatus.Precteno];
+
+const SORTS: [ShelfSort, string][] = [
+  ['added', t.policka.sortAdded],
+  ['finished', t.policka.sortFinished],
+  ['title', t.policka.sortTitle],
+];
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -39,6 +46,7 @@ export default function Policka() {
   const shelf = useShelf();
   const mutate = useShelfMutation();
   const [filter, setFilter] = useState<Filter>(-1);
+  const [sort, setSort] = useState<ShelfSort>('added');
   const [query, setQuery] = useState('');
   const [reporting, setReporting] = useState(false);
 
@@ -51,8 +59,8 @@ export default function Policka() {
   const books = useMemo(() => shelf.data ?? [], [shelf.data]);
   const shelfIds = useMemo(() => new Set(books.map((b) => b.id)), [books]);
   const visible = useMemo(
-    () => books.filter((b) => (filter === -1 || b.statusIndex === filter) && matchesBook(b, trimmed)),
-    [books, filter, trimmed],
+    () => sortShelf(books.filter((b) => (filter === -1 || b.statusIndex === filter) && matchesBook(b, trimmed)), sort),
+    [books, filter, trimmed, sort],
   );
   const dbResults = useMemo(() => coverlessLast((search.data ?? []).filter((b) => !shelfIds.has(b.id))), [search.data, shelfIds]);
   const showDb = trimmed.length > 2 && validity === 'ok' && debounced === trimmed && search.isSuccess;
@@ -143,6 +151,11 @@ export default function Policka() {
             <Chip key={f} grow label={f === -1 ? t.policka.filterAll : t.status[f]} selected={filter === f} onPress={() => setFilter(f)} />
           ))}
         </ScrollView>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {SORTS.map(([mode, label]) => (
+            <Chip key={mode} grow label={label} selected={sort === mode} onPress={() => setSort(mode)} />
+          ))}
+        </View>
 
         {shelf.isError && !shelf.data ? (
           <EmptyState title={t.errors.serverDownTitle} text={t.errors.network} actionLabel={t.common.retry} onAction={() => shelf.refetch()} />

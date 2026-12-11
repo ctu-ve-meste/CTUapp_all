@@ -1,6 +1,6 @@
 import { config } from '@/config';
 import { api } from './client';
-import type { AkceDto, BannerDto, BookDto, FilterDto, ReadingStatus, StreakDto } from './types';
+import type { AkceDto, BannerDto, BookDto, FilterDto, ReadingDayDto, ReadingStatus, StreakDto } from './types';
 
 /** Všechna volání backendu (kontrakt: TECHNICAL_DOCS.md kap. 3). */
 export const endpoints = {
@@ -19,6 +19,9 @@ export const endpoints = {
 
   // Deník
   streak: (timeoutMs?: number) => api<StreakDto>('/userstreak', { timeoutMs }),
+  streakHistory: (timeoutMs?: number) => api<ReadingDayDto[]>('/userstreak/history', { timeoutMs }),
+  importStreakHistory: (readDays: string[], frozenDays: string[]) =>
+    api<{ added: number }>('/userstreak/history/import', { method: 'POST', body: { readDays, frozenDays } }),
   markRead: () => api<StreakDto>('/userstreak/read', { method: 'POST' }),
 
   // Akce (anonymní)

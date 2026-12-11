@@ -7,6 +7,22 @@ import { useDenikStore } from './store';
 
 const MIN_SYNC_INTERVAL_MS = 60_000;
 
+/** Historie dnů: stáhne ze serveru a to, co zná jen telefon, na server doplní. Chyby nevadí, zkusí se příště. */
+async function syncHistory(): Promise<void> {
+  try {
+    const server = await endpoints.streakHistory(config.backgroundSyncTimeoutMs);
+    const store = useDenikStore.getState();
+    store.mergeHistory(server);
+    const known = new Set(server.map((d) => d.day));
+    const { readDays, freezedDays } = useDenikStore.getState();
+    const missingRead = readDays.filter((d) => !known.has(d));
+    const missingFrozen = freezedDays.filter((d) => !known.has(d));
+    if (missingRead.length || missingFrozen.length) await endpoints.importStreakHistory(missingRead, missingFrozen);
+  } catch {
+    // historie je doplněk, streak se zobrazí i bez ní
+  }
+}
+
 /** Stav poslední synchronizace (nepersistuje se). */
 export const useDenikSyncStatus = create<{ failed: boolean }>(() => ({ failed: false }));
 
@@ -26,6 +42,7 @@ export function useDenikSync() {
       try {
         const dto = await endpoints.streak(config.backgroundSyncTimeoutMs);
         applyServer(dto);
+        await syncHistory();
         useDenikSyncStatus.setState({ failed: false });
       } catch {
         useDenikSyncStatus.setState({ failed: true });

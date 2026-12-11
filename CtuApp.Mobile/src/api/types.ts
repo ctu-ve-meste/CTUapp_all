@@ -18,6 +18,10 @@ export type BookDto = {
   series?: string | null;
   authors: AuthorDto[];
   statusIndex: number;
+  /** Jen v seznamu poličky (ISO, UTC); u starších záznamů null. */
+  addedAt?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
 };
 
 export type StreakDto = {
@@ -32,6 +36,13 @@ export type BannerDto = {
   url: string | null;
   od: string | null;
   do: string | null;
+};
+
+export type ReadingDayDto = {
+  /** YYYY-MM-DD (pražský den). */
+  day: string;
+  readAt: string | null;
+  frozen: boolean;
 };
 
 export type AkceDto = {

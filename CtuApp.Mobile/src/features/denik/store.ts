@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { StreakDto } from '@/api/types';
+import type { ReadingDayDto, StreakDto } from '@/api/types';
 import { serverDayToKey, todayKey, type DayKey } from '@/lib/dates';
 import { persistStorage } from '@/state/storage';
 import { frozenDaysAfterRead } from './logic';
 
 /**
  * Lokální deník. Kalendář se kreslí okamžitě z těchto dat (BUGS B1); server je zdroj pravdy
- * pro streak a kapky, historie dnů (readDays/freezedDays) je jen v telefonu – API ji neukládá.
+ * pro streak a kapky, historie dnů (readDays/freezedDays) je i na serveru (/userstreak/history) a po synchronizaci se slévá.
  */
 type DenikState = {
   streak: number;
@@ -22,6 +22,8 @@ type DenikState = {
 
   applyServer: (dto: StreakDto) => void;
   applyRead: (dto: StreakDto, today?: DayKey) => void;
+  /** Doplní kalendář z historie na serveru (po přeinstalaci / na novém telefonu). */
+  mergeHistory: (days: ReadingDayDto[]) => void;
   reset: () => void;
 };
 
@@ -74,13 +76,22 @@ export const useDenikStore = create<DenikState>()(
           lastSyncAt: Date.now(),
         });
       },
+      mergeHistory: (days) => {
+        const s = get();
+        const read = days.filter((d) => !d.frozen).map((d) => d.day);
+        const frozen = days.filter((d) => d.frozen).map((d) => d.day);
+        const readDays = addUnique(s.readDays, read);
+        const freezedDays = addUnique(s.freezedDays, frozen);
+        if (readDays.length === s.readDays.length && freezedDays.length === s.freezedDays.length) return;
+        set({ readDays, freezedDays });
+      },
       reset: () => set({ ...initial }),
     }),
     {
       name: 'ctu-denik',
       storage: persistStorage,
       version: 1,
-      partialize: ({ applyServer: _a, applyRead: _b, reset: _c, ...rest }) => rest,
+      partialize: ({ applyServer: _a, applyRead: _b, mergeHistory: _m, reset: _c, ...rest }) => rest,
     },
   ),
 );

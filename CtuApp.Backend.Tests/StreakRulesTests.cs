@@ -187,4 +187,14 @@ public class StreakRulesTests
     {
         Assert.Equal(DateTimeOffset.Parse(expected), StreakRules.NextNightlyRunUtc(DateTimeOffset.Parse(now)));
     }
+
+    [Fact]
+    public void FrozenDays_jsou_zmeskane_dny_pokryte_kapkami()
+    {
+        var s = new StreakState(5, 2, D(2026, 12, 5));
+        Assert.Equal([D(2026, 12, 6), D(2026, 12, 7)], StreakRules.FrozenDays(s, D(2026, 12, 8)));
+        Assert.Empty(StreakRules.FrozenDays(s, D(2026, 12, 6)));            // nic nezmeškal
+        Assert.Empty(StreakRules.FrozenDays(s, D(2026, 12, 9)));            // 3 dny > 2 kapky: série začne znovu
+        Assert.Empty(StreakRules.FrozenDays(s with { Streak = 0 }, D(2026, 12, 8)));
+    }
 }

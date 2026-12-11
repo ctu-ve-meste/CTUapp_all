@@ -91,6 +91,18 @@ public static class StreakRules
     }
 
     /// <summary>
+    /// Dny, které při „Čtu“ v den <paramref name="today"/> pokryly kapky (zmeškané dny mezi posledním čtením a dneškem).
+    /// Prázdné, když série neběžela, mezeru kapky nepokryly, nebo se dnes už četlo.
+    /// </summary>
+    public static IReadOnlyList<DateOnly> FrozenDays(StreakState s, DateOnly today)
+    {
+        if (s.LastReadDay >= today || s.Streak <= 0) return [];
+        var missed = Missed(s, today);
+        if (missed == 0 || missed > s.Freezes) return [];
+        return Enumerable.Range(1, missed).Select(i => s.LastReadDay.AddDays(i)).ToList();
+    }
+
+    /// <summary>
     /// Výsledek noci, která právě uzavřela den <c>today - 1</c>. Volá se po půlnoci pražského času.
     /// <paramref name="after"/>: při <see cref="NightlyOutcome.FreezeUsed"/> počet kapek, které zbudou po pokrytí mezery
     /// (do DB se nezapisuje, slouží jen pro text upozornění).
