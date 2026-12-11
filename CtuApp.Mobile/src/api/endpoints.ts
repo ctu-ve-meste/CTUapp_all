@@ -1,6 +1,6 @@
 import { config } from '@/config';
 import { api } from './client';
-import type { AkceDto, BookDto, FilterDto, ReadingStatus, StreakDto } from './types';
+import type { AkceDto, BannerDto, BookDto, FilterDto, ReadingStatus, StreakDto } from './types';
 
 /** Všechna volání backendu (kontrakt: TECHNICAL_DOCS.md kap. 3). */
 export const endpoints = {
@@ -24,6 +24,9 @@ export const endpoints = {
   // Akce (anonymní)
   akce: () => api<AkceDto[]>('/akce', { auth: false }),
   filters: () => api<FilterDto[]>('/filter', { auth: false }),
+
+  // Banner (anonymní; 204 = nic se neukazuje → undefined)
+  banner: () => api<BannerDto | undefined>('/banner', { auth: false }),
 
   // Push – backend čeká holý JSON string s FCM tokenem
   registerPushToken: (fcmToken: string) => api<void>('/device/register', { method: 'POST', body: fcmToken }),

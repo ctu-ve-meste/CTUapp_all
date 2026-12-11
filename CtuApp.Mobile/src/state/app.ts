@@ -22,6 +22,8 @@ type AppState = {
   akceFilters: string[] | null;
   lastRegisteredPushToken: string | null;
   reminderPrompt: ReminderPrompt;
+  /** Id banneru, který uživatel zavřel (nový banner má nové id). */
+  dismissedBannerId: string | null;
 
   agree: () => void;
   setThemePref: (p: ThemePref) => void;
@@ -32,6 +34,7 @@ type AppState = {
   setAkceFilters: (f: string[]) => void;
   setLastRegisteredPushToken: (t: string | null) => void;
   setReminderPrompt: (p: ReminderPrompt) => void;
+  dismissBanner: (id: string) => void;
   /** Smazání dat: zpět na výchozí stav (souhlas znovu). */
   reset: () => void;
 };
@@ -46,6 +49,7 @@ const initial = {
   akceFilters: null,
   lastRegisteredPushToken: null,
   reminderPrompt: 'pending' as ReminderPrompt,
+  dismissedBannerId: null as string | null,
 };
 
 export const useAppStore = create<AppState>()(
@@ -61,6 +65,7 @@ export const useAppStore = create<AppState>()(
       setAkceFilters: (akceFilters) => set({ akceFilters }),
       setLastRegisteredPushToken: (lastRegisteredPushToken) => set({ lastRegisteredPushToken }),
       setReminderPrompt: (reminderPrompt) => set({ reminderPrompt }),
+      dismissBanner: (dismissedBannerId) => set({ dismissedBannerId }),
       reset: () => set({ ...initial }),
     }),
     { name: 'ctu-app', storage: persistStorage, version: 1 },

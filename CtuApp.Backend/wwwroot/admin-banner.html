@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Banner v aplikaci — Čtu ve městě</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F6F4FB; color: #232028; margin: 0; padding: 24px 20px; }
+        .page { max-width: 420px; margin: 4vh auto; background: #fff; border: 1px solid #E4E0EF; border-radius: 16px; padding: 20px; }
+        h1 { font-size: 20px; margin: 0 0 4px; }
+        p.hint { color: #6B6575; font-size: 14px; margin: 0 0 16px; }
+        label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+        input, textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #E4E0EF; border-radius: 10px; font: inherit; }
+        textarea { min-height: 80px; }
+        button { margin-top: 16px; width: 100%; padding: 12px; border: 0; border-radius: 10px; background: #8B6FD9; color: #fff; font: inherit; font-weight: 600; }
+        button.secondary { background: #fff; color: #B3261E; border: 1px solid #F4C6C4; margin-top: 8px; }
+        button:disabled { opacity: .6; }
+        #status { margin-top: 12px; font-size: 14px; }
+        .ok { color: #1E7A3C; } .err { color: #B3261E; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <h1>Banner v aplikaci</h1>
+    <p class="hint">Ukáže se v Deníku. Když ho vypneš nebo vyprší, appka nic nezobrazí. Každé uložení se ukáže i těm, kdo předchozí banner zavřeli.</p>
+    <form id="form">
+        <label for="text">Text (max. 300 znaků)</label>
+        <textarea id="text" maxlength="300"></textarea>
+        <label for="url">Odkaz (nepovinné, https://…)</label>
+        <input id="url" type="url" placeholder="https://ctuvemeste.cz">
+        <label for="od">Platí od (nepovinné)</label>
+        <input id="od" type="datetime-local">
+        <label for="do">Platí do (nepovinné)</label>
+        <input id="do" type="datetime-local">
+        <label for="password">Admin heslo</label>
+        <input id="password" type="password" autocomplete="current-password">
+        <button type="submit" id="save">Uložit banner</button>
+        <button type="button" id="off" class="secondary">Vypnout banner</button>
+    </form>
+    <div id="status"></div>
+</div>
+<script>
+    (function () {
+        var API = 'https://cvm.vzdyonline.cz/api';
+        var form = document.getElementById('form');
+        var statusEl = document.getElementById('status');
+        function show(cls, msg) { statusEl.className = cls; statusEl.textContent = msg; }
+        function iso(v) { return v ? new Date(v).toISOString() : null; }
+        function login() {
+            var password = document.getElementById('password').value;
+            if (!password) return Promise.reject(new Error('Zadej heslo.'));
+            return fetch(API + '/admin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: password })
+            }).then(function (r) {
+                if (r.status === 429) throw new Error('Příliš mnoho pokusů, zkus to za 15 minut.');
+                if (!r.ok) throw new Error('Nesprávné heslo.');
+                return r.json();
+            }).then(function (d) { return d.token; });
+        }
+        function call(method, body) {
+            return login().then(function (token) {
+                return fetch(API + '/banner', {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: body ? JSON.stringify(body) : undefined
+                });
+            }).then(function (r) {
+                if (r.ok) return r;
+                return r.text().then(function (t) { throw new Error(t || ('Chyba serveru ' + r.status)); });
+            });
+        }
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            call('PUT', {
+                text: document.getElementById('text').value,
+                url: document.getElementById('url').value || null,
+                od: iso(document.getElementById('od').value),
+                do: iso(document.getElementById('do').value)
+            }).then(function () { show('ok', 'Banner uložen.'); })
+              .catch(function (err) { show('err', err.message); });
+        });
+        document.getElementById('off').addEventListener('click', function () {
+            call('DELETE').then(function () { show('ok', 'Banner vypnut.'); })
+                          .catch(function (err) { show('err', err.message); });
+        });
+        fetch(API + '/banner').then(function (r) { return r.status === 200 ? r.json() : null; }).then(function (b) {
+            if (b) {
+                document.getElementById('text').value = b.text || '';
+                document.getElementById('url').value = b.url || '';
+            }
+        }).catch(function () {});
+    })();
+</script>
+</body>
+</html>

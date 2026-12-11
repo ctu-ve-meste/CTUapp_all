@@ -8,6 +8,7 @@ import { Screen } from '@/components/Screen';
 import { T } from '@/components/Text';
 import { TutorialOverlay } from '@/components/TutorialOverlay';
 import { endpoints } from '@/api/endpoints';
+import { Banner } from '@/features/banner/Banner';
 import { Calendar } from '@/features/denik/Calendar';
 import { Fuse } from '@/features/denik/Fuse';
 import { scheduleReminders } from '@/features/denik/reminders';
@@ -82,6 +83,7 @@ export default function Denik() {
     <Screen>
       <AppHeader />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: 24 }}>
+        <Banner />
         <SectionHeading kicker={t.denik.kicker} title={t.denik.title} />
 
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 4 }}>
