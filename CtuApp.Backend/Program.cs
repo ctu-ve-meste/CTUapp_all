@@ -31,12 +31,10 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Hlavičce X-Forwarded-For se věří jen od proxy z privátních sítí (viz TrustedProxies), jinak by si
+// kdokoli připojený na port 5000 nastavil libovolnou IP a obešel limity po IP.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
-});
+    CtuApp.Backend.Services.TrustedProxies.Configure(options, builder.Configuration));
 
 builder.Services.AddControllers(o => o.Filters.Add<CtuApp.Backend.Filters.UnauthorizedExceptionFilter>());
 builder.Services.AddEndpointsApiExplorer();
