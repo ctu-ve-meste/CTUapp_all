@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { resumePendingTransfer } from '@/features/transfer/claim';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -26,6 +27,11 @@ function RootStack() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bg).catch(() => {});
   }, [c.bg]);
+
+  // Přerušený přenos na nový telefon (výpadek sítě, pád) se po startu dokončí.
+  useEffect(() => {
+    if (agreed) resumePendingTransfer().catch(() => {});
+  }, [agreed]);
 
   // Hlášení chyb až po souhlasu.
   useEffect(() => {

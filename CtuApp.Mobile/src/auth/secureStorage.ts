@@ -11,6 +11,8 @@ export const KEYS = {
   deviceId: 'AnonymousUserId',
   deviceSecret: 'DeviceSecret',
   token: 'DeviceJwtToken',
+  /** Rozpracovaný přenos identity: { code, secret } – uloženo před odesláním, aby šel po výpadku dokončit. */
+  pendingTransfer: 'PendingTransfer',
 } as const;
 
 export async function getSecure(key: string): Promise<string | null> {

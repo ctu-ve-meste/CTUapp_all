@@ -53,7 +53,18 @@ obnova funguje, je smaž ručně v R2.
 
    Pro zkoušku obnovy bez rizika vytvoř nejdřív prázdnou databázi: `createdb -U postgres test_obnova` a obnov do ní
    (`-d test_obnova`, bez `--clean`).
-4. Restartuj backend: `docker compose restart ctu-app-backend`.
+4. **Před otevřením provozu zneplatni obnovené relace a přenosové kódy.** Starší záloha může obsahovat přihlašovací
+   údaje a kódy, které se mezitím zrušily (přenos na jiný telefon, výmaz dat). Tento příkaz všem identitám změní verzi
+   relace (všechny dosud vydané tokeny přestanou platit; legitimní telefon si nový token vezme tiše se svým
+   `DeviceSecret`) a smaže všechny kódy a záznamy o přenosech:
+
+   ```
+   docker exec ctu-db psql -U postgres -d knihy_db -c "UPDATE \"DeviceCredentials\" SET \"SessionVersion\" = replace(gen_random_uuid()::text, '-', ''); DELETE FROM transfer_codes; DELETE FROM transfer_claims;"
+   ```
+
+   Pozor: obnovený `DeviceSecret` může patřit telefonu, který mezitím identitu předal dál; ten by se po obnově znovu
+   přihlásil. Po obnově proto uživatele o chvíli informuj a případné přenosy provedené od data zálohy nech zopakovat.
+5. Restartuj backend: `docker compose restart ctu-app-backend`.
 
 ## Rotace klíče
 

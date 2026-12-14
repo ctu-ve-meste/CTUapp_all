@@ -28,7 +28,8 @@ public class UserStreakController(AppDbContext db, TimeProvider time) : Controll
         {
             // Startovní profil vzniká při prvním GET (jako dřív) – pod zámkem, aby souběžné první
             // požadavky nevytvořily dva řádky pro jedno zařízení.
-            await using var tx = await BeginLockedAsync(deviceId, ct);
+            await using var tx = await IdentitySessions.BeginAsync(db, User, ct);
+            if (tx is null) return Unauthorized();
             streak = await FindAsync(deviceId, tracking: false, ct);
             if (streak is null)
             {
@@ -61,7 +62,8 @@ public class UserStreakController(AppDbContext db, TimeProvider time) : Controll
         var today = StreakRules.LocalDay(time.GetUtcNow());
 
         // Zámek na zařízení: dvojí klepnutí / opakovaný požadavek po timeoutu se zpracuje postupně.
-        await using var tx = await BeginLockedAsync(deviceId, ct);
+        await using var tx = await IdentitySessions.BeginAsync(db, User, ct);
+        if (tx is null) return Unauthorized();
         var streak = await FindAsync(deviceId, tracking: true, ct);
 
         if (streak is null)
@@ -150,7 +152,8 @@ public class UserStreakController(AppDbContext db, TimeProvider time) : Controll
         var frozen = Parse(dto.FrozenDays, oldest, today).Where(d => !read.Contains(d)).ToHashSet();
         if (read.Count == 0 && frozen.Count == 0) return Ok(new { added = 0 });
 
-        await using var tx = await BeginLockedAsync(deviceId, ct);
+        await using var tx = await IdentitySessions.BeginAsync(db, User, ct);
+        if (tx is null) return Unauthorized();
         var existing = (await db.ReadingDays.Where(r => r.DeviceId == deviceId).Select(r => r.Day).ToListAsync(ct)).ToHashSet();
         var added = 0;
         foreach (var d in read.Concat(frozen))
@@ -173,14 +176,6 @@ public class UserStreakController(AppDbContext db, TimeProvider time) : Controll
     {
         var q = db.UserStreaks.Where(s => s.DeviceId == deviceId).OrderBy(s => s.Id);
         return (tracking ? q : q.AsNoTracking()).FirstOrDefaultAsync(ct);
-    }
-
-    private async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginLockedAsync(string deviceId, CancellationToken ct)
-    {
-        var tx = await db.Database.BeginTransactionAsync(ct);
-        if (db.Database.IsNpgsql())
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"streak:" + deviceId}))", ct);
-        return tx;
     }
 }
 

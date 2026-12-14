@@ -129,6 +129,7 @@ builder.Services.AddHostedService<CoverCleanupWorker>();
 builder.Services.AddHostedService<DataImportDailyWorker>();
 builder.Services.AddHostedService<DatingCacheWarmupWorker>();
 builder.Services.AddHostedService<StreakFreezeBackgroundService>();
+builder.Services.AddHostedService<TransferCleanupWorker>();
 builder.Services.AddHttpClient<EuromediaDownloadService>(client =>
 {
     client.BaseAddress = new Uri("https://vo.knizniweb.cz/");
@@ -186,6 +187,35 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+        };
+        // Uživatelský token platí jen s aktuální verzí relace v databázi (přenos, výmaz i nová registrace ji mění).
+        // Tokeny bez claimu DeviceId (admin login s AdminAccess) mají vlastní režim a touto kontrolou neprocházejí.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async ctx =>
+            {
+                var principal = ctx.Principal;
+                var deviceId = principal?.FindFirst("DeviceId")?.Value;
+                if (string.IsNullOrEmpty(deviceId))
+                {
+                    if (principal?.FindFirst("AdminAccess")?.Value != "true") ctx.Fail("Token bez identity.");
+                    return;
+                }
+                // Zařízení označené jako admin (Admin:DeviceId) nemá přihlašovací záznam; zůstává v původním režimu.
+                var adminId = ctx.HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Admin:DeviceId"];
+                if (!string.IsNullOrEmpty(adminId) && deviceId == adminId) return;
+
+                var sv = principal!.FindFirst(CtuApp.Backend.Services.IdentitySessions.SessionClaim)?.Value;
+                if (string.IsNullOrEmpty(sv)) { ctx.Fail("Token bez verze relace."); return; }
+
+                var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var current = await db.DeviceCredentials.AsNoTracking()
+                    .Where(d => d.DeviceId == deviceId)
+                    .Select(d => d.SessionVersion)
+                    .FirstOrDefaultAsync(ctx.HttpContext.RequestAborted);
+                if (current is null || !CtuApp.Backend.Services.IdentitySessions.VersionsEqual(current, sv))
+                    ctx.Fail("Relace už neplatí.");
+            }
         };
     });
 builder.WebHost.UseSentry(o =>
@@ -258,3 +288,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+// Pro integrační testy (WebApplicationFactory).
+public partial class Program;

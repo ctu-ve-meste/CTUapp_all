@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<Filter> Filters { get; set; }
     public DbSet<ReadingDay> ReadingDays { get; set; }
     public DbSet<TransferCode> TransferCodes { get; set; }
+    public DbSet<TransferClaim> TransferClaims { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -52,7 +53,19 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<UserStreak>().HasIndex(s => s.DeviceId);
         modelBuilder.Entity<TransferCode>().ToTable("transfer_codes");
         modelBuilder.Entity<TransferCode>().HasIndex(c => c.CodeHash).IsUnique();
-        modelBuilder.Entity<TransferCode>().HasIndex(c => c.DeviceId);
+        // Jedna identita = nejvýše jeden kód; vypršené kódy uklízí worker (index na ExpiresAt).
+        modelBuilder.Entity<TransferCode>().HasIndex(c => c.DeviceId).IsUnique();
+        modelBuilder.Entity<TransferCode>().HasIndex(c => c.ExpiresAt);
+        modelBuilder.Entity<TransferCode>()
+            .HasOne<DeviceCredential>().WithMany().HasPrincipalKey(d => d.DeviceId).HasForeignKey(c => c.DeviceId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<TransferClaim>().ToTable("transfer_claims");
+        modelBuilder.Entity<TransferClaim>().HasIndex(c => c.CodeHash).IsUnique();
+        modelBuilder.Entity<TransferClaim>().HasIndex(c => c.DeviceId).IsUnique();
+        modelBuilder.Entity<TransferClaim>().HasIndex(c => c.ExpiresAt);
+        modelBuilder.Entity<TransferClaim>()
+            .HasOne<DeviceCredential>().WithMany().HasPrincipalKey(d => d.DeviceId).HasForeignKey(c => c.DeviceId)
+            .OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ReadingDay>().ToTable("reading_days");
         modelBuilder.Entity<ReadingDay>().HasIndex(r => new { r.DeviceId, r.Day }).IsUnique();
         // GIN index na název knihy

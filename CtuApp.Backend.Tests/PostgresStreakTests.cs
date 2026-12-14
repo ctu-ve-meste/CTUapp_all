@@ -32,6 +32,11 @@ public class PostgresStreakTests
             await db.Database.MigrateAsync();
         }
 
+        await using (var seed = NewDb())
+        {
+            seed.DeviceCredentials.Add(new DeviceCredential { DeviceId = "pg-device", SecretHash = "h", SessionVersion = "v1", CreatedAt = DateTime.UtcNow });
+            await seed.SaveChangesAsync();
+        }
         var time = new FakeTimeProvider(DateTimeOffset.Parse("2026-12-05T08:00:00Z"));
         UserStreakController Controller(AppDbContext db) => new(db, time)
         {
@@ -39,7 +44,7 @@ public class PostgresStreakTests
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("DeviceId", "pg-device")], "test")),
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("DeviceId", "pg-device"), new Claim("sv", "v1")], "test")),
                 },
             },
         };

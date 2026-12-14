@@ -1,4 +1,5 @@
 ﻿using CtuApp.Backend.Models;
+using CtuApp.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -26,9 +27,11 @@ public class UserBooksController(AppDbContext db) : ControllerBase
     }
 
     [HttpPost("add")]
-    public async Task<IActionResult> AddToTbr([FromQuery] int bookId)
+    public async Task<IActionResult> AddToTbr([FromQuery] int bookId, CancellationToken ct)
     {
         var deviceId = GetDeviceId();
+        await using var tx = await IdentitySessions.BeginAsync(db, User, ct);
+        if (tx is null) return Unauthorized();
         var exists = await db.user_books.AnyAsync(ub => ub.DeviceId == deviceId && ub.BookId == bookId);
         if (exists) return Ok();
 
@@ -45,7 +48,8 @@ public class UserBooksController(AppDbContext db) : ControllerBase
         };
 
         db.user_books.Add(entry);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return Ok();
     }
 
@@ -81,22 +85,27 @@ public class UserBooksController(AppDbContext db) : ControllerBase
         return Ok(myBooks);
     }
     [HttpDelete("{bookId}")]
-    public async Task<IActionResult> RemoveFromTbr(int bookId)
+    public async Task<IActionResult> RemoveFromTbr(int bookId, CancellationToken ct)
     {
         var deviceId = GetDeviceId();
+        await using var tx = await IdentitySessions.BeginAsync(db, User, ct);
+        if (tx is null) return Unauthorized();
         var userBook = await db.user_books.FirstOrDefaultAsync(ub => ub.DeviceId == deviceId && ub.BookId == bookId);
         if (userBook != null)
         {
             db.user_books.Remove(userBook);
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(ct);
         }
+        await tx.CommitAsync(ct);
         return Ok();
     }
 
     [HttpPut("{bookId}/status")]
-    public async Task<IActionResult> UpdateStatus(int bookId, [FromBody] StatusUpdateDto dto)
+    public async Task<IActionResult> UpdateStatus(int bookId, [FromBody] StatusUpdateDto dto, CancellationToken ct)
     {
         var deviceId = GetDeviceId();
+        await using var tx = await IdentitySessions.BeginAsync(db, User, ct);
+        if (tx is null) return Unauthorized();
         var userBook = await db.user_books.FirstOrDefaultAsync(ub => ub.BookId == bookId && ub.DeviceId == deviceId);
 
         if (userBook == null) return NotFound();
@@ -113,7 +122,8 @@ public class UserBooksController(AppDbContext db) : ControllerBase
             if (newStatus == BookStatus.PraveCtu) userBook.StartedAt ??= now;
             userBook.FinishedAt = newStatus == BookStatus.Precteno ? now : null;
         }
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         return Ok(new { message = "Status aktualizován" });
     }

@@ -33,7 +33,7 @@ public class TransferControllerTests
         {
             HttpContext = new DefaultHttpContext
             {
-                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("DeviceId", Device)], "test")),
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("DeviceId", Device), new Claim("sv", "v1")], "test")),
             },
         },
     };
@@ -41,7 +41,7 @@ public class TransferControllerTests
     private async Task SeedDevice()
     {
         await using var db = NewDb();
-        db.DeviceCredentials.Add(new DeviceCredential { DeviceId = Device, SecretHash = "stary-hash", CreatedAt = DateTime.UtcNow });
+        db.DeviceCredentials.Add(new DeviceCredential { DeviceId = Device, SecretHash = "stary-hash", SessionVersion = "v1", CreatedAt = DateTime.UtcNow });
         db.DeviceTokens.Add(new DeviceToken { DeviceId = Device, Token = "fcm-stary" });
         await db.SaveChangesAsync();
     }
