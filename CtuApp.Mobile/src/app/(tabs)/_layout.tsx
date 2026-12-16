@@ -5,6 +5,7 @@ import { BottomTabBar } from '@/components/BottomTabBar';
 import { useDenikSync } from '@/features/denik/useDenikSync';
 import { startPushRegistration } from '@/lib/push';
 import { useAppStore, type TabName } from '@/state/app';
+import { safeNavigate } from '@/lib/navigation';
 import { useTheme } from '@/theme/theme';
 
 const TAB_PATHS: Record<TabName, '/' | '/policka' | '/seznamka' | '/akce'> = {
@@ -31,7 +32,14 @@ export default function TabsLayout() {
   // Po zabití procesu na pozadí se vrátíme na poslední tab (BUGS B10).
   useEffect(() => {
     if (initialTab === 'index' || !TAB_PATHS[initialTab]) return;
-    const id = setTimeout(() => router.replace(TAB_PATHS[initialTab]), 0);
+    // Router nemusí být hned po startu připojený: zkusíme to znovu, nejvýš ~2 s, pak zůstaneme na Deníku.
+    let tries = 0;
+    let id: ReturnType<typeof setTimeout>;
+    const attempt = () => {
+      if (safeNavigate(() => router.replace(TAB_PATHS[initialTab]))) return;
+      if (++tries < 20) id = setTimeout(attempt, 100);
+    };
+    id = setTimeout(attempt, 0);
     return () => clearTimeout(id);
   }, [initialTab]);
 
