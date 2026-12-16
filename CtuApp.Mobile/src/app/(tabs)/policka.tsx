@@ -9,6 +9,7 @@ import { Button, Chip, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { AppHeader, EmptyState, Notice, SectionHeading, Spines } from '@/components/Layout';
 import { Screen } from '@/components/Screen';
+import { Sheet } from '@/components/Sheet';
 import { SpinesLoader } from '@/components/SpinesLoader';
 import { T, Heading } from '@/components/Text';
 import { TutorialOverlay } from '@/components/TutorialOverlay';
@@ -47,6 +48,7 @@ export default function Policka() {
   const mutate = useShelfMutation();
   const [filter, setFilter] = useState<Filter>(-1);
   const [sort, setSort] = useState<ShelfSort>('added');
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [reporting, setReporting] = useState(false);
 
@@ -140,33 +142,41 @@ export default function Policka() {
           <T variant="kicker">{t.policka.saved}</T>
           {shelf.isFetching && shelf.data ? <SpinesLoader size={12} slowText={false} style={{ alignSelf: 'auto' }} /> : null}
         </View>
-        {/* 4 pevné filtry: roztažené přes šířku; vejdou se od 360 dp (většina telefonů), na užších se řada posouvá */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -space.gutter, flexGrow: 0, flexShrink: 0 }}
-          contentContainerStyle={{ flexGrow: 1, gap: 6, paddingHorizontal: space.gutter }}
-        >
-          {FILTERS.map((f) => (
-            <Chip
-              key={f}
-              grow
-              label={f === -1 ? t.policka.filterAll : t.status[f]}
-              selected={filter === f}
-              onPress={() => {
-                setFilter(f);
-                // V „Přečteno“ dává smysl řadit podle dočtení, jinde podle přidání.
-                setSort(f === ReadingStatus.Precteno ? 'finished' : 'added');
-              }}
-            />
-          ))}
-        </ScrollView>
-        <T variant="meta">{t.policka.sortLabel}</T>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          {SORTS.map(([mode, label]) => (
-            <Chip key={mode} grow label={label} selected={sort === mode} onPress={() => setSort(mode)} />
-          ))}
+        {/* Filtr a řazení: jedno malé tlačítko, volby jsou v panelu */}
+        <View style={{ flexDirection: 'row' }}>
+          <Button
+            variant="ghost"
+            small
+            icon="chevronD"
+            label={`${t.policka.filterLabel}: ${filter === -1 ? t.policka.filterAll : t.status[filter]} · ${t.policka.sortLabel}: ${SORTS.find(([m]) => m === sort)?.[1] ?? ''}`}
+            onPress={() => setOptionsOpen(true)}
+            style={{ flex: 1 }}
+          />
         </View>
+        <Sheet visible={optionsOpen} onClose={() => setOptionsOpen(false)}>
+          <T variant="kicker">{t.policka.filterLabel}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {FILTERS.map((f) => (
+              <Chip
+                key={f}
+                label={f === -1 ? t.policka.filterAll : t.status[f]}
+                selected={filter === f}
+                onPress={() => {
+                  setFilter(f);
+                  // V „Přečteno“ dává smysl řadit podle dočtení, jinde podle přidání.
+                  setSort(f === ReadingStatus.Precteno ? 'finished' : 'added');
+                }}
+              />
+            ))}
+          </View>
+          <T variant="kicker" style={{ marginTop: 8 }}>{t.policka.sortLabel}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {SORTS.map(([mode, label]) => (
+              <Chip key={mode} label={label} selected={sort === mode} onPress={() => setSort(mode)} />
+            ))}
+          </View>
+          <Button label={t.policka.optionsDone} onPress={() => setOptionsOpen(false)} style={{ marginTop: 12 }} />
+        </Sheet>
 
         {shelf.isError && !shelf.data ? (
           <EmptyState title={t.errors.serverDownTitle} text={t.errors.network} actionLabel={t.common.retry} onAction={() => shelf.refetch()} />

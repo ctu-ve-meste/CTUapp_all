@@ -109,6 +109,8 @@ export const t = {
     searchPlaceholder: 'Hledej v poličce nebo v databázi…',
     saved: 'Uložené knihy',
     filterAll: 'Vše',
+    filterLabel: 'Filtr',
+    optionsDone: 'Hotovo',
     sortLabel: 'Řazení',
     sortAdded: 'Nově přidané',
     sortFinished: 'Naposled dočtené',
