@@ -12,7 +12,7 @@ import { BookCover } from './BookCover';
  * Karta knihy: obálka 56×84, název, autor; pod tím akce (stav, odebrat, přidat).
  * Klikací je obálka + text, akce jsou samostatné prvky (žádná vnořená tlačítka).
  */
-export function BookRow({ book, onPress, children }: { book: BookDto; onPress: () => void; children?: ReactNode }) {
+export function BookRow({ book, onPress, note, children }: { book: BookDto; onPress: () => void; note?: string | null; children?: ReactNode }) {
   const { c } = useTheme();
   return (
     <View
@@ -45,6 +45,11 @@ export function BookRow({ book, onPress, children }: { book: BookDto; onPress: (
           <T variant="meta" numberOfLines={1}>
             {authorsText(book, t.common.unknownAuthor)}
           </T>
+          {note ? (
+            <T variant="meta" numberOfLines={1} style={{ opacity: 0.85 }}>
+              {note}
+            </T>
+          ) : null}
         </View>
       </Pressable>
       {children ? (

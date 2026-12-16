@@ -15,7 +15,7 @@ import { TutorialOverlay } from '@/components/TutorialOverlay';
 import { BookRow } from '@/features/books/BookRow';
 import { StatusPill } from '@/features/books/StatusPicker';
 import { primeBook, useBookSearch, useShelf, useShelfMutation } from '@/features/books/hooks';
-import { sortShelf, type ShelfSort } from '@/features/books/shelfSort';
+import { shelfNote, sortShelf, type ShelfSort } from '@/features/books/shelfSort';
 import { coverlessLast, matchesBook, validateQuery } from '@/features/books/search';
 import { confirm, showMessage, toast } from '@/lib/dialog';
 import { useTheme } from '@/theme/theme';
@@ -148,9 +148,20 @@ export default function Policka() {
           contentContainerStyle={{ flexGrow: 1, gap: 6, paddingHorizontal: space.gutter }}
         >
           {FILTERS.map((f) => (
-            <Chip key={f} grow label={f === -1 ? t.policka.filterAll : t.status[f]} selected={filter === f} onPress={() => setFilter(f)} />
+            <Chip
+              key={f}
+              grow
+              label={f === -1 ? t.policka.filterAll : t.status[f]}
+              selected={filter === f}
+              onPress={() => {
+                setFilter(f);
+                // V „Přečteno“ dává smysl řadit podle dočtení, jinde podle přidání.
+                setSort(f === ReadingStatus.Precteno ? 'finished' : 'added');
+              }}
+            />
           ))}
         </ScrollView>
+        <T variant="meta">{t.policka.sortLabel}</T>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {SORTS.map(([mode, label]) => (
             <Chip key={mode} grow label={label} selected={sort === mode} onPress={() => setSort(mode)} />
@@ -171,7 +182,7 @@ export default function Policka() {
           <View style={{ gap: 10 }}>
             {shelf.isError ? <Notice strong icon="refresh" text={t.errors.offlineCached} onPress={() => shelf.refetch()} /> : null}
             {visible.map((b) => (
-              <BookRow key={b.id} book={b} onPress={() => openBook(b)}>
+              <BookRow key={b.id} book={b} note={shelfNote(b)} onPress={() => openBook(b)}>
                 <StatusPill
                   value={b.statusIndex as ReadingStatus}
                   onChange={(s) =>

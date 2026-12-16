@@ -1,4 +1,4 @@
-import { sortShelf } from '@/features/books/shelfSort';
+import { shelfNote, sortShelf } from '@/features/books/shelfSort';
 import type { BookDto } from '@/api/types';
 import { useDenikStore } from '@/features/denik/store';
 
@@ -34,5 +34,23 @@ describe('historie dnů ze serveru', () => {
     useDenikStore.getState().mergeHistory([{ day: '2026-12-07', readAt: null, frozen: false }]);
     expect(useDenikStore.getState().readDays).toEqual(['2026-12-07']);
     expect(useDenikStore.getState().freezedDays).toEqual(['2026-12-06']);
+  });
+});
+
+
+describe('řádek s datem v poličce', () => {
+  const b = (statusIndex: number, extra: Partial<BookDto> = {}): BookDto => ({
+    id: 1, ean: null, title: 'T', description: null, imageUrl: null, publisher: null, authors: [], statusIndex, ...extra,
+  });
+  it('přečtená kniha ukáže datum dočtení, jinak datum přidání', () => {
+    expect(shelfNote(b(2, { finishedAt: '2026-12-12T10:00:00Z', addedAt: '2026-12-01T10:00:00Z' }))).toBe('Dočteno 12. 12. 2026');
+    expect(shelfNote(b(2, { addedAt: '2026-12-01T10:00:00Z' }))).toBe('Přidáno 1. 12. 2026');
+  });
+  it('čtená a chci číst', () => {
+    expect(shelfNote(b(1, { startedAt: '2026-12-05T10:00:00Z' }))).toBe('Začato 5. 12. 2026');
+    expect(shelfNote(b(0, { addedAt: '2026-12-03T10:00:00Z' }))).toBe('Přidáno 3. 12. 2026');
+  });
+  it('bez data nic', () => {
+    expect(shelfNote(b(0))).toBeNull();
   });
 });

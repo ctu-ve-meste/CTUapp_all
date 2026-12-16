@@ -19,3 +19,20 @@ export function sortShelf(books: BookDto[], mode: ShelfSort): BookDto[] {
   });
   return indexed.map((x) => x.b);
 }
+
+const fmt = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+};
+
+/** Řádek pod autorem v poličce: kdy byla kniha dočtena / začata / přidána podle jejího stavu. Bez data nic. */
+export function shelfNote(book: BookDto): string | null {
+  const status = book.statusIndex;
+  const pick = (iso: string | null | undefined, label: string) => {
+    const d = iso ? fmt(iso) : null;
+    return d ? `${label} ${d}` : null;
+  };
+  if (status === 2) return pick(book.finishedAt, 'Dočteno') ?? pick(book.addedAt, 'Přidáno');
+  if (status === 1) return pick(book.startedAt, 'Začato') ?? pick(book.addedAt, 'Přidáno');
+  return pick(book.addedAt, 'Přidáno');
+}
