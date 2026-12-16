@@ -17,4 +17,11 @@ describe('pushOnce', () => {
     expect(pushOnce('/nastaveni', () => t)).toBe(true);
     expect(router.push).toHaveBeenCalledTimes(2);
   });
+  it('nepřipravený router po startu appku neshodí a klepnutí jde zopakovat', () => {
+    (router.push as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('The imperative router is unavailable before the first render has finished.');
+    });
+    expect(pushOnce('/nastaveni', () => 1000)).toBe(false);
+    expect(pushOnce('/nastaveni', () => 1001)).toBe(true);
+  });
 });
