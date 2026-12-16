@@ -24,4 +24,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\docs\kontrakt\akce.sample.json" Link="akce.sample.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

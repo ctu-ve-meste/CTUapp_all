@@ -20,4 +20,16 @@ public class Akce
     public DateTime Datum { get; set; }
     public string Rocnik { get; set; } = string.Empty;
     public string Identifikator { get; set; } = string.Empty;
+
+    // Údaje z webu (akce.json). Všechno nullable: null = neznámé, nikdy ne „nula“ / „zdarma“.
+    /// <summary>Adresa akce na webu (/akce/{Slug}/), klíč pro import z webu.</summary>
+    public string? Slug { get; set; }
+    /// <summary>true = vhodné pro děti, false = ne, null = tým zatím neuvedl.</summary>
+    public bool? ProDeti { get; set; }
+    /// <summary>true = zdarma, false = placené, null = neznámé (starší akce bez protějšku na webu).</summary>
+    public bool? Zdarma { get; set; }
+    /// <summary>Text vstupného, např. „symbolické 50 Kč“. Vyplněný jen u placených akcí.</summary>
+    public string? Vstupne { get; set; }
+    public string? ProKoho { get; set; }
+    public bool? ProDospele { get; set; }
 }
