@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<ReadingDay> ReadingDays { get; set; }
     public DbSet<TransferCode> TransferCodes { get; set; }
     public DbSet<TransferClaim> TransferClaims { get; set; }
+    public DbSet<DatingSkip> DatingSkips { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -66,6 +67,8 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<TransferClaim>()
             .HasOne<DeviceCredential>().WithMany().HasPrincipalKey(d => d.DeviceId).HasForeignKey(c => c.DeviceId)
             .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<DatingSkip>().ToTable("dating_skips");
+        modelBuilder.Entity<DatingSkip>().HasIndex(d => new { d.DeviceId, d.BookId }).IsUnique();
         modelBuilder.Entity<ReadingDay>().ToTable("reading_days");
         modelBuilder.Entity<ReadingDay>().HasIndex(r => new { r.DeviceId, r.Day }).IsUnique();
         // GIN index na název knihy

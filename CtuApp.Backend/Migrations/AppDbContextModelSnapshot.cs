@@ -166,6 +166,32 @@ namespace CtuApp.Backend.Migrations
                     b.ToTable("BookAuthors");
                 });
 
+            modelBuilder.Entity("CtuApp.Backend.Models.DatingSkip", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SkippedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId", "BookId")
+                        .IsUnique();
+
+                    b.ToTable("dating_skips", (string)null);
+                });
+
             modelBuilder.Entity("CtuApp.Backend.Models.DeviceCredential", b =>
                 {
                     b.Property<int>("Id")

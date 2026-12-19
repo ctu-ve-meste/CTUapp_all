@@ -78,6 +78,15 @@ public class SecurityController : ControllerBase
             _context.ReadingDays.RemoveRange(readingDays);
         }
 
+        var datingSkips = await _context.DatingSkips
+            .Where(d => d.DeviceId == deviceId)
+            .ToListAsync();
+
+        if (datingSkips.Any())
+        {
+            _context.DatingSkips.RemoveRange(datingSkips);
+        }
+
         var transferCodes = await _context.TransferCodes
             .Where(c => c.DeviceId == deviceId)
             .ToListAsync();
