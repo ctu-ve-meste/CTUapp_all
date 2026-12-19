@@ -45,8 +45,8 @@ public class DatingCacheService(AppDbContext db, IMemoryCache cache, ILogger<Dat
             .Take(PoolSize)
             .ToListAsync(ct);
 
-        // 2. 100 nejnovějších knih (pro freshness kvótu)
-        var recent = await ProjectWithoutAuthors(baseQuery.OrderByDescending(b => b.CreatedAt).Take(100))
+        // 2. 300 nejnovějších knih (pro freshness kvótu)
+        var recent = await ProjectWithoutAuthors(baseQuery.OrderByDescending(b => b.CreatedAt).Take(300))
             .ToListAsync(ct);
 
         // 2b. Další knihy autorů z poliček (doporučování podle autora). Do poolu se přidají mimo náhodný vzorek.
