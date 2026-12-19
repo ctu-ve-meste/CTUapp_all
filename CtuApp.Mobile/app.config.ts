@@ -12,8 +12,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const IS_DEV_VARIANT = process.env.APP_VARIANT === 'development';
 
 // versionCode musí být vždy vyšší než poslední nahraný build (16 – předchozí Expo build, 15 – Expo testovací build, 14 – poslední MAUI).
-const VERSION = '2.1.1';
-const VERSION_CODE = 18;
+const VERSION = '2.1.2';
+const VERSION_CODE = 19;
 
 const PACKAGE = IS_DEV_VARIANT ? 'cz.ctuvemeste.app.dev' : 'cz.ctuvemeste.app';
 
@@ -58,8 +58,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // google-services.json není v repu (FCM). Bez něj se appka sestaví, jen nefunguje push.
     ...(hasGoogleServices ? { googleServicesFile: googleServicesPath } : {}),
     permissions: [
+      // Jen přibližná poloha: na tečku na mapě akcí stačí, přesná by v Play vyžadovala deklaraci.
       'android.permission.ACCESS_COARSE_LOCATION',
-      'android.permission.ACCESS_FINE_LOCATION',
       'android.permission.POST_NOTIFICATIONS',
     ],
     // Oprávnění, která přidávají knihovny, ale appka je nepotřebuje (Play – zabezpečení dat).
@@ -75,6 +75,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'com.google.android.gms.permission.AD_ID',
       // Poloha jen při používání (tečka na mapě), nikdy na pozadí.
       'android.permission.ACCESS_BACKGROUND_LOCATION',
+      // Přesnou polohu přidává expo-location, appka ji nepotřebuje.
+      'android.permission.ACCESS_FINE_LOCATION',
       // Připomínky nepotřebují přesné alarmy (expo-notifications bez nich plánuje nepřesně).
       'android.permission.SCHEDULE_EXACT_ALARM',
       'android.permission.USE_EXACT_ALARM',
