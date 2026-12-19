@@ -88,6 +88,11 @@ public static class DatingRecommender
         return result;
     }
 
+    // Tokeny popisu se počítají jednou na knihu (objekty žijí v paměťové cache 12 h), ne při každém requestu.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BookDto, HashSet<string>> TokenCache = new();
+
+    private static HashSet<string> TokensOf(BookDto b) => TokenCache.GetValue(b, x => Tokenize(x.Description));
+
     private static string NormKey(string? s) => s?.Trim().ToLowerInvariant() ?? "";
 
     public static TasteProfile BuildProfile(IEnumerable<TasteSignal> signals)
@@ -205,7 +210,7 @@ public static class DatingRecommender
         {
             // Kandidáti: pool + novinky bez duplicit a bez vyloučených.
             var candidates = pool.Concat(recent).Where(b => !excludedIds.Contains(b.Id)).DistinctBy(b => b.Id).ToList();
-            var tokens = candidates.Select(b => Tokenize(b.Description)).ToList();
+            var tokens = candidates.Select(TokensOf).ToList();
             var idf = BuildIdf(tokens);
 
             var scored = new List<(BookDto Book, double Score)>();
