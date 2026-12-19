@@ -8,6 +8,8 @@ export const endpoints = {
   searchBooks: (query: string) => api<BookDto[]>(`/books/search?query=${encodeURIComponent(query)}`),
   getBook: (id: number) => api<BookDto>(`/books/${id}`),
   dating: () => api<BookDto[]>('/books/dating'),
+  /** Swipe doleva: kniha se už nenabídne a sníží skóre svého autora a série. */
+  skipDatingBook: (bookId: number) => api<void>(`/books/dating/skip/${bookId}`, { method: 'POST' }),
   reportBook: (title: string) => api<void>('/books/report', { method: 'POST', body: { title } }),
 
   // Polička

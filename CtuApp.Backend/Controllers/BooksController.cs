@@ -131,25 +131,18 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         return Ok(book);
     }
 
+    /// <summary>Jak dlouho se odmítnutá kniha v Seznamce nenabízí a ovlivňuje skóre.</summary>
+    private static readonly TimeSpan SkipRetention = TimeSpan.FromDays(180);
+    private const int MaxSkipsPerDevice = 5000;
+
     [HttpGet("dating")]
     public async Task<IActionResult> GetDatingBooks(CancellationToken ct)
     {
         var deviceId = User.FindFirstValue("DeviceId");
-        var userBookIds = new HashSet<int>();
-
-        if (!string.IsNullOrEmpty(deviceId))
-        {
-            var ids = await db.user_books
-                .AsNoTracking()
-                .Where(ub => ub.DeviceId == deviceId)
-                .Select(ub => ub.BookId)
-                .ToListAsync(ct);
-            userBookIds = ids.ToHashSet();
-        }
 
         // 1. Hotové knihy drží v paměti DatingCacheWarmupWorker (po startu a každých 12 h).
         //    Request do DB pro knihy nesahá: na pomalém disku VPS trvá i načtení 50 knih podle ID desítky sekund
-        //    a klient to po ~10 s vzdá.
+        //    a klient to po ~10 s vzdá. Výjimka je polička uživatele (jednotky až desítky knih).
         if (!cache.TryGetValue(Services.DatingCacheService.PoolKey, out List<BookDto>? pool) || pool == null || pool.Count == 0)
         {
             Response.Headers.RetryAfter = "120";
@@ -157,31 +150,77 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
         }
         var recent = cache.Get<List<BookDto>>(Services.DatingCacheService.RecentKey) ?? new List<BookDto>();
 
-        // 2. 15 novinek, které uživatel ještě nemá v poličce
-        var selectedRecent = recent
-            .Where(b => !userBookIds.Contains(b.Id))
-            .OrderBy(_ => Random.Shared.Next())
-            .Take(15)
-            .ToList();
+        var excluded = new HashSet<int>();
+        var signals = new List<Services.TasteSignal>();
 
-        // 3. Doplnění na 50 náhodnými knihami z poolu
-        var excludedIds = new HashSet<int>(userBookIds);
-        excludedIds.UnionWith(selectedRecent.Select(b => b.Id));
-
-        var randomBooks = new List<BookDto>();
-        int attempts = 0;
-        while (randomBooks.Count < 35 && attempts < 500)
+        if (!string.IsNullOrEmpty(deviceId))
         {
-            attempts++;
-            var picked = pool[Random.Shared.Next(pool.Count)];
-            if (excludedIds.Add(picked.Id))
+            var shelf = await db.user_books
+                .AsNoTracking()
+                .Where(ub => ub.DeviceId == deviceId)
+                .Select(ub => new
+                {
+                    ub.BookId,
+                    ub.Status,
+                    Book = new BookDto
+                    {
+                        Id = ub.BookId,
+                        Description = ub.Book!.Description,
+                        Publisher = ub.Book.Publisher,
+                        Series = ub.Book.Series,
+                        Authors = ub.Book.BookAuthors.Select(ba => new AuthorDto { Id = ba.AuthorId, Name = ba.Author.Name }).ToList()
+                    }
+                })
+                .ToListAsync(ct);
+            foreach (var row in shelf)
             {
-                randomBooks.Add(picked);
+                excluded.Add(row.BookId);
+                signals.Add(new Services.TasteSignal(row.Book, Services.DatingRecommender.WeightForStatus(row.Status)));
+            }
+
+            var since = DateTime.UtcNow - SkipRetention;
+            var skipped = await db.DatingSkips
+                .AsNoTracking()
+                .Where(d => d.DeviceId == deviceId && d.SkippedAt >= since)
+                .Select(d => d.BookId)
+                .ToListAsync(ct);
+            excluded.UnionWith(skipped);
+
+            // Autory a sérii odmítnutých knih zná jen cache; kniha, která v ní už není, se do profilu nezapočítá.
+            if (skipped.Count > 0)
+            {
+                var skippedSet = skipped.ToHashSet();
+                foreach (var b in pool.Concat(recent).Where(b => skippedSet.Contains(b.Id)).DistinctBy(b => b.Id))
+                    signals.Add(new Services.TasteSignal(b, Services.DatingRecommender.WeightSkipped));
             }
         }
 
-        return Ok(selectedRecent.Concat(randomBooks).OrderBy(_ => Random.Shared.Next()).ToList());
+        var profile = Services.DatingRecommender.BuildProfile(signals);
+        return Ok(Services.DatingRecommender.Select(pool, recent, profile, excluded, Random.Shared));
     }
+
+    /// <summary>Swipe doleva v Seznamce: kniha se už nenabídne a sníží skóre svého autora a série.</summary>
+    [HttpPost("dating/skip/{bookId:int}")]
+    public async Task<IActionResult> SkipDatingBook(int bookId, CancellationToken ct)
+    {
+        var deviceId = User.FindFirstValue("DeviceId");
+        if (string.IsNullOrEmpty(deviceId) || bookId <= 0) return BadRequest();
+
+        var since = DateTime.UtcNow - SkipRetention;
+        // Uklidit staré záznamy zařízení a hlídat strop (ochrana proti zahlcení tabulky).
+        await db.DatingSkips.Where(d => d.DeviceId == deviceId && d.SkippedAt < since).ExecuteDeleteAsync(ct);
+        if (await db.DatingSkips.CountAsync(d => d.DeviceId == deviceId, ct) >= MaxSkipsPerDevice)
+            return NoContent();
+
+        if (!await db.DatingSkips.AnyAsync(d => d.DeviceId == deviceId && d.BookId == bookId, ct))
+        {
+            db.DatingSkips.Add(new DatingSkip { DeviceId = deviceId, BookId = bookId });
+            try { await db.SaveChangesAsync(ct); }
+            catch (DbUpdateException) { /* souběžný duplicitní swipe: unikátní index, nic se neděje */ }
+        }
+        return NoContent();
+    }
+
     [AllowAnonymous]
     [HttpGet("cover/{ean}")]
     public async Task<IActionResult> GetCover(string ean, CancellationToken ct)
