@@ -4,7 +4,7 @@ using CtuApp.Backend.Models;
 
 namespace CtuApp.Backend.Services;
 
-/// <summary>Jedna kniha, ze které se skládá profil chuti, a její váha (Přečteno 3, Právě čtu 2, Chci číst 1, odmítnutá −1).</summary>
+/// <summary>Jedna kniha, ze které se skládá profil chuti, a její váha (Přečteno 3, Právě čtu 2, Chci číst 1, stárne; odmítnutá −1).</summary>
 public sealed record TasteSignal(BookDto Book, double Weight);
 
 /// <summary>Profil chuti uživatele. Autoři a série se párují podle ID / názvu, slova podle zkráceného základu.</summary>
@@ -49,6 +49,15 @@ public static class DatingRecommender
         nameof(BookStatus.PraveCtu) => WeightReading,
         _ => WeightWantToRead,
     };
+
+    /// <summary>Za jak dlouho ztratí kniha z poličky polovinu váhy v profilu chuti.</summary>
+    public const double HalfLifeDays = 180;
+    /// <summary>Spodní mez stárnutí, aby staré oblíbené knihy z profilu úplně nezmizely.</summary>
+    public const double MinDecay = 0.25;
+
+    /// <summary>Koeficient stárnutí 0,25…1 podle stáří knihy (datum dočtení, začátku čtení nebo přidání).</summary>
+    public static double Decay(DateTime since, DateTime now) =>
+        Math.Max(MinDecay, Math.Pow(0.5, Math.Max(0, (now - since).TotalDays) / HalfLifeDays));
 
     private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
     {

@@ -52,6 +52,18 @@ public class DatingRecommenderTests
     public void WeightForStatus(string? status, double expected) =>
         Assert.Equal(expected, DatingRecommender.WeightForStatus(status));
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(180, 0.5)]
+    [InlineData(360, 0.25)]
+    [InlineData(3000, 0.25)]
+    [InlineData(-5, 1)] // datum v budoucnosti (hodiny) nezvyšuje váhu
+    public void Decay_HalfLifeWithFloor(int ageDays, double expected)
+    {
+        var now = new DateTime(2026, 12, 26, 0, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(expected, DatingRecommender.Decay(now.AddDays(-ageDays), now), 6);
+    }
+
     [Fact]
     public void SameAuthorAndSeries_ScoresHigherThanUnrelated()
     {
