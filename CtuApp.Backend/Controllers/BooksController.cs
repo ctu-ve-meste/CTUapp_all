@@ -162,6 +162,9 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
                 {
                     ub.BookId,
                     ub.Status,
+                    ub.AddedAt,
+                    ub.StartedAt,
+                    ub.FinishedAt,
                     Book = new BookDto
                     {
                         Id = ub.BookId,
@@ -175,7 +178,9 @@ public class BooksController(AppDbContext db, IConfiguration config, ILogger<Boo
             foreach (var row in shelf)
             {
                 excluded.Add(row.BookId);
-                signals.Add(new Services.TasteSignal(row.Book, Services.DatingRecommender.WeightForStatus(row.Status)));
+                var weight = Services.DatingRecommender.WeightForStatus(row.Status)
+                    * Services.DatingRecommender.Decay(row.FinishedAt ?? row.StartedAt ?? row.AddedAt, DateTime.UtcNow);
+                signals.Add(new Services.TasteSignal(row.Book, weight));
             }
 
             var since = DateTime.UtcNow - SkipRetention;
