@@ -61,6 +61,9 @@ export default function Seznamka() {
     markSwiped(book.id);
     if (dir === 1) {
       addMutation.mutate({ kind: 'add', book }, { onError: () => showMessage(t.common.error, t.seznamka.addError) });
+    } else {
+      // Odmítnutí se posílá na server kvůli doporučování; když selže, nic se neděje (jen se kniha může vrátit).
+      endpoints.skipDatingBook(book.id).catch(() => {});
     }
   };
 

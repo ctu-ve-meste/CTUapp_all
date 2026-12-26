@@ -16,7 +16,11 @@ public class DatingCacheService(AppDbContext db, IMemoryCache cache, ILogger<Dat
 
     // Kolik náhodných knih držet v paměti (~3000 × pár kB = jednotky MB RAM).
     private const int PoolSize = 3000;
-    private const double SampleFraction = 0.06; // ~6 % z ~70k validních knih ≈ 4000 kandidátů
+    private const double SampleFraction = 0.06; // ~6 % z validních knih (filtr: ISBN, obálka, popis) ≈ 4000 kandidátů
+
+    // Navíc ke vzorku: další knihy autorů, které mají uživatelé v poličkách, aby doporučování mělo z čeho vybírat.
+    private const int ExtraBooksPerAuthor = 10;
+    private const int ExtraBooksMax = 1500;
 
     public async Task RefreshCacheAsync(CancellationToken ct = default)
     {
@@ -41,9 +45,36 @@ public class DatingCacheService(AppDbContext db, IMemoryCache cache, ILogger<Dat
             .Take(PoolSize)
             .ToListAsync(ct);
 
-        // 2. 100 nejnovějších knih (pro freshness kvótu)
-        var recent = await ProjectWithoutAuthors(baseQuery.OrderByDescending(b => b.CreatedAt).Take(100))
+        // 2. 300 nejnovějších knih (pro freshness kvótu)
+        var recent = await ProjectWithoutAuthors(baseQuery.OrderByDescending(b => b.CreatedAt).Take(300))
             .ToListAsync(ct);
+
+        // 2b. Další knihy autorů z poliček (doporučování podle autora). Do poolu se přidají mimo náhodný vzorek.
+        var shelfAuthorIds = await db.user_books.AsNoTracking()
+            .SelectMany(ub => ub.Book!.BookAuthors.Select(ba => ba.AuthorId))
+            .Distinct()
+            .ToListAsync(ct);
+        if (shelfAuthorIds.Count > 0)
+        {
+            var links = await db.BookAuthors.AsNoTracking()
+                .Where(ba => shelfAuthorIds.Contains(ba.AuthorId))
+                .Select(ba => new { ba.BookId, ba.AuthorId })
+                .ToListAsync(ct);
+            var extraIds = links
+                .GroupBy(l => l.AuthorId)
+                .SelectMany(g => g.Select(l => l.BookId).OrderByDescending(id => id).Take(ExtraBooksPerAuthor))
+                .Distinct()
+                .Take(ExtraBooksMax)
+                .ToList();
+            var have = pool.Select(b => b.Id).ToHashSet();
+            extraIds.RemoveAll(have.Contains);
+            if (extraIds.Count > 0)
+            {
+                var extra = await ProjectWithoutAuthors(baseQuery.Where(b => extraIds.Contains(b.Id))).ToListAsync(ct);
+                pool.AddRange(extra);
+                logger.LogInformation("Do cache seznamky přidáno {Count} knih autorů z poliček.", extra.Count);
+            }
+        }
 
         // 3. Autoři: celá vazební tabulka + autoři najednou (hash join dvou sekvenčních scanů, pár MB),
         //    pak přiřazení v paměti jen pro vybrané knihy.
