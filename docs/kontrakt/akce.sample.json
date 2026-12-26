@@ -1,0 +1,47 @@
+{
+  "verze": 1,
+  "akce": [
+    {
+      "slug": "medove-cteni-2026",
+      "url": "https://www.ctuvemeste.cz/akce/medove-cteni-2026/",
+      "nazev": "Medové čtení",
+      "datum": "2026-09-03",
+      "datumDo": null,
+      "cas": "15:00",
+      "proKoho": "pro rodiny s dětmi i dospělé",
+      "proDeti": true,
+      "proDospele": false,
+      "zdarma": true,
+      "vstupne": null,
+      "zruseno": false
+    },
+    {
+      "slug": "cteme-ze-svejka-2026",
+      "url": "https://www.ctuvemeste.cz/akce/cteme-ze-svejka-2026/",
+      "nazev": "Čteme ze Švejka",
+      "datum": "2026-06-20",
+      "datumDo": null,
+      "cas": "17:00",
+      "proKoho": null,
+      "proDeti": false,
+      "proDospele": true,
+      "zdarma": false,
+      "vstupne": "symbolické 50 Kč",
+      "zruseno": false
+    },
+    {
+      "slug": "cteni-pod-dekou-2024",
+      "url": "https://www.ctuvemeste.cz/akce/cteni-pod-dekou-2024/",
+      "nazev": "Čtení pod dekou",
+      "datum": "2024-09-05",
+      "datumDo": null,
+      "cas": null,
+      "proKoho": null,
+      "proDeti": null,
+      "proDospele": false,
+      "zdarma": true,
+      "vstupne": null,
+      "zruseno": false
+    }
+  ]
+}

@@ -110,15 +110,37 @@ namespace CtuApp.Backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool?>("ProDeti")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("ProDospele")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ProKoho")
+                        .HasColumnType("text");
+
                     b.Property<string>("Rocnik")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Vstupne")
                         .HasColumnType("text");
 
                     b.Property<string>("WebUrl")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool?>("Zdarma")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasFilter("\"Slug\" IS NOT NULL");
 
                     b.ToTable("Akce");
                 });
